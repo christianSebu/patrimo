@@ -2,12 +2,22 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createLoan, deleteLoan, type DeferralInput, type PalierInput } from "@/lib/data/loans";
+import {
+  createLoan,
+  deleteLoan,
+  applyLoanEvent,
+  type DeferralInput,
+  type PalierInput,
+  type ApplyLoanEventInput,
+} from "@/lib/data/loans";
 import type {
   LoanType,
   AmortizationType,
   RateType,
   InsuranceBase,
+  LoanEventType,
+  PauseMode,
+  PauseImpact,
 } from "@/generated/prisma/client";
 
 function requireNumber(formData: FormData, key: string): number {
@@ -88,4 +98,62 @@ export async function deleteLoanAction(loanId: string) {
   await deleteLoan(loanId);
   revalidatePath("/credits");
   redirect("/credits");
+}
+
+export async function applyLoanEventAction(loanId: string, formData: FormData) {
+  const eventType = String(formData.get("eventType")) as LoanEventType;
+  const effectiveDate = requireDate(formData, "effectiveDate");
+  const note = String(formData.get("note") ?? "").trim() || undefined;
+
+  let input: ApplyLoanEventInput;
+  switch (eventType) {
+    case "PAUSE":
+      input = {
+        eventType: "PAUSE",
+        effectiveDate,
+        endDate: requireDate(formData, "endDate"),
+        pauseMode: String(formData.get("pauseMode")) as PauseMode,
+        pauseImpact: String(formData.get("impact")) as PauseImpact,
+        note,
+      };
+      break;
+    case "MODULATION":
+      input = {
+        eventType: "MODULATION",
+        effectiveDate,
+        newPaymentAmount: requireNumber(formData, "newPaymentAmount"),
+        note,
+      };
+      break;
+    case "REMB_ANTICIPE":
+      input = {
+        eventType: "REMB_ANTICIPE",
+        effectiveDate,
+        amount: requireNumber(formData, "amount"),
+        impact: String(formData.get("impact")) as "ALLONGE_DUREE" | "AUGMENTE_ECHEANCES",
+        note,
+      };
+      break;
+    case "REVISION_TAUX":
+      input = {
+        eventType: "REVISION_TAUX",
+        effectiveDate,
+        newRate: requireNumber(formData, "newRate"),
+        note,
+      };
+      break;
+    case "RECALAGE":
+      input = {
+        eventType: "RECALAGE",
+        effectiveDate,
+        realRemainingCapital: requireNumber(formData, "realRemainingCapital"),
+        note,
+      };
+      break;
+    default:
+      throw new Error(`Type d'événement invalide : ${eventType}`);
+  }
+
+  await applyLoanEvent(loanId, input);
+  revalidatePath(`/credits/${loanId}`);
 }

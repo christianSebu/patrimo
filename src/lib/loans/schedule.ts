@@ -170,7 +170,7 @@ export function generateSchedule(params: LoanScheduleParams): ScheduleRow[] {
 export type PhaseSpec =
   | { phaseType: "DIFFERE_TOTAL"; months: number }
   | { phaseType: "DIFFERE_PARTIEL"; months: number }
-  | { phaseType: "AMORTISSEMENT"; months: number }
+  | { phaseType: "AMORTISSEMENT"; months: number; rate?: number }
   | { phaseType: "PALIER"; months: number; paymentAmount: number };
 
 export type PhasedLoanParams = {
@@ -180,17 +180,26 @@ export type PhasedLoanParams = {
   insuranceBase: InsuranceBase;
   firstPaymentDate: Date;
   phases: PhaseSpec[];
+  // Base de calcul de l'assurance "capital initial" — par défaut initialAmount,
+  // mais lors d'une régénération suite à un LOAN_EVENT (L4c), initialAmount
+  // devient le CRD de redémarrage : il faut alors passer explicitement le
+  // capital initial *du prêt* pour que l'assurance CAPITAL_INITIAL reste
+  // calculée sur le bon montant.
+  insuranceInitialCapital?: number;
 };
 
 export function generatePhasedSchedule(params: PhasedLoanParams): ScheduleRow[] {
   const totalMonths = params.phases.reduce((acc, p) => acc + p.months, 0);
-  const i = monthlyRate(params.interestRate);
+  const insuranceInitialCapital = params.insuranceInitialCapital ?? params.initialAmount;
 
   const rows: ScheduleRow[] = [];
   let remaining = params.initialAmount;
   let installmentNumber = 0;
 
   for (const phase of params.phases) {
+    const phaseRate = phase.phaseType === "AMORTISSEMENT" && phase.rate !== undefined ? phase.rate : params.interestRate;
+    const i = monthlyRate(phaseRate);
+
     // Mensualité recalculée sur le CRD en entrée de phase — c'est ce qui
     // gère correctement le cas "amortissement après différé total" : le
     // CRD est déjà capitalisé à ce stade (piège §6.5).
@@ -205,7 +214,7 @@ export function generatePhasedSchedule(params: PhasedLoanParams): ScheduleRow[] 
       installmentNumber++;
       const isLastOfLoan = installmentNumber === totalMonths;
       const insurancePart = round2(
-        ((params.insuranceBase === "CAPITAL_INITIAL" ? params.initialAmount : remaining) *
+        ((params.insuranceBase === "CAPITAL_INITIAL" ? insuranceInitialCapital : remaining) *
           params.insuranceRate) /
           100 /
           12
@@ -266,6 +275,22 @@ export function generatePhasedSchedule(params: PhasedLoanParams): ScheduleRow[] 
   }
 
   return rows;
+}
+
+// Durée nécessaire pour amortir `remaining` à mensualité fixe `payment`,
+// au taux annuel donné — §6.6.3 (ALLONGE_DUREE) et §6.7 (MODULATION).
+export function requiredMonthsForFixedPayment(
+  remaining: number,
+  annualRatePercent: number,
+  payment: number
+): number {
+  const i = monthlyRate(annualRatePercent);
+  if (i === 0) return Math.ceil(remaining / payment);
+  const ratio = 1 - (remaining * i) / payment;
+  if (ratio <= 0) {
+    throw new Error("Mensualité trop faible pour amortir le capital restant à ce taux.");
+  }
+  return Math.ceil(-Math.log(ratio) / Math.log(1 + i));
 }
 
 // CRD à une date donnée, dérivé de l'échéancier plutôt que d'un champ

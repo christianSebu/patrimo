@@ -1,14 +1,16 @@
 import { notFound } from "next/navigation";
-import { getLoanDetail, currentRemainingCapital } from "@/lib/data/loans";
+import { getLoanDetail, currentRemainingCapital, listLoanEvents } from "@/lib/data/loans";
 import {
   LOAN_TYPE_LABELS,
   AMORTIZATION_TYPE_LABELS,
   RATE_TYPE_LABELS,
   INSURANCE_BASE_LABELS,
   PHASE_TYPE_LABELS,
+  LOAN_EVENT_TYPE_LABELS,
+  PAUSE_MODE_LABELS,
 } from "@/lib/loan-labels";
 import { formatEUR, formatDate } from "@/lib/format";
-import { deleteLoanAction } from "../actions";
+import { deleteLoanAction, applyLoanEventAction } from "../actions";
 
 export default async function CreditDetailPage({
   params,
@@ -16,7 +18,7 @@ export default async function CreditDetailPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const loan = await getLoanDetail(id);
+  const [loan, events] = await Promise.all([getLoanDetail(id), listLoanEvents(id)]);
   if (!loan) notFound();
 
   const crd = currentRemainingCapital({
@@ -125,6 +127,154 @@ export default async function CreditDetailPage({
             </tbody>
           </table>
         </div>
+      </div>
+
+      {events.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-neutral-500">Historique des événements</h2>
+          <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 text-sm dark:divide-neutral-800 dark:border-neutral-800">
+            {events.map((event) => (
+              <div key={event.id} className="px-3 py-2">
+                <div className="flex items-center justify-between">
+                  <span className="font-medium">{LOAN_EVENT_TYPE_LABELS[event.eventType]}</span>
+                  <span className="text-neutral-500">{formatDate(event.effectiveDate)}</span>
+                </div>
+                {event.note && <div className="text-xs text-neutral-500">{event.note}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-3 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
+        <h2 className="text-sm font-medium text-neutral-500">Ajouter un événement</h2>
+        <form
+          action={async (formData: FormData) => {
+            "use server";
+            await applyLoanEventAction(loan.id, formData);
+          }}
+          className="space-y-3"
+        >
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm">Type d&apos;événement</label>
+              <select
+                name="eventType"
+                required
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                {Object.entries(LOAN_EVENT_TYPE_LABELS).map(([value, label]) => (
+                  <option key={value} value={value}>
+                    {label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm">Date d&apos;effet</label>
+              <input
+                name="effectiveDate"
+                type="date"
+                required
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+          </div>
+
+          <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+            <legend className="px-1 text-sm font-medium">Pause</legend>
+            <div className="grid grid-cols-3 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm">Fin de pause</label>
+                <input
+                  name="endDate"
+                  type="date"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm">Mode</label>
+                <select
+                  name="pauseMode"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  {Object.entries(PAUSE_MODE_LABELS).map(([value, label]) => (
+                    <option key={value} value={value}>
+                      {label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm">Impact (pause ou remb. anticipé)</label>
+                <select
+                  name="impact"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                >
+                  <option value="ALLONGE_DUREE">Garder la mensualité (durée modifiée)</option>
+                  <option value="AUGMENTE_ECHEANCES">Garder la durée (mensualité modifiée)</option>
+                </select>
+              </div>
+            </div>
+          </fieldset>
+
+          <div className="grid grid-cols-3 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm">Nouvelle mensualité (modulation, €)</label>
+              <input
+                name="newPaymentAmount"
+                type="text"
+                inputMode="decimal"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm">Montant (remb. anticipé, €)</label>
+              <input
+                name="amount"
+                type="text"
+                inputMode="decimal"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm">Nouveau taux (révision, %)</label>
+              <input
+                name="newRate"
+                type="text"
+                inputMode="decimal"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm">CRD réel constaté (recalage, €)</label>
+              <input
+                name="realRemainingCapital"
+                type="text"
+                inputMode="decimal"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm">Note</label>
+              <input
+                name="note"
+                type="text"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+          >
+            Appliquer l&apos;événement
+          </button>
+        </form>
       </div>
 
       <div className="border-t border-neutral-200 pt-4 dark:border-neutral-800">

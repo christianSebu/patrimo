@@ -4,6 +4,8 @@ import type {
   RateType,
   InsuranceBase,
   PhaseType,
+  LoanEventType,
+  PauseMode,
 } from "@/generated/prisma/client";
 
 export const LOAN_TYPE_LABELS: Record<LoanType, string> = {
@@ -37,4 +39,17 @@ export const PHASE_TYPE_LABELS: Record<PhaseType, string> = {
   DIFFERE_PARTIEL: "Différé partiel",
   AMORTISSEMENT: "Amortissement",
   PALIER: "Palier",
+};
+
+export const LOAN_EVENT_TYPE_LABELS: Record<LoanEventType, string> = {
+  PAUSE: "Pause",
+  MODULATION: "Modulation",
+  REMB_ANTICIPE: "Remboursement anticipé",
+  REVISION_TAUX: "Révision de taux",
+  RECALAGE: "Recalage",
+};
+
+export const PAUSE_MODE_LABELS: Record<PauseMode, string> = {
+  REPORT_TOTAL: "Report total (rien payé, intérêts capitalisés)",
+  REPORT_PARTIEL: "Report partiel (intérêts + assurance payés)",
 };

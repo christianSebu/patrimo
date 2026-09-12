@@ -6,11 +6,14 @@ import {
   addMonths,
   type PhaseSpec,
 } from "@/lib/loans/schedule";
+import { computeEventRegeneration, type EventInput } from "@/lib/loans/events";
 import type {
   LoanType,
   AmortizationType,
   RateType,
   InsuranceBase,
+  PauseMode,
+  PauseImpact,
 } from "@/generated/prisma/client";
 
 export async function listLoansByOwner() {
@@ -196,4 +199,180 @@ export async function createLoan(input: CreateLoanInput) {
 
 export async function deleteLoan(id: string) {
   await prisma.loan.delete({ where: { id } });
+}
+
+// ---------------------------------------------------------------------------
+// Événements du cycle de vie (L4c) — §6.6-6.8. Chaque événement régénère
+// uniquement la partie de l'échéancier postérieure à sa date d'effet ; le
+// passé (échéances antérieures, y compris tout ce qui serait un jour marqué
+// PAYE) reste figé. Note : le champ `pauseImpact` de LOAN_EVENT est réutilisé
+// pour REMB_ANTICIPE (même mécanique mathématique : ALLONGE_DUREE = garder
+// la mensualité et recalculer la durée, AUGMENTE_ECHEANCES = l'inverse).
+// ---------------------------------------------------------------------------
+
+export type ApplyLoanEventInput =
+  | { eventType: "PAUSE"; effectiveDate: Date; endDate: Date; pauseMode: PauseMode; pauseImpact: PauseImpact; note?: string }
+  | { eventType: "MODULATION"; effectiveDate: Date; newPaymentAmount: number; note?: string }
+  | {
+      eventType: "REMB_ANTICIPE";
+      effectiveDate: Date;
+      amount: number;
+      impact: "ALLONGE_DUREE" | "AUGMENTE_ECHEANCES";
+      note?: string;
+    }
+  | { eventType: "REVISION_TAUX"; effectiveDate: Date; newRate: number; note?: string }
+  | { eventType: "RECALAGE"; effectiveDate: Date; realRemainingCapital: number; note?: string };
+
+export async function listLoanEvents(loanId: string) {
+  return prisma.loanEvent.findMany({ where: { loanId }, orderBy: { effectiveDate: "desc" } });
+}
+
+export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput) {
+  const loan = await prisma.loan.findUnique({
+    where: { id: loanId },
+    include: {
+      schedules: { orderBy: { installmentNumber: "asc" } },
+      phases: true,
+    },
+  });
+  if (!loan) throw new Error("Prêt introuvable.");
+
+  const schedules = loan.schedules;
+  const cutoffIndex = schedules.findIndex((s) => s.dueDate.getTime() >= input.effectiveDate.getTime());
+  if (cutoffIndex === -1) {
+    throw new Error("La date d'effet est postérieure à la fin du prêt.");
+  }
+  if (schedules.slice(cutoffIndex).some((s) => s.status === "PAYE")) {
+    throw new Error("Impossible de régénérer : des échéances déjà payées se trouvent dans la période concernée.");
+  }
+
+  // Aligne la date d'effet sur une vraie échéance de l'échéancier existant.
+  const effectiveDate = schedules[cutoffIndex].dueDate;
+  const remainingBefore =
+    cutoffIndex > 0 ? Number(schedules[cutoffIndex - 1].remainingAfter) : Number(loan.initialAmount);
+  const currentMonthlyPayment =
+    cutoffIndex > 0
+      ? Number(schedules[cutoffIndex - 1].principalPart) + Number(schedules[cutoffIndex - 1].interestPart)
+      : Number(loan.monthlyPayment);
+  const originalRemainingCount = schedules.length - cutoffIndex;
+
+  const loanCtx = {
+    initialAmount: Number(loan.initialAmount),
+    interestRate: Number(loan.interestRate),
+    insuranceRate: Number(loan.insuranceRate),
+    insuranceBase: loan.insuranceBase,
+  };
+  const scheduleCtx = { remainingBefore, currentMonthlyPayment, originalRemainingCount, effectiveDate };
+
+  let eventInput: EventInput;
+  let snappedEndDate: Date | undefined;
+
+  if (input.eventType === "PAUSE") {
+    let realEndIdx = -1;
+    for (let idx = cutoffIndex; idx < schedules.length; idx++) {
+      if (schedules[idx].dueDate.getTime() <= input.endDate.getTime()) realEndIdx = idx;
+    }
+    if (realEndIdx === -1) throw new Error("Date de fin de pause invalide.");
+    snappedEndDate = schedules[realEndIdx].dueDate;
+    eventInput = {
+      eventType: "PAUSE",
+      endDate: snappedEndDate,
+      pauseMode: input.pauseMode,
+      pauseImpact: input.pauseImpact,
+    };
+  } else if (input.eventType === "MODULATION") {
+    eventInput = { eventType: "MODULATION", newPaymentAmount: input.newPaymentAmount };
+  } else if (input.eventType === "REMB_ANTICIPE") {
+    eventInput = { eventType: "REMB_ANTICIPE", amount: input.amount, impact: input.impact };
+  } else if (input.eventType === "REVISION_TAUX") {
+    eventInput = { eventType: "REVISION_TAUX", newRate: input.newRate };
+  } else {
+    eventInput = { eventType: "RECALAGE", realRemainingCapital: input.realRemainingCapital };
+  }
+
+  const result = computeEventRegeneration(loanCtx, scheduleCtx, eventInput);
+  const suspendedCount = input.eventType === "PAUSE" ? (result.phases[0]?.months ?? 0) : 0;
+
+  return prisma.$transaction(async (tx) => {
+    await tx.loanSchedule.deleteMany({
+      where: { loanId, installmentNumber: { gte: schedules[cutoffIndex].installmentNumber } },
+    });
+
+    await tx.loanSchedule.createMany({
+      data: result.rows.map((row, idx) => ({
+        loanId,
+        installmentNumber: cutoffIndex + idx + 1,
+        dueDate: row.dueDate,
+        status: idx < suspendedCount ? "SUSPENDU" : "PREVU",
+        principalPart: row.principalPart,
+        interestPart: row.interestPart,
+        insurancePart: row.insurancePart,
+        totalPayment: row.totalPayment,
+        remainingAfter: row.remainingAfter,
+        isRecalculated: true,
+      })),
+    });
+
+    // Les phases à partir de la date d'effet sont remplacées ; celles
+    // strictement antérieures restent (le passé reste figé).
+    await tx.loanPhase.deleteMany({ where: { loanId, startDate: { gte: effectiveDate } } });
+    const maxSequence = loan.phases.reduce((max, p) => Math.max(max, p.sequence), 0);
+    let cursor = effectiveDate;
+    let sequence = maxSequence + 1;
+    for (const phase of result.phases) {
+      const phaseEnd = addMonths(cursor, phase.months - 1);
+      await tx.loanPhase.create({
+        data: {
+          loanId,
+          sequence: sequence++,
+          phaseType: phase.phaseType,
+          startDate: cursor,
+          endDate: phaseEnd,
+          paymentAmount: phase.phaseType === "PALIER" ? phase.paymentAmount : null,
+          capitalizeInterest: phase.phaseType === "DIFFERE_TOTAL",
+        },
+      });
+      cursor = addMonths(cursor, phase.months);
+    }
+
+    const lastRow = result.rows[result.rows.length - 1];
+    await tx.loan.update({
+      where: { id: loanId },
+      data: {
+        durationMonths: cutoffIndex + result.rows.length,
+        endDate: lastRow.dueDate,
+        monthlyPayment: result.newMonthlyPayment,
+        remainingCapital: result.startCapital,
+        ...(input.eventType === "REVISION_TAUX" ? { interestRate: input.newRate } : {}),
+        lastUpdatedAt: new Date(),
+        ...(input.eventType === "RECALAGE" ? { lastReconciledAt: effectiveDate } : {}),
+      },
+    });
+
+    const note = [input.note, result.note].filter(Boolean).join(" — ") || null;
+
+    await tx.loanEvent.create({
+      data: {
+        loanId,
+        eventType: input.eventType,
+        effectiveDate,
+        endDate: input.eventType === "PAUSE" ? snappedEndDate : null,
+        amount:
+          input.eventType === "MODULATION"
+            ? input.newPaymentAmount
+            : input.eventType === "REMB_ANTICIPE"
+              ? input.amount
+              : input.eventType === "RECALAGE"
+                ? input.realRemainingCapital
+                : null,
+        newRate: input.eventType === "REVISION_TAUX" ? input.newRate : null,
+        pauseMode: input.eventType === "PAUSE" ? input.pauseMode : null,
+        pauseImpact:
+          input.eventType === "PAUSE" ? input.pauseImpact : input.eventType === "REMB_ANTICIPE" ? input.impact : null,
+        note,
+      },
+    });
+
+    return { note };
+  });
 }
