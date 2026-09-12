@@ -5,6 +5,7 @@ const NAV_ITEMS = [
   { href: "/", label: "Accueil" },
   { href: "/comptes", label: "Comptes" },
   { href: "/valorisation", label: "Valorisation" },
+  { href: "/credits", label: "Crédits" },
 ];
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
