@@ -1,0 +1,381 @@
+// Patrimo — schéma V1 (voir spec-patrimo-v1.md, chapitre 4)
+// Décisions verrouillées : EUR uniquement (pas de FX), pas de logique
+// créance/dette pour COMPTE_COURANT_ASSOCIE, régénération des échéanciers
+// de prêt par suppression physique (pas de versioning).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Détenteurs & institutions
+// ---------------------------------------------------------------------------
+
+enum OwnerType {
+  PERSONNEL
+  EURL
+  SCI
+}
+
+model Owner {
+  id        String    @id @default(cuid())
+  name      String
+  type      OwnerType
+  legalName String?
+  createdAt DateTime  @default(now())
+
+  accounts Account[]
+  loans    Loan[]
+}
+
+model Institution {
+  id           String   @id @default(cuid())
+  name         String
+  gocardlessId String?  @unique
+  logoUrl      String?
+  country      String?
+  createdAt    DateTime @default(now())
+
+  accounts    Account[]
+  connections Connection[]
+}
+
+// ---------------------------------------------------------------------------
+// Connexions bancaires (GoCardless / DSP2)
+// ---------------------------------------------------------------------------
+
+enum ConnectionStatus {
+  ACTIVE
+  EXPIRING_SOON
+  EXPIRED
+  ERROR
+  PENDING
+}
+
+model Connection {
+  id               String           @id @default(cuid())
+  institutionId    String
+  institution      Institution      @relation(fields: [institutionId], references: [id])
+  requisitionId    String
+  agreementId      String
+  consentGivenAt   DateTime
+  consentExpiresAt DateTime
+  status           ConnectionStatus @default(PENDING)
+  lastSyncAt       DateTime?
+  lastError        String?
+  createdAt        DateTime         @default(now())
+
+  accounts Account[]
+}
+
+// ---------------------------------------------------------------------------
+// Comptes
+// ---------------------------------------------------------------------------
+
+enum AccountType {
+  COMPTE_COURANT
+  LIVRET_A
+  LDDS
+  LEP
+  CEL
+  PEL
+  LIVRET_BANCAIRE
+  PEA
+  PEA_PME
+  CTO
+  ASSURANCE_VIE
+  PER_INDIVIDUEL
+  PER_ENTREPRISE
+  COMPTE_COURANT_SOCIETE
+  // Conservé pour compat future — pas de logique créance/dette en V1
+  // (décision : "compte courant d'associé ignoré en V1", cf. Ch.12 spec)
+  COMPTE_COURANT_ASSOCIE
+}
+
+enum FeedMode {
+  API_SYNC
+  MANUAL
+}
+
+enum FiscalEnvelope {
+  AUCUNE
+  EPARGNE_REGLEMENTEE
+  PEA
+  ASSURANCE_VIE
+  PER
+  PROFESSIONNELLE
+}
+
+model Account {
+  id             String         @id @default(cuid())
+  ownerId        String
+  owner          Owner          @relation(fields: [ownerId], references: [id])
+  institutionId  String
+  institution    Institution    @relation(fields: [institutionId], references: [id])
+  connectionId   String?
+  connection     Connection?    @relation(fields: [connectionId], references: [id])
+  label          String
+  iban           String? // chiffré en base applicative (AES-256-GCM), voir §3.3
+  accountType    AccountType
+  feedMode       FeedMode
+  fiscalEnvelope FiscalEnvelope @default(AUCUNE)
+  currentBalance Decimal        @default(0) @db.Decimal(18, 2)
+  currency       String         @default("EUR") // V1 : EUR uniquement, décision Ch.12
+  isActive       Boolean        @default(true)
+  lastValuedAt   DateTime?
+  createdAt      DateTime       @default(now())
+
+  balanceSnapshots BalanceSnapshot[]
+  transactions     Transaction[]
+  holdings         Holding[]
+  loans            Loan[]
+
+  @@index([ownerId])
+  @@index([institutionId])
+}
+
+enum BalanceSource {
+  API
+  MANUAL
+}
+
+model BalanceSnapshot {
+  id            String        @id @default(cuid())
+  accountId     String
+  account       Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  valuationDate DateTime      @db.Date
+  balance       Decimal       @db.Decimal(18, 2)
+  source        BalanceSource
+  createdAt     DateTime      @default(now())
+
+  @@unique([accountId, valuationDate])
+  @@index([accountId, valuationDate])
+}
+
+// ---------------------------------------------------------------------------
+// Transactions & catégorisation
+// ---------------------------------------------------------------------------
+
+enum CategoryType {
+  REVENU
+  DEPENSE
+  EPARGNE
+  TRANSFERT
+}
+
+model Category {
+  id       String       @id @default(cuid())
+  name     String
+  parentId String?
+  parent   Category?    @relation("CategoryToParent", fields: [parentId], references: [id])
+  children Category[]   @relation("CategoryToParent")
+  type     CategoryType
+  icon     String?
+
+  transactions Transaction[]
+}
+
+model Transaction {
+  id                 String    @id @default(cuid())
+  accountId          String
+  account            Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  externalId         String? // clé de déduplication côté API
+  bookingDate        DateTime  @db.Date
+  valueDate          DateTime  @db.Date
+  amount             Decimal   @db.Decimal(18, 2)
+  currency           String    @default("EUR")
+  label              String
+  counterparty       String?
+  categoryId         String?
+  category           Category? @relation(fields: [categoryId], references: [id])
+  isInternalTransfer Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+
+  @@unique([accountId, externalId])
+  @@index([accountId, bookingDate])
+}
+
+// ---------------------------------------------------------------------------
+// Holdings (PEA / CTO / AV / PER)
+// ---------------------------------------------------------------------------
+
+enum AssetBucket {
+  LIQUIDITES
+  ACTIONS
+  OBLIGATIONS
+  IMMOBILIER
+  FONDS_EURO
+  AUTRE
+}
+
+model AssetClass {
+  id     String      @id @default(cuid())
+  name   String      @unique
+  bucket AssetBucket
+
+  holdings Holding[]
+}
+
+model Holding {
+  id            String     @id @default(cuid())
+  accountId     String
+  account       Account    @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  assetClassId  String
+  assetClass    AssetClass @relation(fields: [assetClassId], references: [id])
+  label         String
+  isin          String?
+  quantity      Decimal?   @db.Decimal(18, 6)
+  unitValue     Decimal?   @db.Decimal(18, 6)
+  totalValue    Decimal    @db.Decimal(18, 2)
+  valuationDate DateTime   @db.Date
+  createdAt     DateTime   @default(now())
+
+  @@index([accountId, valuationDate])
+}
+
+// ---------------------------------------------------------------------------
+// Crédits
+// ---------------------------------------------------------------------------
+
+enum LoanType {
+  IMMOBILIER
+  CONSO
+  PRO
+  DECOUVERT
+  RELAIS
+}
+
+enum AmortizationType {
+  AMORTISSABLE
+  IN_FINE
+  PALIERS
+  DEGRESSIF
+}
+
+enum RateType {
+  FIXE
+  VARIABLE
+  REVISABLE_CAPE
+}
+
+enum InsuranceBase {
+  CAPITAL_INITIAL
+  CAPITAL_RESTANT_DU
+}
+
+model Loan {
+  id               String           @id @default(cuid())
+  ownerId          String
+  owner            Owner            @relation(fields: [ownerId], references: [id])
+  accountId        String?
+  account          Account?         @relation(fields: [accountId], references: [id])
+  label            String
+  loanType         LoanType
+  amortizationType AmortizationType
+  rateType         RateType
+  initialAmount    Decimal          @db.Decimal(18, 2)
+  remainingCapital Decimal          @db.Decimal(18, 2)
+  interestRate     Decimal          @db.Decimal(7, 4) // taux annuel, ex. 3.4500
+  insuranceRate    Decimal          @db.Decimal(7, 4)
+  insuranceBase    InsuranceBase
+  startDate        DateTime         @db.Date
+  firstPaymentDate DateTime         @db.Date
+  endDate          DateTime         @db.Date
+  durationMonths   Int
+  monthlyPayment   Decimal          @db.Decimal(18, 2)
+  lastUpdatedAt    DateTime         @default(now())
+  lastReconciledAt DateTime?
+
+  phases    LoanPhase[]
+  events    LoanEvent[]
+  schedules LoanSchedule[]
+
+  @@index([ownerId])
+}
+
+enum PhaseType {
+  DIFFERE_TOTAL
+  DIFFERE_PARTIEL
+  AMORTISSEMENT
+  PALIER
+}
+
+model LoanPhase {
+  id                 String    @id @default(cuid())
+  loanId             String
+  loan               Loan      @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  sequence           Int
+  phaseType          PhaseType
+  startDate          DateTime  @db.Date
+  endDate            DateTime  @db.Date
+  paymentAmount      Decimal?  @db.Decimal(18, 2)
+  rateOverride       Decimal?  @db.Decimal(7, 4)
+  capitalizeInterest Boolean   @default(false)
+
+  @@index([loanId, sequence])
+}
+
+enum LoanEventType {
+  PAUSE
+  MODULATION
+  REMB_ANTICIPE
+  REVISION_TAUX
+  RECALAGE
+}
+
+enum PauseMode {
+  REPORT_TOTAL
+  REPORT_PARTIEL
+}
+
+enum PauseImpact {
+  ALLONGE_DUREE
+  AUGMENTE_ECHEANCES
+}
+
+model LoanEvent {
+  id            String        @id @default(cuid())
+  loanId        String
+  loan          Loan          @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  eventType     LoanEventType
+  effectiveDate DateTime      @db.Date
+  endDate       DateTime?     @db.Date
+  amount        Decimal?      @db.Decimal(18, 2)
+  newRate       Decimal?      @db.Decimal(7, 4)
+  pauseMode     PauseMode?
+  pauseImpact   PauseImpact?
+  note          String?
+  createdAt     DateTime      @default(now())
+
+  @@index([loanId, effectiveDate])
+}
+
+enum ScheduleStatus {
+  PREVU
+  PAYE
+  REPORTE
+  SUSPENDU
+}
+
+model LoanSchedule {
+  id                String         @id @default(cuid())
+  loanId            String
+  loan              Loan           @relation(fields: [loanId], references: [id], onDelete: Cascade)
+  installmentNumber Int
+  dueDate           DateTime       @db.Date
+  status            ScheduleStatus @default(PREVU)
+  principalPart     Decimal        @db.Decimal(18, 2)
+  interestPart      Decimal        @db.Decimal(18, 2)
+  insurancePart     Decimal        @db.Decimal(18, 2)
+  totalPayment      Decimal        @db.Decimal(18, 2)
+  remainingAfter    Decimal        @db.Decimal(18, 2)
+  isRecalculated    Boolean        @default(false)
+
+  @@unique([loanId, installmentNumber])
+  @@index([loanId, dueDate])
+}

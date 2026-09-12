@@ -1,0 +1,115 @@
+import { AssetBucket, CategoryType } from "../src/generated/prisma/client";
+import { prisma } from "../src/lib/db";
+
+const assetClasses: { name: string; bucket: AssetBucket }[] = [
+  { name: "Liquidités", bucket: AssetBucket.LIQUIDITES },
+  { name: "Actions", bucket: AssetBucket.ACTIONS },
+  { name: "Obligations", bucket: AssetBucket.OBLIGATIONS },
+  { name: "Immobilier (SCPI/OPCI)", bucket: AssetBucket.IMMOBILIER },
+  { name: "Fonds euro", bucket: AssetBucket.FONDS_EURO },
+  { name: "Autre", bucket: AssetBucket.AUTRE },
+];
+
+type CategorySeed = {
+  name: string;
+  type: CategoryType;
+  icon?: string;
+  children?: CategorySeed[];
+};
+
+const categories: CategorySeed[] = [
+  {
+    name: "Revenus",
+    type: CategoryType.REVENU,
+    icon: "wallet",
+    children: [
+      { name: "Salaire", type: CategoryType.REVENU, icon: "briefcase" },
+      { name: "Revenus fonciers", type: CategoryType.REVENU, icon: "home" },
+      { name: "Dividendes", type: CategoryType.REVENU, icon: "trending-up" },
+      { name: "Autres revenus", type: CategoryType.REVENU, icon: "plus-circle" },
+    ],
+  },
+  {
+    name: "Dépenses",
+    type: CategoryType.DEPENSE,
+    icon: "shopping-cart",
+    children: [
+      { name: "Logement", type: CategoryType.DEPENSE, icon: "home" },
+      { name: "Énergie", type: CategoryType.DEPENSE, icon: "zap" },
+      { name: "Alimentation", type: CategoryType.DEPENSE, icon: "shopping-bag" },
+      { name: "Transport", type: CategoryType.DEPENSE, icon: "car" },
+      { name: "Santé", type: CategoryType.DEPENSE, icon: "heart" },
+      { name: "Assurances", type: CategoryType.DEPENSE, icon: "shield" },
+      { name: "Abonnements", type: CategoryType.DEPENSE, icon: "repeat" },
+      { name: "Loisirs", type: CategoryType.DEPENSE, icon: "smile" },
+      { name: "Impôts", type: CategoryType.DEPENSE, icon: "file-text" },
+      { name: "Autres dépenses", type: CategoryType.DEPENSE, icon: "more-horizontal" },
+    ],
+  },
+  {
+    name: "Épargne",
+    type: CategoryType.EPARGNE,
+    icon: "piggy-bank",
+    children: [
+      { name: "Versement épargne réglementée", type: CategoryType.EPARGNE, icon: "piggy-bank" },
+      { name: "Versement PEA", type: CategoryType.EPARGNE, icon: "trending-up" },
+      { name: "Versement assurance-vie", type: CategoryType.EPARGNE, icon: "umbrella" },
+      { name: "Versement PER", type: CategoryType.EPARGNE, icon: "lock" },
+    ],
+  },
+  {
+    name: "Transferts internes",
+    type: CategoryType.TRANSFERT,
+    icon: "shuffle",
+  },
+];
+
+async function seedAssetClasses() {
+  for (const assetClass of assetClasses) {
+    await prisma.assetClass.upsert({
+      where: { name: assetClass.name },
+      update: { bucket: assetClass.bucket },
+      create: assetClass,
+    });
+  }
+}
+
+async function seedCategoryNode(node: CategorySeed, parentId: string | null) {
+  const existing = await prisma.category.findFirst({
+    where: { name: node.name, parentId },
+  });
+
+  const category = existing
+    ? await prisma.category.update({
+        where: { id: existing.id },
+        data: { type: node.type, icon: node.icon },
+      })
+    : await prisma.category.create({
+        data: { name: node.name, type: node.type, icon: node.icon, parentId },
+      });
+
+  for (const child of node.children ?? []) {
+    await seedCategoryNode(child, category.id);
+  }
+}
+
+async function seedCategories() {
+  for (const node of categories) {
+    await seedCategoryNode(node, null);
+  }
+}
+
+async function main() {
+  await seedAssetClasses();
+  await seedCategories();
+}
+
+main()
+  .then(async () => {
+    await prisma.$disconnect();
+  })
+  .catch(async (error) => {
+    console.error(error);
+    await prisma.$disconnect();
+    process.exit(1);
+  });
