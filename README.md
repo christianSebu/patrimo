@@ -12,16 +12,16 @@ npm install
 
 ### Base de données
 
-En dev, une base Postgres locale gérée par Prisma tourne en arrière-plan :
+Neon (Postgres managé), même base en dev et en prod pour l'instant. `DATABASE_URL` dans `.env` (jamais commitée) pointe dessus.
+
+> Le Postgres local embarqué (`npx prisma dev`) a été essayé puis abandonné : déconnexions fréquentes en cours de session (`ECONNREFUSED`, `Connection terminated unexpectedly`). Ne pas y revenir sans bonne raison.
 
 ```bash
-npx prisma dev -n patrimo -d   # démarre le serveur (une fois)
-npx prisma dev ls              # vérifier qu'il tourne / récupérer l'URL
-npx prisma migrate dev         # appliquer le schéma
-npx prisma db seed             # peupler catégories + classes d'actifs
+npx prisma migrate deploy   # applique les migrations en attente (jamais migrate dev sur Neon — voir note ci-dessous)
+npx prisma db seed          # peuple catégories + classes d'actifs + détenteurs
 ```
 
-`DATABASE_URL` dans `.env` pointe vers ce serveur local par défaut. **En production (Vercel), remplacer par la connection string Neon** dans les variables d'environnement Vercel — jamais commitée.
+**Pour une nouvelle migration de schéma :** `prisma migrate dev` fonctionne normalement sur un vrai Postgres comme Neon (contrairement à l'ancien setup local). L'écrire, puis `npx prisma migrate deploy` pour l'appliquer.
 
 ### Développement
 
