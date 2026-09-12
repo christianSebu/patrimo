@@ -3,6 +3,7 @@ import type {
   AmortizationType,
   RateType,
   InsuranceBase,
+  PhaseType,
 } from "@/generated/prisma/client";
 
 export const LOAN_TYPE_LABELS: Record<LoanType, string> = {
@@ -16,7 +17,7 @@ export const LOAN_TYPE_LABELS: Record<LoanType, string> = {
 export const AMORTIZATION_TYPE_LABELS: Record<AmortizationType, string> = {
   AMORTISSABLE: "Amortissable (mensualité fixe)",
   IN_FINE: "In fine",
-  PALIERS: "Paliers (à venir)",
+  PALIERS: "Paliers",
   DEGRESSIF: "Dégressif (capital constant)",
 };
 
@@ -29,4 +30,11 @@ export const RATE_TYPE_LABELS: Record<RateType, string> = {
 export const INSURANCE_BASE_LABELS: Record<InsuranceBase, string> = {
   CAPITAL_INITIAL: "Capital initial",
   CAPITAL_RESTANT_DU: "Capital restant dû",
+};
+
+export const PHASE_TYPE_LABELS: Record<PhaseType, string> = {
+  DIFFERE_TOTAL: "Différé total",
+  DIFFERE_PARTIEL: "Différé partiel",
+  AMORTISSEMENT: "Amortissement",
+  PALIER: "Palier",
 };

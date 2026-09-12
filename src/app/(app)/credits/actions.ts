@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { createLoan, deleteLoan } from "@/lib/data/loans";
+import { createLoan, deleteLoan, type DeferralInput, type PalierInput } from "@/lib/data/loans";
 import type {
   LoanType,
   AmortizationType,
@@ -22,6 +22,33 @@ function requireDate(formData: FormData, key: string): Date {
   const d = new Date(raw);
   if (Number.isNaN(d.getTime())) throw new Error(`Date invalide : ${key}`);
   return d;
+}
+
+function optionalNumber(formData: FormData, key: string): number | undefined {
+  const raw = formData.get(key);
+  if (typeof raw !== "string" || raw.trim() === "") return undefined;
+  const n = Number(raw.replace(",", "."));
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function parseDeferral(formData: FormData): DeferralInput | undefined {
+  const type = String(formData.get("differeType") ?? "AUCUN");
+  if (type !== "DIFFERE_TOTAL" && type !== "DIFFERE_PARTIEL") return undefined;
+  const months = optionalNumber(formData, "differeMonths");
+  if (!months || months <= 0) return undefined;
+  return { phaseType: type, months: Math.round(months) };
+}
+
+function parsePalierPhases(formData: FormData): PalierInput[] {
+  const phases: PalierInput[] = [];
+  for (const index of [1, 2, 3]) {
+    const months = optionalNumber(formData, `palier${index}Months`);
+    const paymentAmount = optionalNumber(formData, `palier${index}Payment`);
+    if (months && months > 0 && paymentAmount && paymentAmount > 0) {
+      phases.push({ months: Math.round(months), paymentAmount });
+    }
+  }
+  return phases;
 }
 
 export async function createLoanAction(formData: FormData) {
@@ -49,6 +76,8 @@ export async function createLoanAction(formData: FormData) {
     durationMonths: Math.round(requireNumber(formData, "durationMonths")),
     startDate: requireDate(formData, "startDate"),
     firstPaymentDate: requireDate(formData, "firstPaymentDate"),
+    deferral: amortizationType === "AMORTISSABLE" ? parseDeferral(formData) : undefined,
+    palierPhases: amortizationType === "PALIERS" ? parsePalierPhases(formData) : undefined,
   });
 
   revalidatePath("/credits");

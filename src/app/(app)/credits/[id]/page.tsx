@@ -5,6 +5,7 @@ import {
   AMORTIZATION_TYPE_LABELS,
   RATE_TYPE_LABELS,
   INSURANCE_BASE_LABELS,
+  PHASE_TYPE_LABELS,
 } from "@/lib/loan-labels";
 import { formatEUR, formatDate } from "@/lib/format";
 import { deleteLoanAction } from "../actions";
@@ -64,6 +65,25 @@ export default async function CreditDetailPage({
         <div>Coût total intérêts : {formatEUR(totalInterest)}</div>
         <div>Coût total assurance : {formatEUR(totalInsurance)}</div>
       </div>
+
+      {loan.phases.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-neutral-500">Phases</h2>
+          <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 text-sm dark:divide-neutral-800 dark:border-neutral-800">
+            {loan.phases.map((phase) => (
+              <div key={phase.id} className="flex items-center justify-between px-3 py-2">
+                <span>
+                  {phase.sequence}. {PHASE_TYPE_LABELS[phase.phaseType]}
+                </span>
+                <span className="text-neutral-500">
+                  {formatDate(phase.startDate)} → {formatDate(phase.endDate)}
+                  {phase.paymentAmount ? ` · ${formatEUR(phase.paymentAmount.toString())}/mois` : ""}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-neutral-500">Tableau d&apos;amortissement</h2>

@@ -178,6 +178,64 @@ export default async function NouveauCreditPage() {
           </div>
         </div>
 
+        <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+          <legend className="px-1 text-sm font-medium">
+            Différé initial <span className="text-neutral-400">(uniquement pour amortissable)</span>
+          </legend>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-1">
+              <label className="text-sm">Type</label>
+              <select
+                name="differeType"
+                defaultValue="AUCUN"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                <option value="AUCUN">Aucun</option>
+                <option value="DIFFERE_PARTIEL">Différé partiel (intérêts + assurance payés)</option>
+                <option value="DIFFERE_TOTAL">Différé total (rien payé, intérêts capitalisés)</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="text-sm">Durée du différé (mois)</label>
+              <input
+                name="differeMonths"
+                type="number"
+                min={1}
+                placeholder="12"
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              />
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+          <legend className="px-1 text-sm font-medium">
+            Paliers <span className="text-neutral-400">(uniquement pour type &quot;Paliers&quot;, la somme des durées doit égaler la durée totale)</span>
+          </legend>
+          {[1, 2, 3].map((index) => (
+            <div key={index} className="grid grid-cols-2 gap-4">
+              <div className="space-y-1">
+                <label className="text-sm">Palier {index} — durée (mois)</label>
+                <input
+                  name={`palier${index}Months`}
+                  type="number"
+                  min={1}
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                />
+              </div>
+              <div className="space-y-1">
+                <label className="text-sm">Palier {index} — mensualité (€, hors assurance)</label>
+                <input
+                  name={`palier${index}Payment`}
+                  type="text"
+                  inputMode="decimal"
+                  className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                />
+              </div>
+            </div>
+          ))}
+        </fieldset>
+
         <button
           type="submit"
           className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
