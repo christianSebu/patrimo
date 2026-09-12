@@ -117,9 +117,8 @@ function buildPhaseSpecs(input: CreateLoanInput): PhaseSpec[] | null {
   return null; // pas de phases : moteur L4a phase-less (AMORTISSABLE simple, IN_FINE, DEGRESSIF)
 }
 
-export async function createLoan(input: CreateLoanInput) {
+function computeLoanSchedule(input: CreateLoanInput) {
   const phaseSpecs = buildPhaseSpecs(input);
-
   const schedule = phaseSpecs
     ? generatePhasedSchedule({
         initialAmount: input.initialAmount,
@@ -138,10 +137,58 @@ export async function createLoan(input: CreateLoanInput) {
         firstPaymentDate: input.firstPaymentDate,
         amortizationType: input.amortizationType,
       });
+  return { phaseSpecs, schedule };
+}
 
-  const firstRow = schedule[0];
+type TxClient = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+async function persistLoanSchedule(
+  tx: TxClient,
+  loanId: string,
+  schedule: ReturnType<typeof generateSchedule>,
+  phaseSpecs: PhaseSpec[] | null,
+  firstPaymentDate: Date
+) {
+  await tx.loanSchedule.createMany({
+    data: schedule.map((row) => ({
+      loanId,
+      installmentNumber: row.installmentNumber,
+      dueDate: row.dueDate,
+      status: "PREVU",
+      principalPart: row.principalPart,
+      interestPart: row.interestPart,
+      insurancePart: row.insurancePart,
+      totalPayment: row.totalPayment,
+      remainingAfter: row.remainingAfter,
+    })),
+  });
+
+  if (phaseSpecs) {
+    let cursor = firstPaymentDate;
+    let sequence = 1;
+    for (const phase of phaseSpecs) {
+      const phaseStart = cursor;
+      const phaseEnd = addMonths(cursor, phase.months - 1);
+      await tx.loanPhase.create({
+        data: {
+          loanId,
+          sequence: sequence++,
+          phaseType: phase.phaseType,
+          startDate: phaseStart,
+          endDate: phaseEnd,
+          paymentAmount: phase.phaseType === "PALIER" ? phase.paymentAmount : null,
+          capitalizeInterest: phase.phaseType === "DIFFERE_TOTAL",
+        },
+      });
+      cursor = addMonths(cursor, phase.months);
+    }
+  }
+}
+
+export async function createLoan(input: CreateLoanInput) {
+  const { phaseSpecs, schedule } = computeLoanSchedule(input);
   const lastRow = schedule[schedule.length - 1];
-  const monthlyPayment = firstRow.principalPart + firstRow.interestPart;
+  const monthlyPayment = schedule[0].principalPart + schedule[0].interestPart;
 
   return prisma.$transaction(async (tx) => {
     const loan = await tx.loan.create({
@@ -164,43 +211,75 @@ export async function createLoan(input: CreateLoanInput) {
       },
     });
 
-    await tx.loanSchedule.createMany({
-      data: schedule.map((row) => ({
-        loanId: loan.id,
-        installmentNumber: row.installmentNumber,
-        dueDate: row.dueDate,
-        status: "PREVU",
-        principalPart: row.principalPart,
-        interestPart: row.interestPart,
-        insurancePart: row.insurancePart,
-        totalPayment: row.totalPayment,
-        remainingAfter: row.remainingAfter,
-      })),
-    });
-
-    if (phaseSpecs) {
-      let cursor = input.firstPaymentDate;
-      let sequence = 1;
-      for (const phase of phaseSpecs) {
-        const phaseStart = cursor;
-        const phaseEnd = addMonths(cursor, phase.months - 1);
-        await tx.loanPhase.create({
-          data: {
-            loanId: loan.id,
-            sequence: sequence++,
-            phaseType: phase.phaseType,
-            startDate: phaseStart,
-            endDate: phaseEnd,
-            paymentAmount: phase.phaseType === "PALIER" ? phase.paymentAmount : null,
-            capitalizeInterest: phase.phaseType === "DIFFERE_TOTAL",
-          },
-        });
-        cursor = addMonths(cursor, phase.months);
-      }
-    }
+    await persistLoanSchedule(tx, loan.id, schedule, phaseSpecs, input.firstPaymentDate);
 
     return loan;
   });
+}
+
+// Édition complète des paramètres financiers d'un prêt (capital, taux,
+// durée, dates, assurance, type d'amortissement, phases) : régénère tout
+// l'échéancier depuis zéro. Autorisé uniquement tant qu'aucun LOAN_EVENT
+// n'a été appliqué — au-delà, la régénération par événement (recalage,
+// révision de taux...) est le bon outil, pas une réécriture complète qui
+// invaliderait les événements déjà enregistrés.
+export async function updateLoanParameters(loanId: string, input: CreateLoanInput) {
+  const eventCount = await prisma.loanEvent.count({ where: { loanId } });
+  if (eventCount > 0) {
+    throw new Error(
+      "Ce prêt a déjà des événements enregistrés (pause, modulation...) — utilise un événement pour le corriger plutôt qu'une édition complète, sous peine d'invalider l'historique."
+    );
+  }
+  const paidCount = await prisma.loanSchedule.count({ where: { loanId, status: "PAYE" } });
+  if (paidCount > 0) {
+    throw new Error("Impossible de modifier les paramètres : des échéances sont déjà marquées payées.");
+  }
+
+  const { phaseSpecs, schedule } = computeLoanSchedule(input);
+  const lastRow = schedule[schedule.length - 1];
+  const monthlyPayment = schedule[0].principalPart + schedule[0].interestPart;
+
+  return prisma.$transaction(async (tx) => {
+    await tx.loanSchedule.deleteMany({ where: { loanId } });
+    await tx.loanPhase.deleteMany({ where: { loanId } });
+    await persistLoanSchedule(tx, loanId, schedule, phaseSpecs, input.firstPaymentDate);
+
+    return tx.loan.update({
+      where: { id: loanId },
+      data: {
+        ownerId: input.ownerId,
+        label: input.label,
+        loanType: input.loanType,
+        amortizationType: input.amortizationType,
+        rateType: input.rateType,
+        initialAmount: input.initialAmount,
+        remainingCapital: input.initialAmount,
+        interestRate: input.interestRate,
+        insuranceRate: input.insuranceRate,
+        insuranceBase: input.insuranceBase,
+        startDate: input.startDate,
+        firstPaymentDate: input.firstPaymentDate,
+        endDate: lastRow.dueDate,
+        durationMonths: input.durationMonths,
+        monthlyPayment,
+        lastUpdatedAt: new Date(),
+      },
+    });
+  });
+}
+
+// Édition des seuls champs descriptifs — toujours autorisée, aucun impact
+// sur l'échéancier. Utilisée quand des événements existent déjà et que
+// l'édition complète des paramètres financiers est verrouillée.
+export type UpdateLoanMetadataInput = {
+  ownerId: string;
+  label: string;
+  loanType: LoanType;
+  rateType: RateType;
+};
+
+export async function updateLoanMetadata(loanId: string, input: UpdateLoanMetadataInput) {
+  return prisma.loan.update({ where: { id: loanId }, data: input });
 }
 
 export async function deleteLoan(id: string) {

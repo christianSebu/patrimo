@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLoanDetail, currentRemainingCapital, listLoanEvents, simulateLoanEvent } from "@/lib/data/loans";
 import type { ApplyLoanEventInput } from "@/lib/data/loans";
@@ -88,12 +89,20 @@ export default async function CreditDetailPage({
 
   return (
     <div className="max-w-3xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{loan.label}</h1>
-        <p className="text-sm text-neutral-500">
-          {LOAN_TYPE_LABELS[loan.loanType]} · {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} ·{" "}
-          {RATE_TYPE_LABELS[loan.rateType]}
-        </p>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-semibold">{loan.label}</h1>
+          <p className="text-sm text-neutral-500">
+            {LOAN_TYPE_LABELS[loan.loanType]} · {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} ·{" "}
+            {RATE_TYPE_LABELS[loan.rateType]}
+          </p>
+        </div>
+        <Link
+          href={`/credits/${loan.id}/modifier`}
+          className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+        >
+          Modifier
+        </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">

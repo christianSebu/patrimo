@@ -4,11 +4,14 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
   createLoan,
+  updateLoanParameters,
+  updateLoanMetadata,
   deleteLoan,
   applyLoanEvent,
   type DeferralInput,
   type PalierInput,
   type ApplyLoanEventInput,
+  type CreateLoanInput,
 } from "@/lib/data/loans";
 import type {
   LoanType,
@@ -61,7 +64,7 @@ function parsePalierPhases(formData: FormData): PalierInput[] {
   return phases;
 }
 
-export async function createLoanAction(formData: FormData) {
+function parseLoanInput(formData: FormData): CreateLoanInput {
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const loanType = String(formData.get("loanType")) as LoanType;
@@ -73,7 +76,7 @@ export async function createLoanAction(formData: FormData) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  const loan = await createLoan({
+  return {
     ownerId,
     label,
     loanType,
@@ -88,10 +91,36 @@ export async function createLoanAction(formData: FormData) {
     firstPaymentDate: requireDate(formData, "firstPaymentDate"),
     deferral: amortizationType === "AMORTISSABLE" ? parseDeferral(formData) : undefined,
     palierPhases: amortizationType === "PALIERS" ? parsePalierPhases(formData) : undefined,
-  });
+  };
+}
 
+export async function createLoanAction(formData: FormData) {
+  const loan = await createLoan(parseLoanInput(formData));
   revalidatePath("/credits");
   redirect(`/credits/${loan.id}`);
+}
+
+export async function updateLoanParametersAction(loanId: string, formData: FormData) {
+  await updateLoanParameters(loanId, parseLoanInput(formData));
+  revalidatePath("/credits");
+  revalidatePath(`/credits/${loanId}`);
+  redirect(`/credits/${loanId}`);
+}
+
+export async function updateLoanMetadataAction(loanId: string, formData: FormData) {
+  const ownerId = String(formData.get("ownerId"));
+  const label = String(formData.get("label") ?? "").trim();
+  const loanType = String(formData.get("loanType")) as LoanType;
+  const rateType = String(formData.get("rateType")) as RateType;
+
+  if (!ownerId || !label || !loanType || !rateType) {
+    throw new Error("Tous les champs obligatoires doivent être renseignés.");
+  }
+
+  await updateLoanMetadata(loanId, { ownerId, label, loanType, rateType });
+  revalidatePath("/credits");
+  revalidatePath(`/credits/${loanId}`);
+  redirect(`/credits/${loanId}`);
 }
 
 export async function deleteLoanAction(loanId: string) {
