@@ -1,4 +1,4 @@
-import { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
+import { AccountType, FiscalEnvelope, AssetBucket } from "@/generated/prisma/client";
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   COMPTE_COURANT: "Compte courant",
@@ -52,3 +52,49 @@ export function suggestFiscalEnvelope(accountType: AccountType): FiscalEnvelope 
       return "AUCUNE";
   }
 }
+
+// §7.2 — vue "liquide vs immobilisé". PEA/CTO sont classés liquides (pas de
+// blocage légal, juste un risque de marché) ; seuls AV/PER sont immobilisés
+// (PER légalement bloqué jusqu'à la retraite hors exceptions ; AV traitée
+// ici comme long terme malgré l'absence de blocage légal strict).
+export function isLiquidAccountType(accountType: AccountType): boolean {
+  return accountType !== "ASSURANCE_VIE" && accountType !== "PER_INDIVIDUEL" && accountType !== "PER_ENTREPRISE";
+}
+
+// Nom de l'AssetClass seedée (voir prisma/seed.ts) à utiliser par défaut
+// pour le HOLDING unique d'un compte manuel — l'utilisateur n'a pas encore
+// de détail de composition (réservé à l'import de relevés, V2 §9). Ce sont
+// des hypothèses de répartition par défaut, pas une donnée réelle observée.
+export function defaultAssetClassNameFor(accountType: AccountType): string {
+  switch (accountType) {
+    case "COMPTE_COURANT":
+    case "LIVRET_A":
+    case "LDDS":
+    case "LEP":
+    case "CEL":
+    case "PEL":
+    case "LIVRET_BANCAIRE":
+    case "COMPTE_COURANT_SOCIETE":
+    case "COMPTE_COURANT_ASSOCIE":
+      return "Liquidités";
+    case "PEA":
+    case "PEA_PME":
+    case "CTO":
+    case "PER_INDIVIDUEL":
+    case "PER_ENTREPRISE":
+      return "Actions";
+    case "ASSURANCE_VIE":
+      return "Fonds euro";
+    default:
+      return "Autre";
+  }
+}
+
+export const ASSET_BUCKET_LABELS: Record<AssetBucket, string> = {
+  LIQUIDITES: "Liquidités",
+  ACTIONS: "Actions",
+  OBLIGATIONS: "Obligations",
+  IMMOBILIER: "Immobilier (SCPI/OPCI)",
+  FONDS_EURO: "Fonds euro",
+  AUTRE: "Autre",
+};

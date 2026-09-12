@@ -1,5 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
+import { defaultAssetClassNameFor } from "@/lib/account-labels";
 
 export async function listOwners() {
   return prisma.owner.findMany({ orderBy: { type: "asc" } });
@@ -36,6 +37,13 @@ async function findOrCreateInstitution(name: string) {
   return prisma.institution.create({ data: { name: trimmed } });
 }
 
+async function getDefaultAssetClassId(accountType: AccountType) {
+  const name = defaultAssetClassNameFor(accountType);
+  const assetClass = await prisma.assetClass.findUnique({ where: { name } });
+  if (!assetClass) throw new Error(`Classe d'actifs "${name}" introuvable — vérifier le seed.`);
+  return assetClass.id;
+}
+
 export type CreateManualAccountInput = {
   ownerId: string;
   institutionName: string;
@@ -48,6 +56,11 @@ export type CreateManualAccountInput = {
 
 export async function createManualAccount(input: CreateManualAccountInput) {
   const institution = await findOrCreateInstitution(input.institutionName);
+  // Résolu avant la transaction (comme l'institution) : évite de faire
+  // patienter une transaction interactive sur une requête supplémentaire,
+  // ce qui peut dépasser son timeout sur des connexions limitées.
+  const assetClassId =
+    input.initialBalance !== undefined ? await getDefaultAssetClassId(input.accountType) : undefined;
 
   return prisma.$transaction(async (tx) => {
     const account = await tx.account.create({
@@ -64,12 +77,26 @@ export async function createManualAccount(input: CreateManualAccountInput) {
     });
 
     if (input.initialBalance !== undefined) {
+      const valuationDate = input.initialValuationDate ?? new Date();
       await tx.balanceSnapshot.create({
         data: {
           accountId: account.id,
-          valuationDate: input.initialValuationDate ?? new Date(),
+          valuationDate,
           balance: input.initialBalance,
           source: "MANUAL",
+        },
+      });
+
+      // Un HOLDING unique par compte manuel dès la création (§4.3) — la
+      // classe d'actifs par défaut est une hypothèse de répartition, pas une
+      // composition réelle observée (réservé à l'import de relevés, V2 §9).
+      await tx.holding.create({
+        data: {
+          accountId: account.id,
+          assetClassId: assetClassId!,
+          label: input.label,
+          totalValue: input.initialBalance,
+          valuationDate,
         },
       });
     }

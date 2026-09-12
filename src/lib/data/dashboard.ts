@@ -1,0 +1,171 @@
+import { prisma } from "@/lib/db";
+import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
+import { isLiquidAccountType } from "@/lib/account-labels";
+import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
+
+function round2(n: number): number {
+  return Math.round((n + Number.EPSILON) * 100) / 100;
+}
+
+export type OwnerFilter = "PERSONNEL" | "PROFESSIONNEL" | "CONSOLIDE";
+
+async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | undefined> {
+  if (filter === "CONSOLIDE") return undefined;
+  const types: OwnerType[] = filter === "PERSONNEL" ? ["PERSONNEL"] : ["EURL", "SCI"];
+  const owners = await prisma.owner.findMany({ where: { type: { in: types } } });
+  return owners.map((o) => o.id);
+}
+
+// Valeur d'un compte à une date donnée : dernier BALANCE_SNAPSHOT <= date.
+// 0 si aucun (compte pas encore valorisé, ou pas encore existant, à cette date).
+function accountValueAt(snapshots: { valuationDate: Date; balance: number }[], date: Date): number {
+  const past = snapshots
+    .filter((s) => s.valuationDate.getTime() <= date.getTime())
+    .sort((a, b) => b.valuationDate.getTime() - a.valuationDate.getTime());
+  return past.length > 0 ? past[0].balance : 0;
+}
+
+// CRD d'un crédit à une date donnée — 0 si le prêt n'existait pas encore
+// (remainingCapitalAt renverrait sinon initialAmount, correct seulement
+// pour "avant la 1ère échéance mais prêt déjà débloqué").
+function loanRemainingAt(
+  loan: { startDate: Date; initialAmount: number; schedules: { dueDate: Date; remainingAfter: number }[] },
+  date: Date
+): number {
+  if (date.getTime() < loan.startDate.getTime()) return 0;
+  return remainingCapitalAt(loan.schedules, loan.initialAmount, date);
+}
+
+export type NetWorthSnapshot = {
+  grossWorth: number;
+  liabilities: number;
+  netWorth: number;
+  byAssetClass: { bucket: AssetBucket; value: number }[];
+  byFiscalEnvelope: { envelope: FiscalEnvelope; value: number }[];
+  byOwner: { ownerId: string; ownerName: string; netWorth: number }[];
+  byInstitution: { institutionName: string; value: number }[];
+  liquidVsLocked: { liquid: number; locked: number };
+  taxAdvantagedShare: number; // % du patrimoine brut hors AUCUNE/PROFESSIONNELLE
+};
+
+export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Date()): Promise<NetWorthSnapshot> {
+  const ownerIds = await resolveOwnerIds(filter);
+  const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
+
+  const accounts = await prisma.account.findMany({
+    where: { ...ownerWhere, isActive: true },
+    include: {
+      owner: true,
+      institution: true,
+      balanceSnapshots: { select: { valuationDate: true, balance: true } },
+      holdings: { include: { assetClass: true } },
+    },
+  });
+
+  const loans = await prisma.loan.findMany({
+    where: ownerWhere,
+    include: { owner: true, schedules: { select: { dueDate: true, remainingAfter: true } } },
+  });
+
+  let grossWorth = 0;
+  let liquid = 0;
+  let locked = 0;
+  const byFiscalEnvelopeMap = new Map<FiscalEnvelope, number>();
+  const byInstitutionMap = new Map<string, number>();
+  const byOwnerMap = new Map<string, { name: string; net: number }>();
+  const byAssetClassMap = new Map<AssetBucket, number>();
+
+  for (const account of accounts) {
+    const value = accountValueAt(
+      account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, balance: Number(s.balance) })),
+      at
+    );
+    grossWorth += value;
+
+    byFiscalEnvelopeMap.set(account.fiscalEnvelope, (byFiscalEnvelopeMap.get(account.fiscalEnvelope) ?? 0) + value);
+    byInstitutionMap.set(account.institution.name, (byInstitutionMap.get(account.institution.name) ?? 0) + value);
+
+    const ownerEntry = byOwnerMap.get(account.ownerId) ?? { name: account.owner.name, net: 0 };
+    ownerEntry.net += value;
+    byOwnerMap.set(account.ownerId, ownerEntry);
+
+    if (isLiquidAccountType(account.accountType)) liquid += value;
+    else locked += value;
+
+    if (account.holdings.length > 0) {
+      for (const h of account.holdings) {
+        byAssetClassMap.set(h.assetClass.bucket, (byAssetClassMap.get(h.assetClass.bucket) ?? 0) + Number(h.totalValue));
+      }
+    }
+  }
+
+  let liabilities = 0;
+  for (const loan of loans) {
+    const value = loanRemainingAt(
+      {
+        startDate: loan.startDate,
+        initialAmount: Number(loan.initialAmount),
+        schedules: loan.schedules.map((s) => ({ dueDate: s.dueDate, remainingAfter: Number(s.remainingAfter) })),
+      },
+      at
+    );
+    liabilities += value;
+
+    const ownerEntry = byOwnerMap.get(loan.ownerId) ?? { name: loan.owner.name, net: 0 };
+    ownerEntry.net -= value;
+    byOwnerMap.set(loan.ownerId, ownerEntry);
+  }
+
+  const nonAdvantaged = (byFiscalEnvelopeMap.get("AUCUNE") ?? 0) + (byFiscalEnvelopeMap.get("PROFESSIONNELLE") ?? 0);
+  const taxAdvantagedShare = grossWorth > 0 ? ((grossWorth - nonAdvantaged) / grossWorth) * 100 : 0;
+
+  return {
+    grossWorth: round2(grossWorth),
+    liabilities: round2(liabilities),
+    netWorth: round2(grossWorth - liabilities),
+    byAssetClass: [...byAssetClassMap.entries()].map(([bucket, value]) => ({ bucket, value: round2(value) })),
+    byFiscalEnvelope: [...byFiscalEnvelopeMap.entries()].map(([envelope, value]) => ({ envelope, value: round2(value) })),
+    byOwner: [...byOwnerMap.entries()].map(([ownerId, v]) => ({ ownerId, ownerName: v.name, netWorth: round2(v.net) })),
+    byInstitution: [...byInstitutionMap.entries()].map(([institutionName, value]) => ({
+      institutionName,
+      value: round2(value),
+    })),
+    liquidVsLocked: { liquid: round2(liquid), locked: round2(locked) },
+    taxAdvantagedShare: round2(taxAdvantagedShare),
+  };
+}
+
+export type NetWorthVariation = {
+  current: number;
+  variation1M: number | null;
+  variation3M: number | null;
+  variation1Y: number | null;
+};
+
+// null = pas assez d'historique pour la période (dashboard doit l'afficher
+// distinctement d'une variation nulle).
+export async function getNetWorthVariation(filter: OwnerFilter): Promise<NetWorthVariation> {
+  const now = new Date();
+  const oldestSnapshot = await prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } });
+  const historyStart = oldestSnapshot?.valuationDate ?? now;
+
+  const dates = {
+    m1: addMonths(now, -1),
+    m3: addMonths(now, -3),
+    y1: addMonths(now, -12),
+  };
+
+  const current = await getNetWorthSnapshot(filter, now);
+  const [m1, m3, y1] = await Promise.all([
+    dates.m1.getTime() >= historyStart.getTime() ? getNetWorthSnapshot(filter, dates.m1) : null,
+    dates.m3.getTime() >= historyStart.getTime() ? getNetWorthSnapshot(filter, dates.m3) : null,
+    dates.y1.getTime() >= historyStart.getTime() ? getNetWorthSnapshot(filter, dates.y1) : null,
+  ]);
+
+  return {
+    current: current.netWorth,
+    variation1M: m1 ? round2(current.netWorth - m1.netWorth) : null,
+    variation3M: m3 ? round2(current.netWorth - m3.netWorth) : null,
+    variation1Y: y1 ? round2(current.netWorth - y1.netWorth) : null,
+  };
+}
