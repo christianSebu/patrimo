@@ -6,7 +6,13 @@ import {
   addMonths,
   type PhaseSpec,
 } from "@/lib/loans/schedule";
-import { computeEventRegeneration, type EventInput } from "@/lib/loans/events";
+import {
+  computeEventRegeneration,
+  type EventInput,
+  type LoanContext,
+  type ScheduleContext,
+} from "@/lib/loans/events";
+import { simulateEvent, type SimulationResult } from "@/lib/loans/simulation";
 import type {
   LoanType,
   AmortizationType,
@@ -227,7 +233,7 @@ export async function listLoanEvents(loanId: string) {
   return prisma.loanEvent.findMany({ where: { loanId }, orderBy: { effectiveDate: "desc" } });
 }
 
-export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput) {
+async function resolveEventContext(loanId: string, input: ApplyLoanEventInput) {
   const loan = await prisma.loan.findUnique({
     where: { id: loanId },
     include: {
@@ -256,13 +262,13 @@ export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput)
       : Number(loan.monthlyPayment);
   const originalRemainingCount = schedules.length - cutoffIndex;
 
-  const loanCtx = {
+  const loanCtx: LoanContext = {
     initialAmount: Number(loan.initialAmount),
     interestRate: Number(loan.interestRate),
     insuranceRate: Number(loan.insuranceRate),
     insuranceBase: loan.insuranceBase,
   };
-  const scheduleCtx = { remainingBefore, currentMonthlyPayment, originalRemainingCount, effectiveDate };
+  const scheduleCtx: ScheduleContext = { remainingBefore, currentMonthlyPayment, originalRemainingCount, effectiveDate };
 
   let eventInput: EventInput;
   let snappedEndDate: Date | undefined;
@@ -289,6 +295,33 @@ export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput)
   } else {
     eventInput = { eventType: "RECALAGE", realRemainingCapital: input.realRemainingCapital };
   }
+
+  return { loan, schedules, cutoffIndex, effectiveDate, snappedEndDate, loanCtx, scheduleCtx, eventInput };
+}
+
+// §6.9 — simule un événement sans rien écrire en base : réutilise le même
+// moteur de régénération que applyLoanEvent pour garantir que la
+// simulation et l'application réelle produisent toujours le même résultat.
+export async function simulateLoanEvent(
+  loanId: string,
+  input: ApplyLoanEventInput
+): Promise<SimulationResult> {
+  const { schedules, cutoffIndex, loanCtx, scheduleCtx, eventInput } = await resolveEventContext(loanId, input);
+  const currentRemainingRows = schedules.slice(cutoffIndex).map((s) => ({
+    installmentNumber: s.installmentNumber,
+    dueDate: s.dueDate,
+    principalPart: Number(s.principalPart),
+    interestPart: Number(s.interestPart),
+    insurancePart: Number(s.insurancePart),
+    totalPayment: Number(s.totalPayment),
+    remainingAfter: Number(s.remainingAfter),
+  }));
+  return simulateEvent(loanCtx, scheduleCtx, currentRemainingRows, eventInput);
+}
+
+export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput) {
+  const { loan, schedules, cutoffIndex, effectiveDate, snappedEndDate, loanCtx, scheduleCtx, eventInput } =
+    await resolveEventContext(loanId, input);
 
   const result = computeEventRegeneration(loanCtx, scheduleCtx, eventInput);
   const suspendedCount = input.eventType === "PAUSE" ? (result.phases[0]?.months ?? 0) : 0;

@@ -22,12 +22,20 @@ export default async function CreditsPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Crédits</h1>
-        <Link
-          href="/credits/nouveau"
-          className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
-        >
-          + Nouveau crédit
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/credits/simulation"
+            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          >
+            Comparateur
+          </Link>
+          <Link
+            href="/credits/nouveau"
+            className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+          >
+            + Nouveau crédit
+          </Link>
+        </div>
       </div>
 
       {owners.map((owner) => (
