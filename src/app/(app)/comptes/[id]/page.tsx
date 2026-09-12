@@ -1,0 +1,148 @@
+import { notFound } from "next/navigation";
+import { getAccountDetail, listOwners } from "@/lib/data/accounts";
+import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
+import { formatEUR, formatDate } from "@/lib/format";
+import {
+  updateAccountAction,
+  setAccountActiveAction,
+  deleteAccountAction,
+} from "../actions";
+
+export default async function CompteDetailPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const [account, owners] = await Promise.all([getAccountDetail(id), listOwners()]);
+
+  if (!account) notFound();
+
+  const boundUpdate = updateAccountAction.bind(null, account.id);
+  const hasHistory = account.balanceSnapshots.length > 0;
+
+  return (
+    <div className="max-w-lg space-y-8">
+      <div>
+        <h1 className="text-2xl font-semibold">{account.label}</h1>
+        <p className="text-sm text-neutral-500">
+          {account.institution.name} · {ACCOUNT_TYPE_LABELS[account.accountType]}
+          {!account.isActive && " · archivé"}
+        </p>
+      </div>
+
+      <div className="rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
+        <div className="text-xs text-neutral-500">Valeur actuelle</div>
+        <div className="font-mono text-2xl tabular-nums">
+          {formatEUR(account.currentBalance.toString())}
+        </div>
+        <div className="text-xs text-neutral-500">
+          {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
+        </div>
+      </div>
+
+      <form action={boundUpdate} className="space-y-4">
+        <h2 className="text-sm font-medium text-neutral-500">Modifier</h2>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Libellé</label>
+          <input
+            name="label"
+            defaultValue={account.label}
+            required
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          />
+        </div>
+        <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-1">
+            <label className="text-sm font-medium">Détenteur</label>
+            <select
+              name="ownerId"
+              defaultValue={account.ownerId}
+              required
+              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            >
+              {owners.map((owner) => (
+                <option key={owner.id} value={owner.id}>
+                  {owner.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1">
+            <label className="text-sm font-medium">Enveloppe fiscale</label>
+            <select
+              name="fiscalEnvelope"
+              defaultValue={account.fiscalEnvelope}
+              required
+              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            >
+              {Object.entries(FISCAL_ENVELOPE_LABELS).map(([value, label]) => (
+                <option key={value} value={value}>
+                  {label}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <button
+          type="submit"
+          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+        >
+          Enregistrer
+        </button>
+      </form>
+
+      <div className="space-y-2">
+        <h2 className="text-sm font-medium text-neutral-500">Historique des valorisations</h2>
+        {!hasHistory ? (
+          <p className="text-sm text-neutral-400">Aucune valorisation enregistrée.</p>
+        ) : (
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-neutral-200 dark:divide-neutral-800">
+              {account.balanceSnapshots.map((snapshot) => (
+                <tr key={snapshot.id}>
+                  <td className="py-1.5 text-neutral-500">{formatDate(snapshot.valuationDate)}</td>
+                  <td className="py-1.5 text-right font-mono tabular-nums">
+                    {formatEUR(snapshot.balance.toString())}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <div className="flex items-center gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-800">
+        <form
+          action={async () => {
+            "use server";
+            await setAccountActiveAction(account.id, !account.isActive);
+          }}
+        >
+          <button
+            type="submit"
+            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          >
+            {account.isActive ? "Archiver" : "Réactiver"}
+          </button>
+        </form>
+
+        {!hasHistory && (
+          <form
+            action={async () => {
+              "use server";
+              await deleteAccountAction(account.id);
+            }}
+          >
+            <button
+              type="submit"
+              className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
+            >
+              Supprimer
+            </button>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+}

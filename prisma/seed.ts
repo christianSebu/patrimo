@@ -1,5 +1,11 @@
-import { AssetBucket, CategoryType } from "../src/generated/prisma/client";
+import { AssetBucket, CategoryType, OwnerType } from "../src/generated/prisma/client";
 import { prisma } from "../src/lib/db";
+
+const owners: { name: string; type: OwnerType; legalName?: string }[] = [
+  { name: "Personnel", type: OwnerType.PERSONNEL },
+  { name: "EURL", type: OwnerType.EURL, legalName: "Mon EURL" },
+  { name: "SCI", type: OwnerType.SCI, legalName: "Ma SCI" },
+];
 
 const assetClasses: { name: string; bucket: AssetBucket }[] = [
   { name: "Liquidités", bucket: AssetBucket.LIQUIDITES },
@@ -99,9 +105,24 @@ async function seedCategories() {
   }
 }
 
+async function seedOwners() {
+  for (const owner of owners) {
+    const existing = await prisma.owner.findFirst({ where: { type: owner.type } });
+    if (existing) {
+      await prisma.owner.update({
+        where: { id: existing.id },
+        data: { name: owner.name, legalName: owner.legalName },
+      });
+    } else {
+      await prisma.owner.create({ data: owner });
+    }
+  }
+}
+
 async function main() {
   await seedAssetClasses();
   await seedCategories();
+  await seedOwners();
 }
 
 main()
