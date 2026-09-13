@@ -83,7 +83,11 @@ export async function startAuth(input: {
     method: "POST",
     body: JSON.stringify({
       aspsp: { name: input.aspspName, country: input.aspspCountry },
-      access: { valid_until: input.validUntil.toISOString(), accounts: [], balances: true, transactions: true },
+      // `accounts` volontairement omis (pas envoyé comme tableau vide) :
+      // laisse la banque proposer la sélection des comptes dans son UI de
+      // consentement plutôt que d'exiger une liste de comptes qu'on ne
+      // connaît pas encore avant l'authentification.
+      access: { valid_until: input.validUntil.toISOString(), balances: true, transactions: true },
       state: input.state,
       redirect_url: input.redirectUrl,
       psu_type: "personal",
