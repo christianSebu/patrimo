@@ -16,12 +16,20 @@ export default async function ComptesPage() {
     <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Comptes</h1>
-        <Link
-          href="/comptes/nouveau"
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
-        >
-          + Nouveau compte
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/comptes/connecter"
+            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+          >
+            Connecter une banque
+          </Link>
+          <Link
+            href="/comptes/nouveau"
+            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          >
+            + Nouveau compte
+          </Link>
+        </div>
       </div>
 
       {owners.map((owner) => (
