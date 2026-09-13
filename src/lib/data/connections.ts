@@ -121,7 +121,11 @@ export async function completeConnection(connectionId: string, ownerId: string, 
   const createdOrLinked: { accountId: string; isNew: boolean }[] = [];
 
   for (const ebAccount of session.accounts) {
-    const iban = ebAccount.account_id.iban;
+    // account_id peut être absent/incomplet (comptes de test type Mock
+    // ASPSP, ou banques identifiant leurs comptes par bban/pan/other plutôt
+    // que iban) — pas d'IBAN dans ce cas, pas de réconciliation possible,
+    // le compte est simplement toujours créé en nouveau.
+    const iban = ebAccount.account_id?.iban;
     const label = ebAccount.name || "Compte bancaire";
 
     const balances = await getAccountBalances(ebAccount.uid).catch(() => ({ balances: [] }));

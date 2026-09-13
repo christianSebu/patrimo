@@ -99,7 +99,7 @@ export async function startAuth(input: {
 
 export type EbAccount = {
   uid: string;
-  account_id: { iban?: string };
+  account_id?: { iban?: string };
   name?: string;
   currency: string;
   cash_account_type?: string;
