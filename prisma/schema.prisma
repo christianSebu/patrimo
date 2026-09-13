@@ -62,12 +62,15 @@ model Owner {
 }
 
 model Institution {
-  id           String   @id @default(cuid())
-  name         String
-  gocardlessId String?  @unique
-  logoUrl      String?
-  country      String?
-  createdAt    DateTime @default(now())
+  id         String   @id @default(cuid())
+  name       String
+  // Identifiant côté agrégateur DSP2 (nom ASPSP chez Enable Banking, id
+  // GoCardless précédemment) — nom générique car le fournisseur a déjà
+  // changé une fois (GoCardless Bank Account Data → Enable Banking).
+  externalId String?  @unique
+  logoUrl    String?
+  country    String?
+  createdAt  DateTime @default(now())
 
   accounts    Account[]
   connections Connection[]

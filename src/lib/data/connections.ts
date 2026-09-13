@@ -1,24 +1,23 @@
 import { prisma } from "@/lib/db";
 import { encrypt, decrypt } from "@/lib/crypto";
 import {
-  listInstitutions as gcListInstitutions,
-  createAgreement,
-  createRequisition,
-  getRequisition,
-  getAccountDetails,
+  listAspsps,
+  startAuth,
+  exchangeCodeForSession,
   getAccountBalances,
-} from "@/lib/gocardless/client";
+} from "@/lib/enablebanking/client";
 
-// §5.2 — liste des banques, mise en cache locale en base (Institution.gocardlessId).
-export async function listCachedInstitutions(country: string = "fr") {
-  const fromGoCardless = await gcListInstitutions(country);
+// §5.2 — liste des banques, mise en cache locale en base (Institution.externalId
+// = le "name" ASPSP côté Enable Banking, combiné à country).
+export async function listCachedInstitutions(country: string = "FR") {
+  const aspsps = await listAspsps(country);
 
   await prisma.$transaction(
-    fromGoCardless.map((inst) =>
+    aspsps.map((a) =>
       prisma.institution.upsert({
-        where: { gocardlessId: inst.id },
-        update: { name: inst.name, logoUrl: inst.logo, country },
-        create: { gocardlessId: inst.id, name: inst.name, logoUrl: inst.logo, country },
+        where: { externalId: a.name },
+        update: { name: a.name, logoUrl: a.logo, country },
+        create: { externalId: a.name, name: a.name, logoUrl: a.logo, country },
       })
     )
   );
@@ -27,23 +26,19 @@ export async function listCachedInstitutions(country: string = "fr") {
 }
 
 // §5.1 — démarre le flow de consentement pour une institution (ligne DB
-// Institution, pas l'id GoCardless brut). `baseUrl` sert à construire le
-// redirect_uri du callback ; `ownerId` est le détenteur par défaut pour les
-// comptes créés à la complétion (encodé dans l'URL de callback plutôt que
-// stocké sur Connection — c'est un paramètre de flow UI, pas un état
-// durable du domaine).
+// Institution). `baseUrl` sert à construire le redirect_uri statique du
+// callback ; contrairement à GoCardless, Enable Banking renvoie lui-même
+// `state` en query param après consentement — pas besoin de le construire
+// à l'avance dans l'URL, `state` suffit à transporter notre corrélation.
 //
-// Piège d'ordre : GoCardless exige le redirect_uri EN ENTRÉE de la création
-// de la requisition, mais ne renvoie le requisitionId qu'EN SORTIE — donc
-// pas moyen de connaître l'id de la Connection avant d'appeler l'API si on
-// veut l'embarquer dans l'URL. Solution : créer la ligne Connection
-// (placeholder requisitionId/agreementId) d'abord pour obtenir son id,
-// construire le redirect_uri avec cet id, puis appeler GoCardless et
-// mettre à jour la ligne avec les vrais identifiants.
+// Champs Connection réutilisés avec un sens différent de GoCardless (pas
+// de migration de schéma, juste une relecture) :
+// - agreementId  ← authorization_id renvoyé par POST /auth (pré-consentement)
+// - requisitionId ← session_id renvoyé par POST /sessions (post-consentement)
 export async function startConnection(institutionDbId: string, ownerId: string, baseUrl: string) {
   const institution = await prisma.institution.findUniqueOrThrow({ where: { id: institutionDbId } });
-  if (!institution.gocardlessId) {
-    throw new Error("Institution sans identifiant GoCardless — impossible de démarrer une connexion.");
+  if (!institution.externalId || !institution.country) {
+    throw new Error("Institution incomplète (nom ASPSP ou pays manquant).");
   }
 
   const now = new Date();
@@ -60,23 +55,33 @@ export async function startConnection(institutionDbId: string, ownerId: string, 
     },
   });
 
-  const redirectUrl = `${baseUrl}/comptes/connecter/callback?connectionId=${connection.id}&ownerId=${ownerId}`;
+  // state transporte la corrélation (connectionId + ownerId) — Enable
+  // Banking nous la renvoie telle quelle après le consentement.
+  const state = `${connection.id}:${ownerId}`;
+  const redirectUrl = `${baseUrl}/comptes/connecter/callback`;
 
   try {
-    const agreement = await createAgreement({ institutionId: institution.gocardlessId });
-    const requisition = await createRequisition({
-      institutionId: institution.gocardlessId,
-      agreementId: agreement.id,
+    // Récupère la méthode d'auth disponible pour cette banque (non stockée
+    // en base, redemandée ici — un seul appel supplémentaire par connexion).
+    const aspsps = await listAspsps(institution.country);
+    const aspsp = aspsps.find((a) => a.name === institution.externalId);
+    const authMethod = aspsp?.auth_methods.find((m) => m.psu_type === "personal" && m.approach === "REDIRECT");
+
+    const auth = await startAuth({
+      aspspName: institution.externalId,
+      aspspCountry: institution.country,
+      authMethod: authMethod?.name,
       redirectUrl,
-      reference: connection.id,
+      state,
+      validUntil: consentExpiresAt,
     });
 
     await prisma.connection.update({
       where: { id: connection.id },
-      data: { requisitionId: requisition.id, agreementId: agreement.id },
+      data: { agreementId: auth.authorization_id, requisitionId: "awaiting_session" },
     });
 
-    return { connectionId: connection.id, redirectLink: requisition.link };
+    return { connectionId: connection.id, redirectLink: auth.url };
   } catch (error) {
     await prisma.connection.update({
       where: { id: connection.id },
@@ -87,7 +92,7 @@ export async function startConnection(institutionDbId: string, ownerId: string, 
 }
 
 // Réconciliation par IBAN (§5.4) — le seul identifiant stable entre deux
-// requisitions. L'IBAN étant chiffré en base, la comparaison se fait en
+// connexions. L'IBAN étant chiffré en base, la comparaison se fait en
 // mémoire après déchiffrement (volumes personnels, quelques comptes).
 async function findAccountByIban(iban: string) {
   const candidates = await prisma.account.findMany({ where: { iban: { not: null } } });
@@ -97,36 +102,30 @@ async function findAccountByIban(iban: string) {
   return null;
 }
 
-// §5.1 (fin du flow) — après le retour de callback, récupère les comptes
-// liés à la requisition et crée/rattache les ACCOUNT correspondants.
-// Les nouveaux comptes sont créés avec un type par défaut (COMPTE_COURANT) —
-// à corriger manuellement si besoin, GoCardless ne renvoie pas un typage
-// fiable et homogène entre banques.
-export async function completeConnection(connectionId: string, defaultOwnerId: string) {
+// §5.1 (fin du flow) — après le retour de callback, échange le code
+// d'autorisation contre une session et crée/rattache les ACCOUNT
+// correspondants. Les nouveaux comptes sont créés avec un type par défaut
+// (COMPTE_COURANT) — à corriger manuellement si besoin, l'agrégateur ne
+// renvoie pas un typage fiable et homogène entre banques.
+export async function completeConnection(connectionId: string, ownerId: string, code: string) {
   const connection = await prisma.connection.findUniqueOrThrow({ where: { id: connectionId } });
-  const requisition = await getRequisition(connection.requisitionId);
 
-  if (requisition.status !== "LN") {
-    // LN = "linked" côté GoCardless ; tout autre statut = consentement pas
-    // encore finalisé (l'utilisateur a pu abandonner en cours de route).
+  const session = await exchangeCodeForSession(code).catch(async (error) => {
     await prisma.connection.update({
       where: { id: connectionId },
-      data: { status: "ERROR", lastError: `Requisition status: ${requisition.status}` },
+      data: { status: "ERROR", lastError: String(error) },
     });
-    throw new Error(`Le consentement n'a pas abouti (statut GoCardless : ${requisition.status}).`);
-  }
+    throw error;
+  });
 
   const createdOrLinked: { accountId: string; isNew: boolean }[] = [];
 
-  for (const gcAccountId of requisition.accounts) {
-    const [details, balances] = await Promise.all([
-      getAccountDetails(gcAccountId),
-      getAccountBalances(gcAccountId).catch(() => ({ balances: [] })),
-    ]);
+  for (const ebAccount of session.accounts) {
+    const iban = ebAccount.account_id.iban;
+    const label = ebAccount.name || "Compte bancaire";
 
-    const iban = details.account.iban;
-    const label = details.account.name || details.account.product || "Compte bancaire";
-    const balance = balances.balances[0]?.balanceAmount.amount;
+    const balances = await getAccountBalances(ebAccount.uid).catch(() => ({ balances: [] }));
+    const balance = balances.balances[0]?.balance_amount.amount;
 
     const existing = iban ? await findAccountByIban(iban) : null;
 
@@ -139,7 +138,7 @@ export async function completeConnection(connectionId: string, defaultOwnerId: s
     } else {
       const account = await prisma.account.create({
         data: {
-          ownerId: defaultOwnerId,
+          ownerId,
           institutionId: connection.institutionId,
           connectionId: connection.id,
           label,
@@ -167,7 +166,7 @@ export async function completeConnection(connectionId: string, defaultOwnerId: s
 
   await prisma.connection.update({
     where: { id: connectionId },
-    data: { status: "ACTIVE", lastSyncAt: new Date(), lastError: null },
+    data: { status: "ACTIVE", requisitionId: session.session_id, lastSyncAt: new Date(), lastError: null },
   });
 
   return createdOrLinked;

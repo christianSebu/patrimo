@@ -4,11 +4,27 @@ import { completeConnection } from "@/lib/data/connections";
 export default async function ConnecterCallbackPage({
   searchParams,
 }: {
-  searchParams: Promise<{ connectionId?: string; ownerId?: string }>;
+  searchParams: Promise<{ code?: string; state?: string; error?: string; error_description?: string }>;
 }) {
-  const { connectionId, ownerId } = await searchParams;
+  const { code, state, error, error_description: errorDescription } = await searchParams;
 
-  if (!connectionId || !ownerId) {
+  if (error) {
+    return (
+      <div className="max-w-lg space-y-4">
+        <h1 className="text-2xl font-semibold">Consentement refusé</h1>
+        <p className="text-sm text-destructive">{errorDescription ?? error}</p>
+        <Link href="/comptes/connecter" className="text-primary underline">
+          Réessayer
+        </Link>
+      </div>
+    );
+  }
+
+  // state = "<connectionId>:<ownerId>" (voir startConnection) — Enable
+  // Banking nous le renvoie tel quel après le consentement.
+  const [connectionId, ownerId] = (state ?? "").split(":");
+
+  if (!code || !connectionId || !ownerId) {
     return (
       <div className="max-w-lg space-y-4">
         <h1 className="text-2xl font-semibold">Connexion incomplète</h1>
@@ -20,9 +36,9 @@ export default async function ConnecterCallbackPage({
     );
   }
 
-  const result = await completeConnection(connectionId, ownerId).then(
+  const result = await completeConnection(connectionId, ownerId, code).then(
     (accounts) => ({ ok: true as const, accounts }),
-    (error: Error) => ({ ok: false as const, error: error.message })
+    (err: Error) => ({ ok: false as const, error: err.message })
   );
 
   return (
