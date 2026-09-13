@@ -92,12 +92,12 @@ export default async function CreditDetailPage({
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-2xl font-semibold">{loan.label}</h1>
-          <p className="text-sm text-neutral-500">
+          <p className="text-sm text-muted-foreground">
             {LOAN_TYPE_LABELS[loan.loanType]} · {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} ·{" "}
             {RATE_TYPE_LABELS[loan.rateType]}
           </p>
           {loan.property && (
-            <p className="text-sm text-neutral-500">
+            <p className="text-sm text-muted-foreground">
               Finance :{" "}
               <Link href={`/biens/${loan.property.id}`} className="underline">
                 {loan.property.label}
@@ -107,32 +107,32 @@ export default async function CreditDetailPage({
         </div>
         <Link
           href={`/credits/${loan.id}/modifier`}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+          className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
         >
           Modifier
         </Link>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="text-xs text-neutral-500">Capital restant dû</div>
-          <div className="font-mono text-lg tabular-nums">{formatEUR(crd)}</div>
+        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Capital restant dû</div>
+          <div className="text-lg font-semibold tabular-nums">{formatEUR(crd)}</div>
         </div>
-        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="text-xs text-neutral-500">Capital emprunté</div>
-          <div className="font-mono text-lg tabular-nums">{formatEUR(loan.initialAmount.toString())}</div>
+        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Capital emprunté</div>
+          <div className="text-lg font-semibold tabular-nums">{formatEUR(loan.initialAmount.toString())}</div>
         </div>
-        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="text-xs text-neutral-500">Mensualité (hors ass.)</div>
-          <div className="font-mono text-lg tabular-nums">{formatEUR(loan.monthlyPayment.toString())}</div>
+        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Mensualité (hors ass.)</div>
+          <div className="text-lg font-semibold tabular-nums">{formatEUR(loan.monthlyPayment.toString())}</div>
         </div>
-        <div className="rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
-          <div className="text-xs text-neutral-500">Taux</div>
-          <div className="font-mono text-lg tabular-nums">{loan.interestRate.toString()}%</div>
+        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+          <div className="text-xs text-muted-foreground">Taux</div>
+          <div className="text-lg font-semibold tabular-nums">{loan.interestRate.toString()}%</div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 text-sm text-neutral-600 dark:text-neutral-400">
+      <div className="grid grid-cols-2 gap-4 text-sm text-muted-foreground">
         <div>Déblocage : {formatDate(loan.startDate)}</div>
         <div>1ère échéance : {formatDate(loan.firstPaymentDate)}</div>
         <div>Échéance finale : {formatDate(loan.endDate)}</div>
@@ -144,14 +144,14 @@ export default async function CreditDetailPage({
 
       {loan.phases.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-sm font-medium text-neutral-500">Phases</h2>
-          <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 text-sm dark:divide-neutral-800 dark:border-neutral-800">
+          <h2 className="text-sm font-medium text-muted-foreground">Phases</h2>
+          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {loan.phases.map((phase) => (
               <div key={phase.id} className="flex items-center justify-between px-3 py-2">
                 <span>
                   {phase.sequence}. {PHASE_TYPE_LABELS[phase.phaseType]}
                 </span>
-                <span className="text-neutral-500">
+                <span className="text-muted-foreground">
                   {formatDate(phase.startDate)} → {formatDate(phase.endDate)}
                   {phase.paymentAmount ? ` · ${formatEUR(phase.paymentAmount.toString())}/mois` : ""}
                 </span>
@@ -162,10 +162,10 @@ export default async function CreditDetailPage({
       )}
 
       <div className="space-y-2">
-        <h2 className="text-sm font-medium text-neutral-500">Tableau d&apos;amortissement</h2>
-        <div className="max-h-[32rem] overflow-y-auto rounded-md border border-neutral-200 dark:border-neutral-800">
+        <h2 className="text-sm font-medium text-muted-foreground">Tableau d&apos;amortissement</h2>
+        <div className="max-h-[32rem] overflow-y-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-neutral-50 text-xs text-neutral-500 dark:bg-neutral-900">
+            <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left">#</th>
                 <th className="px-3 py-2 text-left">Échéance</th>
@@ -176,24 +176,24 @@ export default async function CreditDetailPage({
                 <th className="px-3 py-2 text-right">CRD après</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-900">
+            <tbody className="divide-y divide-border">
               {loan.schedules.map((row) => (
                 <tr key={row.id}>
-                  <td className="px-3 py-1.5 text-neutral-500">{row.installmentNumber}</td>
-                  <td className="px-3 py-1.5 text-neutral-500">{formatDate(row.dueDate)}</td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  <td className="px-3 py-1.5 text-muted-foreground">{row.installmentNumber}</td>
+                  <td className="px-3 py-1.5 text-muted-foreground">{formatDate(row.dueDate)}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatEUR(row.principalPart.toString())}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatEUR(row.interestPart.toString())}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatEUR(row.insurancePart.toString())}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatEUR(row.totalPayment.toString())}
                   </td>
-                  <td className="px-3 py-1.5 text-right font-mono tabular-nums">
+                  <td className="px-3 py-1.5 text-right tabular-nums">
                     {formatEUR(row.remainingAfter.toString())}
                   </td>
                 </tr>
@@ -205,75 +205,75 @@ export default async function CreditDetailPage({
 
       {events.length > 0 && (
         <div className="space-y-2">
-          <h2 className="text-sm font-medium text-neutral-500">Historique des événements</h2>
-          <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 text-sm dark:divide-neutral-800 dark:border-neutral-800">
+          <h2 className="text-sm font-medium text-muted-foreground">Historique des événements</h2>
+          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {events.map((event) => (
               <div key={event.id} className="px-3 py-2">
                 <div className="flex items-center justify-between">
                   <span className="font-medium">{LOAN_EVENT_TYPE_LABELS[event.eventType]}</span>
-                  <span className="text-neutral-500">{formatDate(event.effectiveDate)}</span>
+                  <span className="text-muted-foreground">{formatDate(event.effectiveDate)}</span>
                 </div>
-                {event.note && <div className="text-xs text-neutral-500">{event.note}</div>}
+                {event.note && <div className="text-xs text-muted-foreground">{event.note}</div>}
               </div>
             ))}
           </div>
         </div>
       )}
 
-      <div className="space-y-3 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
-        <h2 className="text-sm font-medium text-neutral-500">
-          Simuler un événement <span className="text-neutral-400">(rien n&apos;est enregistré)</span>
+      <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+        <h2 className="text-sm font-medium text-muted-foreground">
+          Simuler un événement <span className="text-muted-foreground">(rien n&apos;est enregistré)</span>
         </h2>
         <form method="GET" className="space-y-3">
           <EventFormFields defaults={sp} />
           <button
             type="submit"
-            className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+            className="rounded-lg border border-input px-4 py-2 text-sm font-medium transition-colors hover:bg-muted"
           >
             Simuler
           </button>
         </form>
 
         {simulation && (
-          <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3 text-sm dark:border-neutral-800 dark:bg-neutral-900">
+          <div className="rounded-card border border-border bg-muted p-3 text-sm">
             {typeof simulation === "string" ? (
               <p className="text-red-600">{simulation}</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div>
-                  <div className="text-xs text-neutral-500">Échéances restantes</div>
-                  <div className="font-mono tabular-nums">
+                  <div className="text-xs text-muted-foreground">Échéances restantes</div>
+                  <div className="tabular-nums">
                     {simulation.currentRemainingCount} → {simulation.simulatedRemainingCount}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-neutral-500">Fin du prêt</div>
-                  <div className="font-mono tabular-nums">
+                  <div className="text-xs text-muted-foreground">Fin du prêt</div>
+                  <div className="tabular-nums">
                     {formatDate(simulation.currentEndDate)} → {formatDate(simulation.simulatedEndDate)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-neutral-500">Nouvelle mensualité</div>
-                  <div className="font-mono tabular-nums">{formatEUR(simulation.newMonthlyPayment)}</div>
+                  <div className="text-xs text-muted-foreground">Nouvelle mensualité</div>
+                  <div className="tabular-nums">{formatEUR(simulation.newMonthlyPayment)}</div>
                 </div>
                 <div>
-                  <div className="text-xs text-neutral-500">Coût restant (intérêts + assurance)</div>
-                  <div className="font-mono tabular-nums">
+                  <div className="text-xs text-muted-foreground">Coût restant (intérêts + assurance)</div>
+                  <div className="tabular-nums">
                     {formatEUR(simulation.currentTotalRemainingCost)} → {formatEUR(simulation.simulatedTotalCost)}
                   </div>
                 </div>
                 <div>
-                  <div className="text-xs text-neutral-500">
+                  <div className="text-xs text-muted-foreground">
                     {simulation.interestSaved >= 0 ? "Économie" : "Surcoût"}
                   </div>
-                  <div className={`font-mono tabular-nums ${simulation.interestSaved >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  <div className={`tabular-nums ${simulation.interestSaved >= 0 ? "text-green-600" : "text-red-600"}`}>
                     {formatEUR(Math.abs(simulation.interestSaved))}
                   </div>
                 </div>
                 {simulation.earlyRepaymentPenalty !== undefined && (
                   <div>
-                    <div className="text-xs text-neutral-500">IRA indicative (plafond légal)</div>
-                    <div className="font-mono tabular-nums">{formatEUR(simulation.earlyRepaymentPenalty)}</div>
+                    <div className="text-xs text-muted-foreground">IRA indicative (plafond légal)</div>
+                    <div className="tabular-nums">{formatEUR(simulation.earlyRepaymentPenalty)}</div>
                   </div>
                 )}
               </div>
@@ -282,8 +282,8 @@ export default async function CreditDetailPage({
         )}
       </div>
 
-      <div className="space-y-3 rounded-md border border-neutral-200 p-4 dark:border-neutral-800">
-        <h2 className="text-sm font-medium text-neutral-500">Ajouter un événement</h2>
+      <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+        <h2 className="text-sm font-medium text-muted-foreground">Ajouter un événement</h2>
         <form
           action={async (formData: FormData) => {
             "use server";
@@ -297,20 +297,20 @@ export default async function CreditDetailPage({
             <input
               name="note"
               type="text"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
 
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Appliquer l&apos;événement
           </button>
         </form>
       </div>
 
-      <div className="border-t border-neutral-200 pt-4 dark:border-neutral-800">
+      <div className="border-t border-border pt-4">
         <form
           action={async () => {
             "use server";
@@ -319,7 +319,7 @@ export default async function CreditDetailPage({
         >
           <button
             type="submit"
-            className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-600 hover:bg-red-50 dark:border-red-900 dark:hover:bg-red-950"
+            className="rounded-lg border border-destructive/30 px-3 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
           >
             Supprimer ce crédit
           </button>

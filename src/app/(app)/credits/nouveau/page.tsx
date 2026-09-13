@@ -14,7 +14,7 @@ export default async function NouveauCreditPage() {
         <LoanFields owners={owners} properties={properties} defaults={{ startDate: today, firstPaymentDate: today }} />
         <button
           type="submit"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Créer le crédit
         </button>

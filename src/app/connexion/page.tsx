@@ -8,13 +8,12 @@ export default async function ConnexionPage({
   const { callbackUrl } = await searchParams;
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-4">
-      <div className="w-full max-w-sm space-y-6">
+    <main className="flex min-h-screen items-center justify-center bg-background px-4">
+      <div className="w-full max-w-sm space-y-6 rounded-card border border-border bg-card p-8 shadow-[var(--shadow-card)]">
         <div className="space-y-1 text-center">
+          <div className="mx-auto mb-2 h-2 w-2 rounded-full bg-accent" aria-hidden />
           <h1 className="text-2xl font-semibold">Patrimo</h1>
-          <p className="text-sm text-neutral-500">
-            Connexion par lien magique
-          </p>
+          <p className="text-sm text-muted-foreground">Connexion par lien magique</p>
         </div>
         <form action={sendMagicLink} className="space-y-3">
           <input type="hidden" name="callbackUrl" value={callbackUrl ?? ""} />
@@ -24,11 +23,11 @@ export default async function ConnexionPage({
             required
             autoFocus
             placeholder="ton@email.com"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
           <button
             type="submit"
-            className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 dark:hover:bg-neutral-200"
+            className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Recevoir le lien de connexion
           </button>

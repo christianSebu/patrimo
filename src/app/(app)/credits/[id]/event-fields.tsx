@@ -11,7 +11,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             name="eventType"
             required
             defaultValue={d.eventType}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {Object.entries(LOAN_EVENT_TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -27,12 +27,12 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             type="date"
             required
             defaultValue={d.effectiveDate}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
 
-      <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+      <fieldset className="space-y-3 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
         <legend className="px-1 text-sm font-medium">Pause</legend>
         <div className="grid grid-cols-3 gap-4">
           <div className="space-y-1">
@@ -41,7 +41,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
               name="endDate"
               type="date"
               defaultValue={d.endDate}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div className="space-y-1">
@@ -49,7 +49,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             <select
               name="pauseMode"
               defaultValue={d.pauseMode}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {Object.entries(PAUSE_MODE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -63,7 +63,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             <select
               name="impact"
               defaultValue={d.impact}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="ALLONGE_DUREE">Garder la mensualité (durée modifiée)</option>
               <option value="AUGMENTE_ECHEANCES">Garder la durée (mensualité modifiée)</option>
@@ -80,7 +80,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             type="text"
             inputMode="decimal"
             defaultValue={d.newPaymentAmount}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -90,7 +90,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             type="text"
             inputMode="decimal"
             defaultValue={d.amount}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -100,7 +100,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
             type="text"
             inputMode="decimal"
             defaultValue={d.newRate}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
@@ -112,7 +112,7 @@ export function EventFormFields({ defaults }: { defaults?: Record<string, string
           type="text"
           inputMode="decimal"
           defaultValue={d.realRemainingCapital}
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
     </>

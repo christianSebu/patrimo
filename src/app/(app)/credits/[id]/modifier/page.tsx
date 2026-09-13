@@ -59,7 +59,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
       <h1 className="text-2xl font-semibold">Modifier {loan.label}</h1>
 
       {locked && (
-        <div className="rounded-md border border-orange-300 bg-orange-50 p-3 text-sm text-orange-700 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400">
+        <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-700 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400">
           Ce prêt a déjà {events.length} événement{events.length > 1 ? "s" : ""} enregistré{events.length > 1 ? "s" : ""}
           (pause, modulation...). Les paramètres financiers (capital, taux, durée, dates, phases) sont verrouillés pour
           ne pas invalider l&apos;historique — utilise un événement (recalage, révision de taux...) pour les corriger.
@@ -81,7 +81,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
               name="ownerId"
               required
               defaultValue={loan.ownerId}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {owners.map((owner) => (
                 <option key={owner.id} value={owner.id}>
@@ -96,7 +96,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
               name="label"
               required
               defaultValue={loan.label}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
@@ -106,7 +106,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
                 name="loanType"
                 required
                 defaultValue={loan.loanType}
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 {Object.entries(LOAN_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -121,7 +121,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
                 name="rateType"
                 required
                 defaultValue={loan.rateType}
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 {Object.entries(RATE_TYPE_LABELS).map(([value, label]) => (
                   <option key={value} value={value}>
@@ -134,12 +134,12 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
           {properties.length > 0 && (
             <div className="space-y-1">
               <label className="text-sm font-medium">
-                Bien immobilier financé <span className="text-neutral-400">(optionnel)</span>
+                Bien immobilier financé <span className="text-muted-foreground">(optionnel)</span>
               </label>
               <select
                 name="propertyId"
                 defaultValue={loan.propertyId ?? ""}
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               >
                 <option value="">Aucun</option>
                 {properties.map((property) => (
@@ -152,7 +152,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
           )}
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Enregistrer
           </button>
@@ -168,7 +168,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
           <LoanFields owners={owners} properties={properties} defaults={defaults} />
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Enregistrer (régénère l&apos;échéancier)
           </button>

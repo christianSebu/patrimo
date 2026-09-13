@@ -13,7 +13,7 @@ export default async function NouveauBienPage() {
           <select
             name="ownerId"
             required
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
@@ -30,17 +30,17 @@ export default async function NouveauBienPage() {
             name="label"
             required
             placeholder="Appartement Lyon 6e"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         <div className="space-y-1">
           <label className="text-sm font-medium">
-            Adresse <span className="text-neutral-400">(optionnel)</span>
+            Adresse <span className="text-muted-foreground">(optionnel)</span>
           </label>
           <input
             name="address"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -50,7 +50,7 @@ export default async function NouveauBienPage() {
             <input
               name="acquisitionDate"
               type="date"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
           <div className="space-y-1">
@@ -60,27 +60,27 @@ export default async function NouveauBienPage() {
               type="text"
               inputMode="decimal"
               placeholder="250000"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>
 
         <div className="space-y-1">
           <label className="text-sm font-medium">
-            Valeur actuelle <span className="text-neutral-400">(optionnel, sinon reprend la valeur d&apos;acquisition)</span>
+            Valeur actuelle <span className="text-muted-foreground">(optionnel, sinon reprend la valeur d&apos;acquisition)</span>
           </label>
           <input
             name="initialValue"
             type="text"
             inputMode="decimal"
             placeholder="270000"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         <button
           type="submit"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Créer le bien
         </button>

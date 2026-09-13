@@ -28,7 +28,7 @@ export function LoanFields({
           name="ownerId"
           required
           defaultValue={d.ownerId}
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         >
           {owners.map((owner) => (
             <option key={owner.id} value={owner.id}>
@@ -42,12 +42,12 @@ export function LoanFields({
       {properties && properties.length > 0 && (
         <div className="space-y-1">
           <label className="text-sm font-medium">
-            Bien immobilier financé <span className="text-neutral-400">(optionnel)</span>
+            Bien immobilier financé <span className="text-muted-foreground">(optionnel)</span>
           </label>
           <select
             name="propertyId"
             defaultValue={d.propertyId ?? ""}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="">Aucun</option>
             {properties.map((property) => (
@@ -66,7 +66,7 @@ export function LoanFields({
           required
           defaultValue={d.label}
           placeholder="Prêt immobilier résidence principale"
-          className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
         />
       </div>
 
@@ -77,7 +77,7 @@ export function LoanFields({
             name="loanType"
             required
             defaultValue={d.loanType}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {Object.entries(LOAN_TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -93,7 +93,7 @@ export function LoanFields({
             name="amortizationType"
             required
             defaultValue={d.amortizationType}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {SUPPORTED_AMORTIZATION_TYPES.map((value) => (
               <option key={value} value={value}>
@@ -114,7 +114,7 @@ export function LoanFields({
             required
             defaultValue={d.initialAmount}
             placeholder="200000"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -126,7 +126,7 @@ export function LoanFields({
             required
             defaultValue={d.durationMonths}
             placeholder="240"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
@@ -141,7 +141,7 @@ export function LoanFields({
             required
             defaultValue={d.interestRate}
             placeholder="3.45"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -150,7 +150,7 @@ export function LoanFields({
             name="rateType"
             required
             defaultValue={d.rateType}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {Object.entries(RATE_TYPE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -170,7 +170,7 @@ export function LoanFields({
             inputMode="decimal"
             defaultValue={d.insuranceRate ?? "0"}
             required
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -179,7 +179,7 @@ export function LoanFields({
             name="insuranceBase"
             required
             defaultValue={d.insuranceBase}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {Object.entries(INSURANCE_BASE_LABELS).map(([value, label]) => (
               <option key={value} value={value}>
@@ -198,7 +198,7 @@ export function LoanFields({
             type="date"
             required
             defaultValue={d.startDate}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -208,14 +208,14 @@ export function LoanFields({
             type="date"
             required
             defaultValue={d.firstPaymentDate}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
       </div>
 
-      <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+      <fieldset className="space-y-3 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
         <legend className="px-1 text-sm font-medium">
-          Différé initial <span className="text-neutral-400">(uniquement pour amortissable)</span>
+          Différé initial <span className="text-muted-foreground">(uniquement pour amortissable)</span>
         </legend>
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
@@ -223,7 +223,7 @@ export function LoanFields({
             <select
               name="differeType"
               defaultValue={d.differeType ?? "AUCUN"}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               <option value="AUCUN">Aucun</option>
               <option value="DIFFERE_PARTIEL">Différé partiel (intérêts + assurance payés)</option>
@@ -238,16 +238,16 @@ export function LoanFields({
               min={1}
               defaultValue={d.differeMonths}
               placeholder="12"
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </div>
         </div>
       </fieldset>
 
-      <fieldset className="space-y-3 rounded-md border border-neutral-200 p-3 dark:border-neutral-800">
+      <fieldset className="space-y-3 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
         <legend className="px-1 text-sm font-medium">
           Paliers{" "}
-          <span className="text-neutral-400">
+          <span className="text-muted-foreground">
             (uniquement pour type &quot;Paliers&quot;, la somme des durées doit égaler la durée totale)
           </span>
         </legend>
@@ -260,7 +260,7 @@ export function LoanFields({
                 type="number"
                 min={1}
                 defaultValue={d[`palier${index}Months`]}
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
             <div className="space-y-1">
@@ -270,7 +270,7 @@ export function LoanFields({
                 type="text"
                 inputMode="decimal"
                 defaultValue={d[`palier${index}Payment`]}
-                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
           </div>

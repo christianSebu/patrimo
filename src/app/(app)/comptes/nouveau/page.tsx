@@ -14,7 +14,7 @@ export default async function NouveauComptePage() {
           <select
             name="ownerId"
             required
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
@@ -31,7 +31,7 @@ export default async function NouveauComptePage() {
             name="institutionName"
             required
             placeholder="Boursobank, Linxea, Yomoni…"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -41,7 +41,7 @@ export default async function NouveauComptePage() {
             name="label"
             required
             placeholder="PEA Boursobank"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -51,7 +51,7 @@ export default async function NouveauComptePage() {
             <select
               name="accountType"
               required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {Object.entries(ACCOUNT_TYPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -66,7 +66,7 @@ export default async function NouveauComptePage() {
             <select
               name="fiscalEnvelope"
               required
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             >
               {Object.entries(FISCAL_ENVELOPE_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -79,20 +79,20 @@ export default async function NouveauComptePage() {
 
         <div className="space-y-1">
           <label className="text-sm font-medium">
-            Valeur actuelle <span className="text-neutral-400">(optionnel)</span>
+            Valeur actuelle <span className="text-muted-foreground">(optionnel)</span>
           </label>
           <input
             name="initialBalance"
             type="text"
             inputMode="decimal"
             placeholder="45230"
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         <button
           type="submit"
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Créer le compte
         </button>

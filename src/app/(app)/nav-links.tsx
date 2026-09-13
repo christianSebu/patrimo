@@ -1,0 +1,35 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Accueil" },
+  { href: "/comptes", label: "Comptes" },
+  { href: "/biens", label: "Biens" },
+  { href: "/valorisation", label: "Valorisation" },
+  { href: "/credits", label: "Crédits" },
+];
+
+export function NavLinks() {
+  const pathname = usePathname();
+
+  return (
+    <>
+      {NAV_ITEMS.map((item) => {
+        const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        return (
+          <Link
+            key={item.href}
+            href={item.href}
+            className={`text-sm font-medium transition-colors ${
+              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            }`}
+          >
+            {item.label}
+          </Link>
+        );
+      })}
+    </>
+  );
+}

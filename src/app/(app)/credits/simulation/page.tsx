@@ -31,7 +31,7 @@ export default async function ComparateurPage({
     <div className="max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Comparateur amortissable / in fine</h1>
-        <p className="text-sm text-neutral-500">
+        <p className="text-sm text-muted-foreground">
           Utile pour un arbitrage avant souscription (ex. investissement en SCI) — spec §6.9.
         </p>
       </div>
@@ -45,7 +45,7 @@ export default async function ComparateurPage({
             inputMode="decimal"
             required
             defaultValue={sp.initialAmount}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -56,7 +56,7 @@ export default async function ComparateurPage({
             min={1}
             required
             defaultValue={sp.durationMonths}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -67,7 +67,7 @@ export default async function ComparateurPage({
             inputMode="decimal"
             required
             defaultValue={sp.interestRate}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <div className="space-y-1">
@@ -77,53 +77,53 @@ export default async function ComparateurPage({
             type="text"
             inputMode="decimal"
             defaultValue={sp.insuranceRate ?? "0"}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
         </div>
         <button
           type="submit"
-          className="col-span-2 rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900 sm:col-span-4"
+          className="col-span-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90 sm:col-span-4"
         >
           Comparer
         </button>
       </form>
 
       {comparison && (
-        <div className="overflow-x-auto rounded-md border border-neutral-200 dark:border-neutral-800">
+        <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <table className="w-full text-sm">
-            <thead className="bg-neutral-50 text-xs text-neutral-500 dark:bg-neutral-900">
+            <thead className="bg-muted text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 text-left"></th>
                 <th className="px-3 py-2 text-right">Amortissable</th>
                 <th className="px-3 py-2 text-right">In fine</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-neutral-100 dark:divide-neutral-900">
+            <tbody className="divide-y divide-border">
               <tr>
-                <td className="px-3 py-2 text-neutral-500">Mensualité (hors ass.)</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className="px-3 py-2 text-muted-foreground">Mensualité (hors ass.)</td>
+                <td className="px-3 py-2 text-right tabular-nums">
                   {formatEUR(comparison.amortissable.monthlyPayment)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatEUR(comparison.inFine.monthlyPayment)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.monthlyPayment)}</td>
               </tr>
               <tr>
-                <td className="px-3 py-2 text-neutral-500">Total intérêts</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className="px-3 py-2 text-muted-foreground">Total intérêts</td>
+                <td className="px-3 py-2 text-right tabular-nums">
                   {formatEUR(comparison.amortissable.totalInterest)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatEUR(comparison.inFine.totalInterest)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalInterest)}</td>
               </tr>
               <tr>
-                <td className="px-3 py-2 text-neutral-500">Total assurance</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">
+                <td className="px-3 py-2 text-muted-foreground">Total assurance</td>
+                <td className="px-3 py-2 text-right tabular-nums">
                   {formatEUR(comparison.amortissable.totalInsurance)}
                 </td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatEUR(comparison.inFine.totalInsurance)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalInsurance)}</td>
               </tr>
               <tr className="font-medium">
                 <td className="px-3 py-2">Coût total</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatEUR(comparison.amortissable.totalCost)}</td>
-                <td className="px-3 py-2 text-right font-mono tabular-nums">{formatEUR(comparison.inFine.totalCost)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.amortissable.totalCost)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalCost)}</td>
               </tr>
             </tbody>
           </table>

@@ -25,13 +25,13 @@ export default async function CreditsPage() {
         <div className="flex items-center gap-2">
           <Link
             href="/credits/simulation"
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-sm hover:bg-neutral-100 dark:border-neutral-700 dark:hover:bg-neutral-900"
+            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Comparateur
           </Link>
           <Link
             href="/credits/nouveau"
-            className="rounded-md bg-neutral-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+            className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             + Nouveau crédit
           </Link>
@@ -40,14 +40,14 @@ export default async function CreditsPage() {
 
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
-          <h2 className="text-sm font-medium text-neutral-500">
+          <h2 className="text-sm font-medium text-muted-foreground">
             {owner.name}
             {owner.legalName ? ` — ${owner.legalName}` : ""}
           </h2>
           {owner.loans.length === 0 ? (
-            <p className="text-sm text-neutral-400">Aucun crédit.</p>
+            <p className="text-sm text-muted-foreground">Aucun crédit.</p>
           ) : (
-            <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
               {owner.loans.map((loan) => {
                 const rows = (schedulesByLoan.get(loan.id) ?? []).map((s) => ({
                   dueDate: s.dueDate,
@@ -61,18 +61,18 @@ export default async function CreditsPage() {
                   <Link
                     key={loan.id}
                     href={`/credits/${loan.id}`}
-                    className="flex items-center justify-between px-4 py-3 hover:bg-neutral-50 dark:hover:bg-neutral-900"
+                    className="flex items-center justify-between px-4 py-3 transition-colors hover:bg-muted"
                   >
                     <div>
                       <div className="text-sm font-medium">{loan.label}</div>
-                      <div className="text-xs text-neutral-500">
+                      <div className="text-xs text-muted-foreground">
                         {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · {loan.interestRate.toString()}%
                         {loan.property && ` · ${loan.property.label}`}
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="font-mono text-sm tabular-nums">{formatEUR(crd)}</div>
-                      <div className="text-xs text-neutral-500">
+                      <div className="text-sm tabular-nums">{formatEUR(crd)}</div>
+                      <div className="text-xs text-muted-foreground">
                         échéance finale {formatDate(loan.endDate)}
                       </div>
                     </div>

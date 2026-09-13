@@ -21,17 +21,17 @@ export default async function ValorisationPage() {
     <div className="max-w-2xl space-y-6">
       <div>
         <h1 className="text-2xl font-semibold">Valorisation manuelle</h1>
-        <p className="text-sm text-neutral-500 capitalize">{monthLabel}</p>
+        <p className="text-sm text-muted-foreground capitalize">{monthLabel}</p>
       </div>
 
       {accounts.length === 0 && properties.length === 0 ? (
-        <p className="text-sm text-neutral-400">Rien à valoriser pour l&apos;instant.</p>
+        <p className="text-sm text-muted-foreground">Rien à valoriser pour l&apos;instant.</p>
       ) : (
         <form action={submitValorisationAction} className="space-y-6">
           {accounts.length > 0 && (
             <div>
-              <h2 className="mb-2 text-sm font-medium text-neutral-500">Comptes</h2>
-              <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+              <h2 className="mb-2 text-sm font-medium text-muted-foreground">Comptes</h2>
+              <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
                 {accounts.map((account) => (
                   <div key={account.id} className="flex items-center gap-4 px-4 py-3">
                     <span
@@ -40,7 +40,7 @@ export default async function ValorisationPage() {
                     />
                     <div className="flex-1">
                       <div className="text-sm font-medium">{account.label}</div>
-                      <div className="text-xs text-neutral-500">
+                      <div className="text-xs text-muted-foreground">
                         {formatEUR(account.currentBalance.toString())}
                         {" · "}
                         {account.lastValuedAt ? formatDate(account.lastValuedAt) : "jamais valorisé"}
@@ -51,7 +51,7 @@ export default async function ValorisationPage() {
                       inputMode="decimal"
                       name={`value-${account.id}`}
                       placeholder="Nouvelle valeur"
-                      className="w-40 rounded-md border border-neutral-300 px-3 py-1.5 text-right text-sm tabular-nums dark:border-neutral-700 dark:bg-neutral-900"
+                      className="w-40 rounded-lg border border-input bg-transparent px-3 py-1.5 text-right text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 ))}
@@ -61,8 +61,8 @@ export default async function ValorisationPage() {
 
           {properties.length > 0 && (
             <div>
-              <h2 className="mb-2 text-sm font-medium text-neutral-500">Biens immobiliers</h2>
-              <div className="divide-y divide-neutral-200 rounded-md border border-neutral-200 dark:divide-neutral-800 dark:border-neutral-800">
+              <h2 className="mb-2 text-sm font-medium text-muted-foreground">Biens immobiliers</h2>
+              <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
                 {properties.map((property) => (
                   <div key={property.id} className="flex items-center gap-4 px-4 py-3">
                     <span
@@ -71,7 +71,7 @@ export default async function ValorisationPage() {
                     />
                     <div className="flex-1">
                       <div className="text-sm font-medium">{property.label}</div>
-                      <div className="text-xs text-neutral-500">
+                      <div className="text-xs text-muted-foreground">
                         {formatEUR(property.currentValue.toString())}
                         {" · "}
                         {property.lastValuedAt ? formatDate(property.lastValuedAt) : "jamais valorisé"}
@@ -82,7 +82,7 @@ export default async function ValorisationPage() {
                       inputMode="decimal"
                       name={`propvalue-${property.id}`}
                       placeholder="Nouvelle valeur"
-                      className="w-40 rounded-md border border-neutral-300 px-3 py-1.5 text-right text-sm tabular-nums dark:border-neutral-700 dark:bg-neutral-900"
+                      className="w-40 rounded-lg border border-input bg-transparent px-3 py-1.5 text-right text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                     />
                   </div>
                 ))}
@@ -92,7 +92,7 @@ export default async function ValorisationPage() {
 
           <button
             type="submit"
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
+            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
             Tout valider
           </button>
