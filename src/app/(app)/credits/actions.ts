@@ -91,6 +91,7 @@ function parseLoanInput(formData: FormData): CreateLoanInput {
     firstPaymentDate: requireDate(formData, "firstPaymentDate"),
     deferral: amortizationType === "AMORTISSABLE" ? parseDeferral(formData) : undefined,
     palierPhases: amortizationType === "PALIERS" ? parsePalierPhases(formData) : undefined,
+    propertyId: String(formData.get("propertyId") ?? "").trim() || null,
   };
 }
 
@@ -117,7 +118,9 @@ export async function updateLoanMetadataAction(loanId: string, formData: FormDat
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  await updateLoanMetadata(loanId, { ownerId, label, loanType, rateType });
+  const propertyId = String(formData.get("propertyId") ?? "").trim() || null;
+
+  await updateLoanMetadata(loanId, { ownerId, label, loanType, rateType, propertyId });
   revalidatePath("/credits");
   revalidatePath(`/credits/${loanId}`);
   redirect(`/credits/${loanId}`);

@@ -94,7 +94,7 @@ export const ASSET_BUCKET_LABELS: Record<AssetBucket, string> = {
   LIQUIDITES: "Liquidités",
   ACTIONS: "Actions",
   OBLIGATIONS: "Obligations",
-  IMMOBILIER: "Immobilier (SCPI/OPCI)",
+  IMMOBILIER: "Immobilier (physique + SCPI/OPCI)",
   FONDS_EURO: "Fonds euro",
   AUTRE: "Autre",
 };

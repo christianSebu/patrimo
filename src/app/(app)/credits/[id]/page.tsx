@@ -96,6 +96,14 @@ export default async function CreditDetailPage({
             {LOAN_TYPE_LABELS[loan.loanType]} · {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} ·{" "}
             {RATE_TYPE_LABELS[loan.rateType]}
           </p>
+          {loan.property && (
+            <p className="text-sm text-neutral-500">
+              Finance :{" "}
+              <Link href={`/biens/${loan.property.id}`} className="underline">
+                {loan.property.label}
+              </Link>
+            </p>
+          )}
         </div>
         <Link
           href={`/credits/${loan.id}/modifier`}

@@ -56,8 +56,9 @@ model Owner {
   legalName String?
   createdAt DateTime  @default(now())
 
-  accounts Account[]
-  loans    Loan[]
+  accounts   Account[]
+  loans      Loan[]
+  properties Property[]
 }
 
 model Institution {
@@ -266,6 +267,44 @@ model Holding {
 }
 
 // ---------------------------------------------------------------------------
+// Immobilier physique (V2.4 de la roadmap, ajouté par demande explicite) —
+// distinct des Holdings "IMMOBILIER" qui représentent des parts de SCPI/OPCI
+// détenues dans un compte financier (PEA/AV/CTO), pas un bien en direct.
+// ---------------------------------------------------------------------------
+
+model Property {
+  id               String    @id @default(cuid())
+  ownerId          String
+  owner            Owner     @relation(fields: [ownerId], references: [id])
+  label            String
+  address          String?
+  acquisitionDate  DateTime? @db.Date
+  acquisitionValue Decimal?  @db.Decimal(18, 2)
+  currentValue     Decimal   @default(0) @db.Decimal(18, 2)
+  isActive         Boolean   @default(true)
+  lastValuedAt     DateTime?
+  createdAt        DateTime  @default(now())
+
+  valuations PropertyValuation[]
+  loans      Loan[]
+
+  @@index([ownerId])
+}
+
+model PropertyValuation {
+  id            String        @id @default(cuid())
+  propertyId    String
+  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  valuationDate DateTime      @db.Date
+  value         Decimal       @db.Decimal(18, 2)
+  source        BalanceSource
+  createdAt     DateTime      @default(now())
+
+  @@unique([propertyId, valuationDate])
+  @@index([propertyId, valuationDate])
+}
+
+// ---------------------------------------------------------------------------
 // Crédits
 // ---------------------------------------------------------------------------
 
@@ -301,6 +340,8 @@ model Loan {
   owner            Owner            @relation(fields: [ownerId], references: [id])
   accountId        String?
   account          Account?         @relation(fields: [accountId], references: [id])
+  propertyId       String?
+  property         Property?        @relation(fields: [propertyId], references: [id])
   label            String
   loanType         LoanType
   amortizationType AmortizationType

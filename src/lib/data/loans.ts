@@ -26,7 +26,7 @@ export async function listLoansByOwner() {
   return prisma.owner.findMany({
     orderBy: { type: "asc" },
     include: {
-      loans: { orderBy: { startDate: "desc" } },
+      loans: { orderBy: { startDate: "desc" }, include: { property: true } },
     },
   });
 }
@@ -36,6 +36,7 @@ export async function getLoanDetail(id: string) {
     where: { id },
     include: {
       owner: true,
+      property: true,
       schedules: { orderBy: { installmentNumber: "asc" } },
       phases: { orderBy: { sequence: "asc" } },
     },
@@ -83,6 +84,7 @@ export type CreateLoanInput = {
   durationMonths: number;
   deferral?: DeferralInput;
   palierPhases?: PalierInput[];
+  propertyId?: string | null;
 };
 
 function buildPhaseSpecs(input: CreateLoanInput): PhaseSpec[] | null {
@@ -208,6 +210,7 @@ export async function createLoan(input: CreateLoanInput) {
         endDate: lastRow.dueDate,
         durationMonths: input.durationMonths,
         monthlyPayment,
+        propertyId: input.propertyId ?? null,
       },
     });
 
@@ -262,6 +265,7 @@ export async function updateLoanParameters(loanId: string, input: CreateLoanInpu
         endDate: lastRow.dueDate,
         durationMonths: input.durationMonths,
         monthlyPayment,
+        propertyId: input.propertyId ?? null,
         lastUpdatedAt: new Date(),
       },
     });
@@ -276,6 +280,7 @@ export type UpdateLoanMetadataInput = {
   label: string;
   loanType: LoanType;
   rateType: RateType;
+  propertyId?: string | null;
 };
 
 export async function updateLoanMetadata(loanId: string, input: UpdateLoanMetadataInput) {

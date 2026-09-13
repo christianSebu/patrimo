@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getLoanDetail, listLoanEvents } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
+import { listProperties } from "@/lib/data/properties";
 import { LOAN_TYPE_LABELS, RATE_TYPE_LABELS } from "@/lib/loan-labels";
 import { updateLoanParametersAction, updateLoanMetadataAction } from "../../actions";
 import { LoanFields } from "../../loan-fields";
@@ -15,7 +16,12 @@ function monthsInPhase(startDate: Date, endDate: Date): number {
 
 export default async function ModifierCreditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [loan, events, owners] = await Promise.all([getLoanDetail(id), listLoanEvents(id), listOwners()]);
+  const [loan, events, owners, properties] = await Promise.all([
+    getLoanDetail(id),
+    listLoanEvents(id),
+    listOwners(),
+    listProperties(),
+  ]);
   if (!loan) notFound();
 
   const locked = events.length > 0;
@@ -34,6 +40,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
     insuranceBase: loan.insuranceBase,
     startDate: toDateInput(loan.startDate),
     firstPaymentDate: toDateInput(loan.firstPaymentDate),
+    propertyId: loan.propertyId ?? "",
   };
 
   const deferralPhase = loan.phases.find((p) => p.phaseType === "DIFFERE_TOTAL" || p.phaseType === "DIFFERE_PARTIEL");
@@ -124,6 +131,25 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
               </select>
             </div>
           </div>
+          {properties.length > 0 && (
+            <div className="space-y-1">
+              <label className="text-sm font-medium">
+                Bien immobilier financé <span className="text-neutral-400">(optionnel)</span>
+              </label>
+              <select
+                name="propertyId"
+                defaultValue={loan.propertyId ?? ""}
+                className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+              >
+                <option value="">Aucun</option>
+                {properties.map((property) => (
+                  <option key={property.id} value={property.id}>
+                    {property.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <button
             type="submit"
             className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"
@@ -139,7 +165,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
           }}
           className="space-y-4"
         >
-          <LoanFields owners={owners} defaults={defaults} />
+          <LoanFields owners={owners} properties={properties} defaults={defaults} />
           <button
             type="submit"
             className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 dark:bg-white dark:text-neutral-900"

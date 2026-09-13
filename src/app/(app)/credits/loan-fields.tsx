@@ -7,12 +7,15 @@ import {
 import { SUPPORTED_AMORTIZATION_TYPES } from "@/lib/loans/schedule";
 
 type Owner = { id: string; name: string; legalName: string | null };
+type Property = { id: string; label: string };
 
 export function LoanFields({
   owners,
+  properties,
   defaults,
 }: {
   owners: Owner[];
+  properties?: Property[];
   defaults?: Record<string, string | undefined>;
 }) {
   const d = defaults ?? {};
@@ -35,6 +38,26 @@ export function LoanFields({
           ))}
         </select>
       </div>
+
+      {properties && properties.length > 0 && (
+        <div className="space-y-1">
+          <label className="text-sm font-medium">
+            Bien immobilier financé <span className="text-neutral-400">(optionnel)</span>
+          </label>
+          <select
+            name="propertyId"
+            defaultValue={d.propertyId ?? ""}
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm dark:border-neutral-700 dark:bg-neutral-900"
+          >
+            <option value="">Aucun</option>
+            {properties.map((property) => (
+              <option key={property.id} value={property.id}>
+                {property.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
 
       <div className="space-y-1">
         <label className="text-sm font-medium">Libellé</label>
