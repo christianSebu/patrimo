@@ -82,9 +82,8 @@ export function defaultAssetClassNameFor(accountType: AccountType): string {
     case "CTO":
     case "PER_INDIVIDUEL":
     case "PER_ENTREPRISE":
-      return "Actions";
     case "ASSURANCE_VIE":
-      return "Fonds euro";
+      return "Actions";
     default:
       return "Autre";
   }
