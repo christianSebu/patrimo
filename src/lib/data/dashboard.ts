@@ -170,6 +170,88 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   };
 }
 
+function startOfMonth(d: Date): Date {
+  return new Date(d.getFullYear(), d.getMonth(), 1);
+}
+
+export type FinancialHealthIndicators = {
+  debtRatio: number | null; // §7.3 : mensualités crédits / revenus mensuels, en %
+  safetyCushionMonths: number | null; // liquidités disponibles / dépenses mensuelles moyennes
+  netSavingsThisMonth: number | null; // revenus − dépenses du mois en cours, hors virements internes
+};
+
+// §7.3 — nécessite des transactions catégorisées (lot L9), d'où `null`
+// partout tant qu'aucune n'existe encore plutôt qu'un chiffre à zéro
+// trompeur. Fenêtre glissante de 3 mois complets pour le taux d'endettement
+// et le matelas de sécurité (lisse les mois irréguliers) ; l'épargne nette,
+// elle, porte spécifiquement sur le mois calendaire en cours (§7.3).
+export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise<FinancialHealthIndicators> {
+  const empty: FinancialHealthIndicators = { debtRatio: null, safetyCushionMonths: null, netSavingsThisMonth: null };
+
+  const ownerIds = await resolveOwnerIds(filter);
+  const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
+
+  const accounts = await prisma.account.findMany({ where: { ...ownerWhere, isActive: true }, select: { id: true } });
+  const accountIds = accounts.map((a) => a.id);
+  if (accountIds.length === 0) return empty;
+
+  const now = new Date();
+  const thisMonthStart = startOfMonth(now);
+  const threeMonthsAgoStart = addMonths(thisMonthStart, -3);
+
+  const transactions = await prisma.transaction.findMany({
+    where: {
+      accountId: { in: accountIds },
+      isInternalTransfer: false,
+      bookingDate: { gte: threeMonthsAgoStart },
+      categoryId: { not: null },
+    },
+    select: { amount: true, bookingDate: true, category: { select: { type: true } } },
+  });
+  if (transactions.length === 0) return empty;
+
+  let revenue3m = 0;
+  let expense3m = 0;
+  let revenueThisMonth = 0;
+  let expenseThisMonth = 0;
+  for (const t of transactions) {
+    const amount = Number(t.amount);
+    const isThisMonth = t.bookingDate.getTime() >= thisMonthStart.getTime();
+    if (t.category?.type === "REVENU") {
+      revenue3m += amount;
+      if (isThisMonth) revenueThisMonth += amount;
+    } else if (t.category?.type === "DEPENSE") {
+      expense3m += Math.abs(amount);
+      if (isThisMonth) expenseThisMonth += Math.abs(amount);
+    }
+  }
+
+  const avgMonthlyRevenue = revenue3m / 3;
+  const avgMonthlyExpense = expense3m / 3;
+
+  const loans = await prisma.loan.findMany({ where: ownerWhere, select: { id: true } });
+  const loanIds = loans.map((l) => l.id);
+  const currentSchedules = loanIds.length
+    ? await prisma.loanSchedule.findMany({
+        where: { loanId: { in: loanIds }, dueDate: { gte: thisMonthStart, lt: addMonths(thisMonthStart, 1) } },
+        select: { totalPayment: true },
+      })
+    : [];
+  const monthlyLoanPayments = currentSchedules.reduce((sum, s) => sum + Number(s.totalPayment), 0);
+
+  const debtRatio = avgMonthlyRevenue > 0 ? round2((monthlyLoanPayments / avgMonthlyRevenue) * 100) : null;
+
+  const snapshot = await getNetWorthSnapshot(filter, now);
+  const safetyCushionMonths =
+    avgMonthlyExpense > 0 ? round2(snapshot.liquidVsLocked.liquid / avgMonthlyExpense) : null;
+
+  return {
+    debtRatio,
+    safetyCushionMonths,
+    netSavingsThisMonth: round2(revenueThisMonth - expenseThisMonth),
+  };
+}
+
 export type NetWorthVariation = {
   current: number;
   variation1M: number | null;

@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { getNetWorthSnapshot, getNetWorthVariation, type OwnerFilter } from "@/lib/data/dashboard";
+import {
+  getNetWorthSnapshot,
+  getNetWorthVariation,
+  getFinancialHealthIndicators,
+  type OwnerFilter,
+} from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
 import { ASSET_BUCKET_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { formatDate, freshnessOf } from "@/lib/format";
@@ -39,7 +44,7 @@ export default async function Home({
     ? (sp.vue as OwnerFilter)
     : "CONSOLIDE";
 
-  const [snapshot, variation, personnelSnapshot, proSnapshot, staleAccounts] = await Promise.all([
+  const [snapshot, variation, personnelSnapshot, proSnapshot, staleAccounts, health] = await Promise.all([
     getNetWorthSnapshot(filter),
     getNetWorthVariation(filter),
     getNetWorthSnapshot("PERSONNEL"),
@@ -48,6 +53,7 @@ export default async function Home({
       where: { feedMode: "MANUAL", isActive: true },
       select: { id: true, label: true, lastValuedAt: true },
     }),
+    getFinancialHealthIndicators(filter),
   ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
@@ -217,10 +223,59 @@ export default async function Home({
         </div>
       </div>
 
-      <p className="text-xs text-muted-foreground">
-        Courbe d&apos;évolution et graphiques de répartition : lot L10. Taux d&apos;endettement, matelas de sécurité et
-        épargne nette du mois : nécessitent les transactions (lot L9), pas encore disponibles.
-      </p>
+      <div className="space-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Santé financière</h2>
+        {health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null ? (
+          <p className="text-sm text-muted-foreground">
+            Pas encore assez de transactions catégorisées — synchronise et catégorise depuis{" "}
+            <Link href="/transactions" className="underline">
+              /transactions
+            </Link>
+            .
+          </p>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+              <div className="text-xs text-muted-foreground">Taux d&apos;endettement</div>
+              <div className="tabular-nums">
+                {health.debtRatio === null ? (
+                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
+                ) : (
+                  `${health.debtRatio}%`
+                )}
+              </div>
+            </div>
+            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+              <div className="text-xs text-muted-foreground">Matelas de sécurité</div>
+              <div className="tabular-nums">
+                {health.safetyCushionMonths === null ? (
+                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
+                ) : (
+                  `${health.safetyCushionMonths} mois`
+                )}
+              </div>
+            </div>
+            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+              <div className="text-xs text-muted-foreground">Épargne nette du mois</div>
+              <div
+                className={`tabular-nums ${
+                  health.netSavingsThisMonth !== null && health.netSavingsThisMonth < 0
+                    ? "text-red-600"
+                    : "text-green-600"
+                }`}
+              >
+                {health.netSavingsThisMonth === null ? (
+                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
+                ) : (
+                  <Amount value={health.netSavingsThisMonth} />
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <p className="text-xs text-muted-foreground">Courbe d&apos;évolution et graphiques de répartition : lot L10.</p>
     </div>
   );
 }

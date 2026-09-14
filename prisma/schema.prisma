@@ -164,6 +164,10 @@ model Account {
   connection     Connection?    @relation(fields: [connectionId], references: [id])
   label          String
   iban           String? // chiffré en base applicative (AES-256-GCM), voir §3.3
+  // Identifiant du compte côté Enable Banking (ebAccount.uid) — nécessaire
+  // pour resynchroniser soldes/transactions après la connexion initiale
+  // (§L7/L9). Pas d'équivalent GoCardless, jamais migré : ajouté ici direct.
+  externalAccountId String?
   // Wallet crypto uniquement (accountType = CRYPTO) — adresse publique, pas
   // de secret à protéger (contrairement à l'IBAN), donc stockée en clair.
   cryptoChain    CryptoChain?
@@ -225,6 +229,28 @@ model Category {
   icon     String?
 
   transactions Transaction[]
+  rules        CategorizationRule[]
+}
+
+// §7.4 — moteur de règles simple (pas de ML en V1). pattern = source d'une
+// regex insensible à la casse testée contre Transaction.label.
+enum RuleSource {
+  USER
+  DEFAULT
+}
+
+model CategorizationRule {
+  id         String     @id @default(cuid())
+  pattern    String
+  categoryId String
+  category   Category   @relation(fields: [categoryId], references: [id])
+  // Ordre d'application (§7.4) : USER toujours avant DEFAULT, priority desc
+  // au sein d'une même source.
+  priority   Int        @default(0)
+  source     RuleSource
+  createdAt  DateTime   @default(now())
+
+  @@index([source, priority])
 }
 
 model Transaction {

@@ -8,6 +8,7 @@ const NAV_ITEMS = [
   { href: "/comptes", label: "Comptes" },
   { href: "/biens", label: "Biens" },
   { href: "/valorisation", label: "Valorisation" },
+  { href: "/transactions", label: "Transactions" },
   { href: "/credits", label: "Crédits" },
 ];
 

@@ -140,7 +140,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
     if (existing) {
       await prisma.account.update({
         where: { id: existing.id },
-        data: { connectionId: connection.id, feedMode: "API_SYNC", isActive: true },
+        data: { connectionId: connection.id, feedMode: "API_SYNC", isActive: true, externalAccountId: ebAccount.uid },
       });
       createdOrLinked.push({ accountId: existing.id, isNew: false });
     } else {
@@ -151,6 +151,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
           connectionId: connection.id,
           label,
           iban: iban ? encrypt(iban) : null,
+          externalAccountId: ebAccount.uid,
           accountType: "COMPTE_COURANT",
           feedMode: "API_SYNC",
           fiscalEnvelope: "AUCUNE",

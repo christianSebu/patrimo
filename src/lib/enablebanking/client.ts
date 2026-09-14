@@ -134,7 +134,9 @@ export type EbTransaction = {
 };
 
 export async function getAccountTransactions(
-  accountUid: string
+  accountUid: string,
+  continuationKey?: string
 ): Promise<{ transactions: EbTransaction[]; continuation_key?: string }> {
-  return ebFetch(`/accounts/${accountUid}/transactions`);
+  const query = continuationKey ? `?continuation_key=${encodeURIComponent(continuationKey)}` : "";
+  return ebFetch(`/accounts/${accountUid}/transactions${query}`);
 }

@@ -1,4 +1,4 @@
-import { AssetBucket, CategoryType, OwnerType } from "../src/generated/prisma/client";
+import { AssetBucket, CategoryType, OwnerType, RuleSource } from "../src/generated/prisma/client";
 import { prisma } from "../src/lib/db";
 
 const owners: { name: string; type: OwnerType; legalName?: string }[] = [
@@ -71,6 +71,40 @@ const categories: CategorySeed[] = [
   },
 ];
 
+// §7.4 — règles par défaut livrées avec l'app (priorité basse, toujours
+// évaluées après les règles USER créées par l'utilisateur). Motifs courants
+// pour des commerçants/organismes français — imparfait par nature (V1 sans
+// ML), l'utilisateur affine via la catégorisation manuelle (§7.4 : "propose
+// de créer une règle depuis le libellé").
+const defaultRules: { pattern: string; categoryName: string }[] = [
+  { pattern: "EDF|ENGIE|TOTAL ?ENERGIES", categoryName: "Énergie" },
+  { pattern: "CARREFOUR|LECLERC|AUCHAN|MONOPRIX|LIDL|INTERMARCHE|CASINO|FRANPRIX|BIOCOOP|SPAR", categoryName: "Alimentation" },
+  { pattern: "SNCF|RATP|UBER|BLABLACAR|AUTOROUTE|VINCI ?AUTOROUTES|SHELL|ESSO|TOTALENERGIES STATION", categoryName: "Transport" },
+  { pattern: "NETFLIX|SPOTIFY|AMAZON PRIME|DISNEY\\+|CANAL\\+|DEEZER|APPLE\\.COM/BILL", categoryName: "Abonnements" },
+  { pattern: "PHARMACIE|CPAM|MUTUELLE|DOCTOLIB|HOPITAL|CLINIQUE", categoryName: "Santé" },
+  { pattern: "MAIF|MACIF|\\bAXA\\b|ALLIANZ|\\bGMF\\b|MATMUT|ASSURANCE", categoryName: "Assurances" },
+  { pattern: "\\bLOYER\\b|SYNDIC|COPROPRIETE", categoryName: "Logement" },
+  { pattern: "DGFIP|IMPOTS|TRESOR PUBLIC|URSSAF", categoryName: "Impôts" },
+  { pattern: "VIREMENT SALAIRE|\\bSALAIRE\\b|PAYROLL", categoryName: "Salaire" },
+];
+
+async function seedCategorizationRules() {
+  for (const rule of defaultRules) {
+    const category = await prisma.category.findFirst({ where: { name: rule.categoryName } });
+    if (!category) continue;
+    const existing = await prisma.categorizationRule.findFirst({
+      where: { pattern: rule.pattern, source: RuleSource.DEFAULT },
+    });
+    if (existing) {
+      await prisma.categorizationRule.update({ where: { id: existing.id }, data: { categoryId: category.id } });
+    } else {
+      await prisma.categorizationRule.create({
+        data: { pattern: rule.pattern, categoryId: category.id, source: RuleSource.DEFAULT, priority: 0 },
+      });
+    }
+  }
+}
+
 async function seedAssetClasses() {
   for (const assetClass of assetClasses) {
     await prisma.assetClass.upsert({
@@ -124,6 +158,7 @@ async function main() {
   await seedAssetClasses();
   await seedCategories();
   await seedOwners();
+  await seedCategorizationRules();
 }
 
 main()
