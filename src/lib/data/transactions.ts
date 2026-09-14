@@ -82,6 +82,24 @@ export async function syncTransactionsForAccount(accountId: string) {
       // Déjà importée : jamais ré-catégorisée automatiquement ici, pour ne
       // pas écraser une correction manuelle faite entre-temps.
       if (existing) continue;
+    } else {
+      // Certaines banques (constaté sur Crédit Mutuel via Enable Banking) ne
+      // fournissent pas de transaction_id — sans ce garde-fou, chaque sync
+      // réinsérait ces transactions en double (la fenêtre glissante
+      // renvoyée par l'API recouvre les jours déjà synchronisés). Clé de
+      // repli imparfaite (deux vraies transactions identiques le même jour
+      // seraient à tort déduplifiées), mais bien moins mauvaise que
+      // dupliquer systématiquement.
+      const existing = await prisma.transaction.findFirst({
+        where: {
+          accountId,
+          externalId: null,
+          bookingDate: mapped.bookingDate,
+          amount: mapped.amount,
+          label: mapped.label,
+        },
+      });
+      if (existing) continue;
     }
 
     const categoryId = matchLabel(rules, mapped.label);
