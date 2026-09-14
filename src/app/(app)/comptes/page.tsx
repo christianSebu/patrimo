@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { listAccountsByOwner } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/account-labels";
-import { formatEUR, formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf } from "@/lib/format";
+import { Amount } from "@/components/amount";
 
 const FRESHNESS_DOT: Record<string, string> = {
   vert: "bg-green-500",
@@ -65,7 +66,7 @@ export default async function ComptesPage() {
                   </div>
                   <div className="text-right">
                     <div className="text-sm tabular-nums">
-                      {formatEUR(account.currentBalance.toString())}
+                      <Amount value={account.currentBalance.toString()} />
                     </div>
                     <div className="text-xs text-muted-foreground">
                       {account.lastValuedAt ? formatDate(account.lastValuedAt) : "jamais valorisé"}

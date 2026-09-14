@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { listPropertiesByOwner } from "@/lib/data/properties";
-import { formatEUR, formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf } from "@/lib/format";
+import { Amount } from "@/components/amount";
 
 const FRESHNESS_DOT: Record<string, string> = {
   vert: "bg-green-500",
@@ -53,7 +54,9 @@ export default async function BiensPage() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <div className="text-sm tabular-nums">{formatEUR(property.currentValue.toString())}</div>
+                    <div className="text-sm tabular-nums">
+                      <Amount value={property.currentValue.toString()} />
+                    </div>
                     <div className="text-xs text-muted-foreground">
                       {property.lastValuedAt ? formatDate(property.lastValuedAt) : "jamais valorisé"}
                     </div>

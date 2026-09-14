@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPropertyDetail } from "@/lib/data/properties";
 import { listOwners } from "@/lib/data/accounts";
-import { formatEUR, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { updatePropertyAction, setPropertyActiveAction, deletePropertyAction } from "../actions";
 
 export default async function BienDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -26,14 +27,16 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
 
       <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
-        <div className="text-2xl font-semibold tabular-nums">{formatEUR(property.currentValue.toString())}</div>
+        <div className="text-2xl font-semibold tabular-nums">
+          <Amount value={property.currentValue.toString()} />
+        </div>
         <div className="text-xs text-muted-foreground">
           {property.lastValuedAt ? `au ${formatDate(property.lastValuedAt)}` : "jamais valorisé"}
         </div>
         {property.acquisitionValue && (
           <div className="mt-2 text-xs text-muted-foreground">
             Acquis {property.acquisitionDate ? `le ${formatDate(property.acquisitionDate)}` : ""} pour{" "}
-            {formatEUR(property.acquisitionValue.toString())}
+            <Amount value={property.acquisitionValue.toString()} />
           </div>
         )}
       </div>
@@ -49,7 +52,9 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
                 className="flex items-center justify-between px-3 py-2 transition-colors hover:bg-muted"
               >
                 <span>{loan.label}</span>
-                <span className="text-muted-foreground">{formatEUR(loan.remainingCapital.toString())}</span>
+                <span className="text-muted-foreground">
+                  <Amount value={loan.remainingCapital.toString()} />
+                </span>
               </Link>
             ))}
           </div>
@@ -129,7 +134,9 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
               {property.valuations.map((v) => (
                 <tr key={v.id}>
                   <td className="py-1.5 text-muted-foreground">{formatDate(v.valuationDate)}</td>
-                  <td className="py-1.5 text-right tabular-nums">{formatEUR(v.value.toString())}</td>
+                  <td className="py-1.5 text-right tabular-nums">
+                    <Amount value={v.value.toString()} />
+                  </td>
                 </tr>
               ))}
             </tbody>

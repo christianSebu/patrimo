@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { listLoansByOwner, currentRemainingCapital } from "@/lib/data/loans";
 import { AMORTIZATION_TYPE_LABELS } from "@/lib/loan-labels";
-import { formatEUR, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { prisma } from "@/lib/db";
 
 export default async function CreditsPage() {
@@ -71,7 +72,9 @@ export default async function CreditsPage() {
                       </div>
                     </div>
                     <div className="text-right">
-                      <div className="text-sm tabular-nums">{formatEUR(crd)}</div>
+                      <div className="text-sm tabular-nums">
+                        <Amount value={crd} />
+                      </div>
                       <div className="text-xs text-muted-foreground">
                         échéance finale {formatDate(loan.endDate)}
                       </div>

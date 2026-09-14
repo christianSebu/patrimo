@@ -10,7 +10,8 @@ import {
   PHASE_TYPE_LABELS,
   LOAN_EVENT_TYPE_LABELS,
 } from "@/lib/loan-labels";
-import { formatEUR, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { deleteLoanAction, applyLoanEventAction } from "../actions";
 import { EventFormFields } from "./event-fields";
 import type { LoanEventType, PauseMode, PauseImpact } from "@/generated/prisma/client";
@@ -116,15 +117,21 @@ export default async function CreditDetailPage({
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Capital restant dû</div>
-          <div className="text-lg font-semibold tabular-nums">{formatEUR(crd)}</div>
+          <div className="text-lg font-semibold tabular-nums">
+            <Amount value={crd} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Capital emprunté</div>
-          <div className="text-lg font-semibold tabular-nums">{formatEUR(loan.initialAmount.toString())}</div>
+          <div className="text-lg font-semibold tabular-nums">
+            <Amount value={loan.initialAmount.toString()} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Mensualité (hors ass.)</div>
-          <div className="text-lg font-semibold tabular-nums">{formatEUR(loan.monthlyPayment.toString())}</div>
+          <div className="text-lg font-semibold tabular-nums">
+            <Amount value={loan.monthlyPayment.toString()} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Taux</div>
@@ -138,8 +145,12 @@ export default async function CreditDetailPage({
         <div>Échéance finale : {formatDate(loan.endDate)}</div>
         <div>Durée : {loan.durationMonths} mois</div>
         <div>Base assurance : {INSURANCE_BASE_LABELS[loan.insuranceBase]} ({loan.insuranceRate.toString()}%)</div>
-        <div>Coût total intérêts : {formatEUR(totalInterest)}</div>
-        <div>Coût total assurance : {formatEUR(totalInsurance)}</div>
+        <div>
+          Coût total intérêts : <Amount value={totalInterest} />
+        </div>
+        <div>
+          Coût total assurance : <Amount value={totalInsurance} />
+        </div>
       </div>
 
       {loan.phases.length > 0 && (
@@ -153,7 +164,12 @@ export default async function CreditDetailPage({
                 </span>
                 <span className="text-muted-foreground">
                   {formatDate(phase.startDate)} → {formatDate(phase.endDate)}
-                  {phase.paymentAmount ? ` · ${formatEUR(phase.paymentAmount.toString())}/mois` : ""}
+                  {phase.paymentAmount && (
+                    <>
+                      {" · "}
+                      <Amount value={phase.paymentAmount.toString()} />/mois
+                    </>
+                  )}
                 </span>
               </div>
             ))}
@@ -182,19 +198,19 @@ export default async function CreditDetailPage({
                   <td className="px-3 py-1.5 text-muted-foreground">{row.installmentNumber}</td>
                   <td className="px-3 py-1.5 text-muted-foreground">{formatDate(row.dueDate)}</td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {formatEUR(row.principalPart.toString())}
+                    <Amount value={row.principalPart.toString()} />
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {formatEUR(row.interestPart.toString())}
+                    <Amount value={row.interestPart.toString()} />
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {formatEUR(row.insurancePart.toString())}
+                    <Amount value={row.insurancePart.toString()} />
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {formatEUR(row.totalPayment.toString())}
+                    <Amount value={row.totalPayment.toString()} />
                   </td>
                   <td className="px-3 py-1.5 text-right tabular-nums">
-                    {formatEUR(row.remainingAfter.toString())}
+                    <Amount value={row.remainingAfter.toString()} />
                   </td>
                 </tr>
               ))}
@@ -254,12 +270,15 @@ export default async function CreditDetailPage({
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Nouvelle mensualité</div>
-                  <div className="tabular-nums">{formatEUR(simulation.newMonthlyPayment)}</div>
+                  <div className="tabular-nums">
+                    <Amount value={simulation.newMonthlyPayment} />
+                  </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Coût restant (intérêts + assurance)</div>
                   <div className="tabular-nums">
-                    {formatEUR(simulation.currentTotalRemainingCost)} → {formatEUR(simulation.simulatedTotalCost)}
+                    <Amount value={simulation.currentTotalRemainingCost} /> →{" "}
+                    <Amount value={simulation.simulatedTotalCost} />
                   </div>
                 </div>
                 <div>
@@ -267,13 +286,15 @@ export default async function CreditDetailPage({
                     {simulation.interestSaved >= 0 ? "Économie" : "Surcoût"}
                   </div>
                   <div className={`tabular-nums ${simulation.interestSaved >= 0 ? "text-green-600" : "text-red-600"}`}>
-                    {formatEUR(Math.abs(simulation.interestSaved))}
+                    <Amount value={Math.abs(simulation.interestSaved)} />
                   </div>
                 </div>
                 {simulation.earlyRepaymentPenalty !== undefined && (
                   <div>
                     <div className="text-xs text-muted-foreground">IRA indicative (plafond légal)</div>
-                    <div className="tabular-nums">{formatEUR(simulation.earlyRepaymentPenalty)}</div>
+                    <div className="tabular-nums">
+                      <Amount value={simulation.earlyRepaymentPenalty} />
+                    </div>
                   </div>
                 )}
               </div>

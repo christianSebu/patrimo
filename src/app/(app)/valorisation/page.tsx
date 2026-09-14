@@ -1,6 +1,7 @@
 import { listManualAccountsForValuation } from "@/lib/data/valuations";
 import { listPropertiesForValuation } from "@/lib/data/properties";
-import { formatEUR, formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import { submitValorisationAction } from "./actions";
 
 const FRESHNESS_DOT: Record<string, string> = {
@@ -41,7 +42,7 @@ export default async function ValorisationPage() {
                     <div className="flex-1">
                       <div className="text-sm font-medium">{account.label}</div>
                       <div className="text-xs text-muted-foreground">
-                        {formatEUR(account.currentBalance.toString())}
+                        <Amount value={account.currentBalance.toString()} />
                         {" · "}
                         {account.lastValuedAt ? formatDate(account.lastValuedAt) : "jamais valorisé"}
                       </div>
@@ -72,7 +73,7 @@ export default async function ValorisationPage() {
                     <div className="flex-1">
                       <div className="text-sm font-medium">{property.label}</div>
                       <div className="text-xs text-muted-foreground">
-                        {formatEUR(property.currentValue.toString())}
+                        <Amount value={property.currentValue.toString()} />
                         {" · "}
                         {property.lastValuedAt ? formatDate(property.lastValuedAt) : "jamais valorisé"}
                       </div>

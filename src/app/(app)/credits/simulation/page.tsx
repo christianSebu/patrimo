@@ -1,5 +1,5 @@
 import { compareAmortissableVsInFine } from "@/lib/loans/simulation";
-import { formatEUR } from "@/lib/format";
+import { Amount } from "@/components/amount";
 
 type SearchParams = Record<string, string | undefined>;
 
@@ -102,28 +102,38 @@ export default async function ComparateurPage({
               <tr>
                 <td className="px-3 py-2 text-muted-foreground">Mensualité (hors ass.)</td>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {formatEUR(comparison.amortissable.monthlyPayment)}
+                  <Amount value={comparison.amortissable.monthlyPayment} />
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.monthlyPayment)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  <Amount value={comparison.inFine.monthlyPayment} />
+                </td>
               </tr>
               <tr>
                 <td className="px-3 py-2 text-muted-foreground">Total intérêts</td>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {formatEUR(comparison.amortissable.totalInterest)}
+                  <Amount value={comparison.amortissable.totalInterest} />
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalInterest)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  <Amount value={comparison.inFine.totalInterest} />
+                </td>
               </tr>
               <tr>
                 <td className="px-3 py-2 text-muted-foreground">Total assurance</td>
                 <td className="px-3 py-2 text-right tabular-nums">
-                  {formatEUR(comparison.amortissable.totalInsurance)}
+                  <Amount value={comparison.amortissable.totalInsurance} />
                 </td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalInsurance)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  <Amount value={comparison.inFine.totalInsurance} />
+                </td>
               </tr>
               <tr className="font-medium">
                 <td className="px-3 py-2">Coût total</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.amortissable.totalCost)}</td>
-                <td className="px-3 py-2 text-right tabular-nums">{formatEUR(comparison.inFine.totalCost)}</td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  <Amount value={comparison.amortissable.totalCost} />
+                </td>
+                <td className="px-3 py-2 text-right tabular-nums">
+                  <Amount value={comparison.inFine.totalCost} />
+                </td>
               </tr>
             </tbody>
           </table>

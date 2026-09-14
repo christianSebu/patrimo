@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getNetWorthSnapshot, getNetWorthVariation, type OwnerFilter } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
 import { ASSET_BUCKET_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
-import { formatEUR, formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf } from "@/lib/format";
+import { Amount } from "@/components/amount";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -19,7 +20,7 @@ function VariationBadge({ label, value }: { label: string; value: number | null 
       ) : (
         <div className={`text-sm tabular-nums ${value >= 0 ? "text-green-600" : "text-red-600"}`}>
           {value >= 0 ? "+" : ""}
-          {formatEUR(value)}
+          <Amount value={value} />
         </div>
       )}
     </div>
@@ -74,7 +75,9 @@ export default async function Home({
 
       <div className="rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Patrimoine net</div>
-        <div className="text-4xl font-semibold tabular-nums">{formatEUR(snapshot.netWorth)}</div>
+        <div className="text-4xl font-semibold tabular-nums">
+          <Amount value={snapshot.netWorth} />
+        </div>
         <div className="mt-3 grid grid-cols-3 gap-4">
           <VariationBadge label="1 mois" value={variation.variation1M} />
           <VariationBadge label="3 mois" value={variation.variation3M} />
@@ -101,27 +104,35 @@ export default async function Home({
       <div className="grid grid-cols-2 gap-4">
         <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Personnel</div>
-          <div className="text-xl tabular-nums">{formatEUR(personnelSnapshot.netWorth)}</div>
+          <div className="text-xl tabular-nums">
+            <Amount value={personnelSnapshot.netWorth} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Professionnel (EURL + SCI)</div>
-          <div className="text-xl tabular-nums">{formatEUR(proSnapshot.netWorth)}</div>
+          <div className="text-xl tabular-nums">
+            <Amount value={proSnapshot.netWorth} />
+          </div>
         </div>
       </div>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Patrimoine brut</div>
-          <div className="tabular-nums">{formatEUR(snapshot.grossWorth)}</div>
+          <div className="tabular-nums">
+            <Amount value={snapshot.grossWorth} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Passif (crédits)</div>
-          <div className="tabular-nums">{formatEUR(snapshot.liabilities)}</div>
+          <div className="tabular-nums">
+            <Amount value={snapshot.liabilities} />
+          </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Liquide / immobilisé</div>
           <div className="tabular-nums">
-            {formatEUR(snapshot.liquidVsLocked.liquid)} / {formatEUR(snapshot.liquidVsLocked.locked)}
+            <Amount value={snapshot.liquidVsLocked.liquid} /> / <Amount value={snapshot.liquidVsLocked.locked} />
           </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
@@ -138,7 +149,9 @@ export default async function Home({
               {snapshot.byAssetClass.map((row) => (
                 <tr key={row.bucket}>
                   <td className="py-1 text-muted-foreground">{ASSET_BUCKET_LABELS[row.bucket]}</td>
-                  <td className="py-1 text-right tabular-nums">{formatEUR(row.value)}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    <Amount value={row.value} />
+                  </td>
                 </tr>
               ))}
               {snapshot.byAssetClass.length === 0 && (
@@ -157,7 +170,9 @@ export default async function Home({
               {snapshot.byFiscalEnvelope.map((row) => (
                 <tr key={row.envelope}>
                   <td className="py-1 text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</td>
-                  <td className="py-1 text-right tabular-nums">{formatEUR(row.value)}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    <Amount value={row.value} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -171,7 +186,9 @@ export default async function Home({
               {snapshot.byOwner.map((row) => (
                 <tr key={row.ownerId}>
                   <td className="py-1 text-muted-foreground">{row.ownerName}</td>
-                  <td className="py-1 text-right tabular-nums">{formatEUR(row.netWorth)}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    <Amount value={row.netWorth} />
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -185,7 +202,9 @@ export default async function Home({
               {snapshot.byInstitution.map((row) => (
                 <tr key={row.institutionName}>
                   <td className="py-1 text-muted-foreground">{row.institutionName}</td>
-                  <td className="py-1 text-right tabular-nums">{formatEUR(row.value)}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    <Amount value={row.value} />
+                  </td>
                 </tr>
               ))}
               {snapshot.byInstitution.length === 0 && (

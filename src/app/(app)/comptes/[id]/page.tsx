@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { getAccountDetail, listOwners, listApiSyncAccounts } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
-import { formatEUR, formatDate } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { Amount } from "@/components/amount";
 import {
   updateAccountAction,
   setAccountActiveAction,
@@ -42,7 +43,7 @@ export default async function CompteDetailPage({
       <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
         <div className="text-2xl font-semibold tabular-nums">
-          {formatEUR(account.currentBalance.toString())}
+          <Amount value={account.currentBalance.toString()} />
         </div>
         <div className="text-xs text-muted-foreground">
           {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
@@ -153,7 +154,7 @@ export default async function CompteDetailPage({
                 <tr key={snapshot.id}>
                   <td className="py-1.5 text-muted-foreground">{formatDate(snapshot.valuationDate)}</td>
                   <td className="py-1.5 text-right tabular-nums">
-                    {formatEUR(snapshot.balance.toString())}
+                    <Amount value={snapshot.balance.toString()} />
                   </td>
                 </tr>
               ))}
