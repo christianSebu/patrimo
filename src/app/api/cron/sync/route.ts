@@ -14,8 +14,15 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const results = await runDailySync();
-  const errors = results.filter((r) => r.status === "error");
+  const report = await runDailySync();
+  const errors = report.accounts.filter((r) => r.status === "error");
 
-  return NextResponse.json({ total: results.length, errors: errors.length, results });
+  return NextResponse.json({
+    total: report.accounts.length,
+    errors: errors.length,
+    connectionsExpiringSoon: report.connectionsExpiringSoon,
+    connectionsExpired: report.connectionsExpired,
+    expiryEmailsSent: report.expiryEmailsSent,
+    results: report.accounts,
+  });
 }

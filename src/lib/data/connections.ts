@@ -6,6 +6,7 @@ import {
   exchangeCodeForSession,
   getAccountBalances,
 } from "@/lib/enablebanking/client";
+import { sendConsentExpiryEmail } from "@/lib/email";
 
 // §5.2 — liste des banques, mise en cache locale en base (Institution.externalId
 // = le "name" ASPSP côté Enable Banking, combiné à country).
@@ -190,4 +191,62 @@ export async function listConnections() {
 
 export async function getConnection(id: string) {
   return prisma.connection.findUnique({ where: { id }, include: { institution: true } });
+}
+
+// §5.4 — le consentement DSP2 expire à 90 jours sans exception. Recalcule
+// le statut à partir de consentExpiresAt (jamais l'inverse : le statut
+// n'est qu'une projection de la date, jamais modifié directement ailleurs).
+// N'agit que sur ACTIVE/EXPIRING_SOON — laisse ERROR/PENDING inchangés.
+const EXPIRING_SOON_THRESHOLD_DAYS = 14;
+
+export async function refreshConnectionStatuses() {
+  const now = new Date();
+  const connections = await prisma.connection.findMany({
+    where: { status: { in: ["ACTIVE", "EXPIRING_SOON"] } },
+  });
+
+  let expiringSoon = 0;
+  let expired = 0;
+  for (const c of connections) {
+    const daysLeft = (c.consentExpiresAt.getTime() - now.getTime()) / 86_400_000;
+    if (daysLeft <= 0) {
+      await prisma.connection.update({ where: { id: c.id }, data: { status: "EXPIRED" } });
+      expired++;
+    } else if (daysLeft <= EXPIRING_SOON_THRESHOLD_DAYS && c.status !== "EXPIRING_SOON") {
+      await prisma.connection.update({ where: { id: c.id }, data: { status: "EXPIRING_SOON" } });
+      expiringSoon++;
+    }
+  }
+  return { expiringSoon, expired };
+}
+
+// §5.4 J-7 — email envoyé une seule fois par connexion (expiryAlertSentAt),
+// pas rechaque jour jusqu'à l'expiration.
+export async function sendExpiryWarningEmails() {
+  const now = new Date();
+  const sevenDaysFromNow = new Date(now.getTime() + 7 * 86_400_000);
+  const connections = await prisma.connection.findMany({
+    where: {
+      status: { in: ["ACTIVE", "EXPIRING_SOON"] },
+      consentExpiresAt: { lte: sevenDaysFromNow },
+      expiryAlertSentAt: null,
+    },
+    include: { institution: true },
+  });
+
+  for (const c of connections) {
+    await sendConsentExpiryEmail(c.institution.name, c.consentExpiresAt);
+    await prisma.connection.update({ where: { id: c.id }, data: { expiryAlertSentAt: now } });
+  }
+  return connections.length;
+}
+
+// Pour la bannière dashboard + le CTA "Reconnecter" (§5.4) — un compte de
+// la connexion suffit, reconnectAccountAction en dérive institution/owner.
+export async function listConnectionsNeedingAttention() {
+  return prisma.connection.findMany({
+    where: { status: { in: ["EXPIRING_SOON", "EXPIRED"] } },
+    include: { institution: true, accounts: { take: 1, select: { id: true } } },
+    orderBy: { consentExpiresAt: "asc" },
+  });
 }

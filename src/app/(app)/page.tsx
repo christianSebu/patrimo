@@ -6,9 +6,11 @@ import {
   type OwnerFilter,
 } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
+import { listConnectionsNeedingAttention } from "@/lib/data/connections";
 import { ASSET_BUCKET_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { formatDate, freshnessOf } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { reconnectAccountAction } from "./comptes/actions";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -44,17 +46,19 @@ export default async function Home({
     ? (sp.vue as OwnerFilter)
     : "CONSOLIDE";
 
-  const [snapshot, variation, personnelSnapshot, proSnapshot, staleAccounts, health] = await Promise.all([
-    getNetWorthSnapshot(filter),
-    getNetWorthVariation(filter),
-    getNetWorthSnapshot("PERSONNEL"),
-    getNetWorthSnapshot("PROFESSIONNEL"),
-    prisma.account.findMany({
-      where: { feedMode: "MANUAL", isActive: true },
-      select: { id: true, label: true, lastValuedAt: true },
-    }),
-    getFinancialHealthIndicators(filter),
-  ]);
+  const [snapshot, variation, personnelSnapshot, proSnapshot, staleAccounts, health, connectionsNeedingAttention] =
+    await Promise.all([
+      getNetWorthSnapshot(filter),
+      getNetWorthVariation(filter),
+      getNetWorthSnapshot("PERSONNEL"),
+      getNetWorthSnapshot("PROFESSIONNEL"),
+      prisma.account.findMany({
+        where: { feedMode: "MANUAL", isActive: true },
+        select: { id: true, label: true, lastValuedAt: true },
+      }),
+      getFinancialHealthIndicators(filter),
+      listConnectionsNeedingAttention(),
+    ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
 
@@ -104,6 +108,38 @@ export default async function Home({
           <Link href="/valorisation" className="mt-1 inline-block underline">
             Aller à la valorisation
           </Link>
+        </div>
+      )}
+
+      {connectionsNeedingAttention.length > 0 && (
+        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950">
+          <div className="font-medium text-red-700 dark:text-red-400">Consentements bancaires à renouveler</div>
+          <ul className="mt-1 space-y-1.5 text-red-700 dark:text-red-400">
+            {connectionsNeedingAttention.map((c) => {
+              const daysLeft = Math.ceil((c.consentExpiresAt.getTime() - Date.now()) / 86_400_000);
+              const accountId = c.accounts[0]?.id;
+              return (
+                <li key={c.id} className="flex items-center justify-between gap-3">
+                  <span>
+                    {c.institution.name} —{" "}
+                    {c.status === "EXPIRED" ? "expiré, synchro suspendue" : `expire dans ${daysLeft} jour(s)`}
+                  </span>
+                  {accountId && (
+                    <form
+                      action={async () => {
+                        "use server";
+                        await reconnectAccountAction(accountId);
+                      }}
+                    >
+                      <button type="submit" className="shrink-0 rounded-lg border border-current px-2 py-1 text-xs">
+                        ↻ Reconnecter
+                      </button>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         </div>
       )}
 

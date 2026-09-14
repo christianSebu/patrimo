@@ -2,8 +2,15 @@ import { prisma } from "@/lib/db";
 import { getAccountBalances } from "@/lib/enablebanking/client";
 import { syncTransactionsForAccount } from "@/lib/data/transactions";
 import { refreshCryptoBalance } from "@/lib/data/accounts";
+import { refreshConnectionStatuses, sendExpiryWarningEmails } from "@/lib/data/connections";
 
 export type SyncResult = { accountId: string; label: string; status: "ok" | "error"; detail?: string };
+export type DailySyncReport = {
+  accounts: SyncResult[];
+  connectionsExpiringSoon: number;
+  connectionsExpired: number;
+  expiryEmailsSent: number;
+};
 
 function startOfDay(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -28,15 +35,27 @@ async function syncBankAccountBalance(accountId: string, externalAccountId: stri
   ]);
 }
 
-// §L7 — synchro quotidienne (cron Vercel) : soldes + transactions des
-// comptes bancaires connectés (DSP2), soldes des wallets crypto. Chaque
-// compte est isolé dans son propre try/catch — une banque en panne ou une
-// API crypto qui timeout ne doit jamais bloquer la synchro des autres
-// comptes (cf. incidents de debug de la session précédente).
-export async function runDailySync(): Promise<SyncResult[]> {
+// §L7/L8 — synchro quotidienne (cron Vercel) : statuts de consentement
+// d'abord (§5.4 — une connexion EXPIRED ne doit plus être synchronisée,
+// inutile de tenter un appel voué à l'échec), puis soldes + transactions
+// des comptes bancaires connectés (DSP2), puis soldes des wallets crypto.
+// Chaque compte est isolé dans son propre try/catch — une banque en panne
+// ou une API crypto qui timeout ne doit jamais bloquer les autres comptes.
+export async function runDailySync(): Promise<DailySyncReport> {
+  // Séquentiel et non parallèle : sendExpiryWarningEmails lit le statut que
+  // refreshConnectionStatuses vient de recalculer (ACTIVE → EXPIRING_SOON
+  // possible dans le même run).
+  const { expiringSoon, expired } = await refreshConnectionStatuses();
+  const expiryEmailsSent = await sendExpiryWarningEmails();
+
   const [bankAccounts, cryptoAccounts] = await Promise.all([
     prisma.account.findMany({
-      where: { feedMode: "API_SYNC", isActive: true, externalAccountId: { not: null } },
+      where: {
+        feedMode: "API_SYNC",
+        isActive: true,
+        externalAccountId: { not: null },
+        connection: { status: { not: "EXPIRED" } },
+      },
     }),
     prisma.account.findMany({ where: { accountType: "CRYPTO", isActive: true } }),
   ]);
@@ -72,5 +91,10 @@ export async function runDailySync(): Promise<SyncResult[]> {
     }
   }
 
-  return results;
+  return {
+    accounts: results,
+    connectionsExpiringSoon: expiringSoon,
+    connectionsExpired: expired,
+    expiryEmailsSent,
+  };
 }

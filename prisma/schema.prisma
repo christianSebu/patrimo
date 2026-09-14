@@ -100,6 +100,9 @@ model Connection {
   lastSyncAt       DateTime?
   lastError        String?
   createdAt        DateTime         @default(now())
+  // §5.4 — email d'alerte envoyé une seule fois au passage du seuil J-7, pas
+  // rechaque jour jusqu'à expiration.
+  expiryAlertSentAt DateTime?
 
   accounts Account[]
 }
