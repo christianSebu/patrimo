@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -17,6 +17,21 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "Patrimo",
   description: "Agrégateur patrimonial personnel",
+  manifest: "/manifest.webmanifest",
+  icons: {
+    icon: "/api/icon/32",
+    shortcut: "/api/icon/32",
+    apple: "/api/icon/180",
+  },
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "Patrimo",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2563eb",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
