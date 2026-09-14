@@ -219,7 +219,7 @@ export default async function CompteDetailPage({
           </button>
         </form>
 
-        {!hasHistory && (
+        {(!hasHistory || isCrypto) && (
           <form
             action={async () => {
               "use server";

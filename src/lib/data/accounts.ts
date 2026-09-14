@@ -292,6 +292,17 @@ export async function setAccountActive(id: string, isActive: boolean) {
 // historique — sinon on perdrait des points de la courbe de patrimoine net.
 // Dans les autres cas, on archive (isActive = false) plutôt que supprimer.
 export async function deleteAccountIfEmpty(id: string) {
+  const account = await prisma.account.findUniqueOrThrow({ where: { id } });
+  // Un wallet crypto reste toujours supprimable même avec un historique :
+  // sa source de vérité est la blockchain elle-même, pas nos snapshots —
+  // rien n'est réellement perdu (re-ajouter la même adresse resynchronise
+  // tout). Ne s'applique pas aux comptes manuels/bancaires, seule trace de
+  // leur historique de valorisation.
+  if (account.accountType === "CRYPTO") {
+    await prisma.account.delete({ where: { id } });
+    return;
+  }
+
   const snapshotCount = await prisma.balanceSnapshot.count({ where: { accountId: id } });
   if (snapshotCount > 0) {
     throw new Error("Impossible de supprimer un compte avec un historique de valorisation — archive-le à la place.");
