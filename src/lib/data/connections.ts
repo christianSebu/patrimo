@@ -12,6 +12,9 @@ import {
 export async function listCachedInstitutions(country: string = "FR") {
   const aspsps = await listAspsps(country);
 
+  // `timeout` relevé : transaction batch d'un upsert par banque FR
+  // renvoyée par Enable Banking (~100+), chacun avec son aller-retour
+  // réseau vers Neon — le défaut Prisma de 5000ms est trop court ici.
   await prisma.$transaction(
     aspsps.map((a) =>
       prisma.institution.upsert({
@@ -19,7 +22,8 @@ export async function listCachedInstitutions(country: string = "FR") {
         update: { name: a.name, logoUrl: a.logo, country },
         create: { externalId: a.name, name: a.name, logoUrl: a.logo, country },
       })
-    )
+    ),
+    { timeout: 30_000 }
   );
 
   return prisma.institution.findMany({ where: { country }, orderBy: { name: "asc" } });
