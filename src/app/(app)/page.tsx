@@ -3,6 +3,7 @@ import {
   getNetWorthSnapshot,
   getNetWorthVariation,
   getFinancialHealthIndicators,
+  getNetWorthHistory,
   type OwnerFilter,
 } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
@@ -10,6 +11,8 @@ import { listConnectionsNeedingAttention } from "@/lib/data/connections";
 import { ASSET_BUCKET_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { formatDate, freshnessOf } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { NetWorthChart } from "@/components/net-worth-chart";
+import { AssetClassDonut } from "@/components/asset-class-donut";
 import { reconnectAccountAction } from "./comptes/actions";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
@@ -46,19 +49,28 @@ export default async function Home({
     ? (sp.vue as OwnerFilter)
     : "CONSOLIDE";
 
-  const [snapshot, variation, personnelSnapshot, proSnapshot, staleAccounts, health, connectionsNeedingAttention] =
-    await Promise.all([
-      getNetWorthSnapshot(filter),
-      getNetWorthVariation(filter),
-      getNetWorthSnapshot("PERSONNEL"),
-      getNetWorthSnapshot("PROFESSIONNEL"),
-      prisma.account.findMany({
-        where: { feedMode: "MANUAL", isActive: true },
-        select: { id: true, label: true, lastValuedAt: true },
-      }),
-      getFinancialHealthIndicators(filter),
-      listConnectionsNeedingAttention(),
-    ]);
+  const [
+    snapshot,
+    variation,
+    personnelSnapshot,
+    proSnapshot,
+    staleAccounts,
+    health,
+    connectionsNeedingAttention,
+    history,
+  ] = await Promise.all([
+    getNetWorthSnapshot(filter),
+    getNetWorthVariation(filter),
+    getNetWorthSnapshot("PERSONNEL"),
+    getNetWorthSnapshot("PROFESSIONNEL"),
+    prisma.account.findMany({
+      where: { feedMode: "MANUAL", isActive: true },
+      select: { id: true, label: true, lastValuedAt: true },
+    }),
+    getFinancialHealthIndicators(filter),
+    listConnectionsNeedingAttention(),
+    getNetWorthHistory(filter),
+  ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
 
@@ -94,6 +106,14 @@ export default async function Home({
           <VariationBadge label="1 an" value={variation.variation1Y} />
         </div>
       </div>
+
+      {history.length >= 2 ? (
+        <NetWorthChart data={history} />
+      ) : (
+        <p className="text-xs text-muted-foreground">
+          Courbe d&apos;évolution : encore trop peu d&apos;historique (au moins 2 mois nécessaires).
+        </p>
+      )}
 
       {staleWarnings.length > 0 && (
         <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm dark:border-orange-900 dark:bg-orange-950">
@@ -186,6 +206,7 @@ export default async function Home({
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Par classe d&apos;actifs</h2>
+          <AssetClassDonut data={snapshot.byAssetClass} />
           <table className="w-full text-sm">
             <tbody className="divide-y divide-border">
               {snapshot.byAssetClass.map((row) => (
@@ -311,7 +332,6 @@ export default async function Home({
         )}
       </div>
 
-      <p className="text-xs text-muted-foreground">Courbe d&apos;évolution et graphiques de répartition : lot L10.</p>
     </div>
   );
 }

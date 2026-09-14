@@ -292,3 +292,35 @@ export async function getNetWorthVariation(filter: OwnerFilter): Promise<NetWort
     variation1Y: y1 ? round2(current.netWorth - y1.netWorth) : null,
   };
 }
+
+export type NetWorthHistoryPoint = { month: string; netWorth: number };
+
+const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "2-digit" });
+
+// §8.2 — courbe 12 mois du dashboard. Ne remonte jamais avant la première
+// donnée réelle (BalanceSnapshot ou PropertyValuation) : un mois "plat à
+// zéro" avant que l'app existe induirait en erreur plutôt que d'informer.
+export async function getNetWorthHistory(filter: OwnerFilter, months = 12): Promise<NetWorthHistoryPoint[]> {
+  const now = new Date();
+  const [oldestSnapshot, oldestPropertyValuation] = await Promise.all([
+    prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
+    prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
+  ]);
+  const candidates = [oldestSnapshot?.valuationDate, oldestPropertyValuation?.valuationDate].filter(
+    (d): d is Date => d !== undefined
+  );
+  if (candidates.length === 0) return [];
+  const historyStart = new Date(Math.min(...candidates.map((d) => d.getTime())));
+
+  const points: NetWorthHistoryPoint[] = [];
+  // Séquentiel plutôt que Promise.all : chaque getNetWorthSnapshot fait déjà
+  // plusieurs requêtes, éviter de saturer le pool de connexions Neon pour
+  // 12 points d'un coup.
+  for (let i = months - 1; i >= 0; i--) {
+    const date = addMonths(now, -i);
+    if (date.getTime() < historyStart.getTime()) continue;
+    const snapshot = await getNetWorthSnapshot(filter, date);
+    points.push({ month: MONTH_LABEL.format(date), netWorth: snapshot.netWorth });
+  }
+  return points;
+}
