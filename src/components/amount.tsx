@@ -10,6 +10,8 @@ const MASK = "•••••";
 export function Amount({ value, className }: { value: number | string; className?: string }) {
   const { hidden } = usePrivacy();
   return (
-    <span className={className}>{hidden ? <span aria-label="Montant masqué">{MASK} €</span> : formatEUR(value)}</span>
+    <span className={`font-serif tabular-nums ${className ?? ""}`}>
+      {hidden ? <span aria-label="Montant masqué">{MASK} €</span> : formatEUR(value)}
+    </span>
   );
 }

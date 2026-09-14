@@ -1,37 +1,43 @@
 @import "tailwindcss";
 
 /*
- * Patrimo — design system "fintech moderne" (Finary/Revolut-like).
- * Palette : bleu confiance (primary) + vert profit (accent), cartes à
- * ombre douce, radius généreux. Tokens nommés à la shadcn pour rester
+ * Patrimo — design system "Warm Private Glass".
+ * Palette ambrée + serif pour les montants, cartes en verre translucide
+ * (backdrop-filter) avec bordure lumineuse en haut, un seul accent (ambre)
+ * décliné en teinte pleine/diluée. Tokens nommés à la shadcn pour rester
  * portables si des composants shadcn sont ajoutés plus tard.
  */
 
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f7f2e9;
+  --foreground: #241c14;
 
-  --card: #ffffff;
-  --card-foreground: #0f172a;
+  --card: rgba(255, 251, 244, 0.55);
+  --card-foreground: #241c14;
+  --card-edge: rgba(255, 255, 255, 0.9);
 
-  --primary: #2563eb;
-  --primary-foreground: #ffffff;
+  --primary: oklch(56% 0.14 55);
+  --primary-foreground: #fffdf9;
 
-  --accent: #059669;
-  --accent-foreground: #ffffff;
+  --accent: oklch(56% 0.14 55);
+  --accent-foreground: #fffdf9;
+  --accent-tint: oklch(56% 0.06 55);
 
-  --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted: rgba(163, 101, 44, 0.1);
+  --muted-foreground: rgba(36, 28, 20, 0.58);
 
-  --border: #e2e8f0;
-  --input: #e2e8f0;
-  --ring: #2563eb;
+  --border: rgba(36, 28, 20, 0.12);
+  --input: rgba(36, 28, 20, 0.18);
+  --ring: oklch(56% 0.14 55);
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
-  --radius: 0.75rem;
-  --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 16px rgba(15, 23, 42, 0.06);
+  --radius: 1.25rem;
+  --shadow-card: 0 1px 2px rgba(44, 36, 26, 0.04), 0 16px 36px rgba(163, 101, 44, 0.09);
+
+  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.16) 0%, transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.12) 0%, transparent 55%);
 }
 
 @theme inline {
@@ -53,37 +59,103 @@
   --radius-card: var(--radius);
   --font-sans: var(--font-plex-sans);
   --font-mono: var(--font-plex-mono);
+  --font-serif: var(--font-source-serif);
 }
 
+/*
+ * Dark tokens are declared twice on purpose: once behind the OS media query
+ * (guarded by :not([data-theme="light"]) so an explicit light choice beats
+ * a dark OS setting) and once behind the explicit [data-theme="dark"]
+ * attribute the toggle sets (so an explicit dark choice beats a light OS
+ * setting). Together the two directions let ThemeProvider's toggle always
+ * win over the system preference either way.
+ */
 @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0b1220;
-    --foreground: #f1f5f9;
+  :root:not([data-theme="light"]) {
+    --background: #17110b;
+    --foreground: #f3ead9;
 
-    --card: #141b2d;
-    --card-foreground: #f1f5f9;
+    --card: rgba(255, 235, 215, 0.075);
+    --card-foreground: #f3ead9;
+    --card-edge: rgba(255, 235, 215, 0.15);
 
-    --primary: #3b82f6;
-    --primary-foreground: #0b1220;
+    --primary: oklch(72% 0.13 55);
+    --primary-foreground: #17110b;
 
-    --accent: #22c55e;
-    --accent-foreground: #06210f;
+    --accent: oklch(72% 0.13 55);
+    --accent-foreground: #17110b;
+    --accent-tint: oklch(72% 0.065 55);
 
-    --muted: #1b2436;
-    --muted-foreground: #94a3b8;
+    --muted: rgba(217, 140, 79, 0.16);
+    --muted-foreground: rgba(243, 234, 217, 0.58);
 
-    --border: #263449;
-    --input: #263449;
-    --ring: #3b82f6;
+    --border: rgba(243, 234, 217, 0.14);
+    --input: rgba(243, 234, 217, 0.2);
+    --ring: oklch(72% 0.13 55);
 
     --destructive: #f87171;
     --destructive-foreground: #2a0b0b;
 
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.2), 0 4px 20px rgba(0, 0, 0, 0.35);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
+
+    --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.18) 0%, transparent 60%),
+      radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.1) 0%, transparent 55%);
   }
 }
 
+:root[data-theme="dark"] {
+  --background: #17110b;
+  --foreground: #f3ead9;
+
+  --card: rgba(255, 235, 215, 0.075);
+  --card-foreground: #f3ead9;
+  --card-edge: rgba(255, 235, 215, 0.15);
+
+  --primary: oklch(72% 0.13 55);
+  --primary-foreground: #17110b;
+
+  --accent: oklch(72% 0.13 55);
+  --accent-foreground: #17110b;
+  --accent-tint: oklch(72% 0.065 55);
+
+  --muted: rgba(217, 140, 79, 0.16);
+  --muted-foreground: rgba(243, 234, 217, 0.58);
+
+  --border: rgba(243, 234, 217, 0.14);
+  --input: rgba(243, 234, 217, 0.2);
+  --ring: oklch(72% 0.13 55);
+
+  --destructive: #f87171;
+  --destructive-foreground: #2a0b0b;
+
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
+
+  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.18) 0%, transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.1) 0%, transparent 55%);
+}
+
 body {
-  background: var(--background);
+  background-color: var(--background);
+  background-image: var(--body-wash);
+  background-attachment: fixed;
   color: var(--foreground);
+}
+
+/*
+ * Retrofits every existing `bg-card` / `border-border` usage app-wide with
+ * the glass-material look (translucency + blur + a bright top edge) without
+ * touching each call site: unlayered rules always win over Tailwind's
+ * `@layer utilities`, regardless of source order or specificity, so these
+ * two rules silently upgrade every card already using the standard
+ * `rounded-card border border-border bg-card shadow-[var(--shadow-card)]`
+ * combo across the app.
+ */
+.bg-card {
+  background-color: var(--card);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+}
+
+.border-border {
+  border-top-color: var(--card-edge);
 }

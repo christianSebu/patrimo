@@ -2,6 +2,7 @@ import { auth, signOut } from "@/lib/auth";
 import { NavLinks } from "./nav-links";
 import { PrivacyProvider } from "@/lib/privacy-context";
 import { PrivacyToggle } from "@/components/privacy-toggle";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
@@ -9,15 +10,13 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <PrivacyProvider>
       <div className="min-h-screen">
-        <header className="flex items-center justify-between border-b border-border bg-card px-6 py-3 shadow-sm">
+        <header className="mx-4 mt-4 mb-2 flex items-center justify-between rounded-card border border-border bg-card px-6 py-3 shadow-[var(--shadow-card)] sm:mx-6 sm:mt-6">
           <nav className="flex items-center gap-5">
-            <span className="mr-1 flex items-center gap-2 font-semibold">
-              <span className="inline-block h-2 w-2 rounded-full bg-accent" aria-hidden />
-              Patrimo
-            </span>
+            <span className="mr-1 font-serif text-[17px] font-semibold">Patrimo</span>
             <NavLinks />
           </nav>
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            <ThemeToggle />
             <PrivacyToggle />
             <span>{session?.user?.email}</span>
             <form

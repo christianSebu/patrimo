@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: "Suivi de patrimoine personnel",
     start_url: "/",
     display: "standalone",
-    background_color: "#0b1220",
-    theme_color: "#2563eb",
+    background_color: "#17110b",
+    theme_color: "#a3652c",
     icons: [
       { src: "/api/icon/192", sizes: "192x192", type: "image/png" },
       { src: "/api/icon/512", sizes: "512x512", type: "image/png" },

@@ -23,8 +23,10 @@ export function NavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`text-sm font-medium transition-colors ${
-              isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+              isActive
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
             {item.label}

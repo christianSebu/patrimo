@@ -6,9 +6,18 @@ import { formatEUR } from "@/lib/format";
 import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
 import type { AssetBucket } from "@/generated/prisma/client";
 
-// Palette dérivée de l'accent + teintes voisines — cohérente avec la
-// palette fintech de l'app plutôt qu'un jeu de couleurs générique.
-const COLORS = ["#2563eb", "#059669", "#f59e0b", "#8b5cf6", "#ef4444", "#0ea5e9", "#64748b"];
+// Palette catégorielle validée CVD (voir skill dataviz) — couleur fixe par
+// catégorie plutôt que par position dans le tableau filtré, pour qu'une
+// classe d'actifs garde toujours la même couleur d'une vue à l'autre.
+const BUCKET_COLORS: Record<AssetBucket, string> = {
+  LIQUIDITES: "#2a78d6",
+  ACTIONS: "#eb6834",
+  OBLIGATIONS: "#1baf7a",
+  IMMOBILIER: "#eda100",
+  FONDS_EURO: "#e87ba4",
+  CRYPTO: "#008300",
+  AUTRE: "#4a3aa7",
+};
 
 export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: number }[] }) {
   const { hidden } = usePrivacy();
@@ -43,8 +52,8 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
             paddingAngle={2}
             strokeWidth={0}
           >
-            {positive.map((entry, i) => (
-              <Cell key={entry.bucket} fill={COLORS[i % COLORS.length]} />
+            {positive.map((entry) => (
+              <Cell key={entry.bucket} fill={BUCKET_COLORS[entry.bucket]} />
             ))}
           </Pie>
           <Tooltip
