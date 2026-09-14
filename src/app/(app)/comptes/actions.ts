@@ -55,12 +55,13 @@ export async function updateAccountAction(accountId: string, formData: FormData)
   const label = String(formData.get("label") ?? "").trim();
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
   const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
+  const partageLocatis = formData.get("partageLocatis") === "on";
 
   if (!ownerId || !label || !fiscalEnvelope) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  await updateAccount(accountId, { ownerId, label, fiscalEnvelope, iban });
+  await updateAccount(accountId, { ownerId, label, fiscalEnvelope, iban, partageLocatis });
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
 }

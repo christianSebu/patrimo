@@ -184,6 +184,12 @@ model Account {
   lastValuedAt   DateTime?
   createdAt      DateTime       @default(now())
 
+  // Coché manuellement par l'utilisateur : ce compte est exposé en lecture
+  // seule à l'appli de gestion locative via GET /api/transactions (rapprochement bancaire des
+  // loyers), typiquement le compte qui reçoit les loyers. Même principe
+  // explicite que "bien unique" côté Estima — pas de détection automatique.
+  partageLocatis Boolean @default(false)
+
   balanceSnapshots BalanceSnapshot[]
   transactions     Transaction[]
   holdings         Holding[]
