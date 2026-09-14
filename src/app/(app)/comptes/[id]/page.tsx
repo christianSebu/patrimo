@@ -9,6 +9,7 @@ import {
   deleteAccountAction,
   mergeAccountAction,
   refreshCryptoBalanceAction,
+  reconnectAccountAction,
 } from "../actions";
 
 export default async function CompteDetailPage({
@@ -57,6 +58,22 @@ export default async function CompteDetailPage({
           {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
         </div>
       </div>
+
+      {account.feedMode === "API_SYNC" && !isCrypto && (
+        <form
+          action={async () => {
+            "use server";
+            await reconnectAccountAction(account.id);
+          }}
+        >
+          <button
+            type="submit"
+            className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+          >
+            ↻ Reconnecter cette banque
+          </button>
+        </form>
+      )}
 
       {isCrypto && (
         <div className="space-y-2">

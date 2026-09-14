@@ -10,8 +10,11 @@ import {
   mergeIntoManualAccount,
   createCryptoAccount,
   refreshCryptoBalance,
+  getAccountConnectionInfo,
 } from "@/lib/data/accounts";
+import { startConnection } from "@/lib/data/connections";
 import { validateAddressForChain } from "@/lib/wallet/client";
+import { getBaseUrl } from "@/lib/base-url";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 
 function parseOptionalNumber(value: FormDataEntryValue | null): number | undefined {
@@ -114,6 +117,21 @@ export async function refreshCryptoBalanceAction(accountId: string) {
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
   redirect(`/comptes/${accountId}`);
+}
+
+// Relance le flow Enable Banking sur la même banque/détenteur qu'un compte
+// déjà connecté — sert à la fois à réparer un compte connecté avant l'ajout
+// d'externalAccountId (backfill) et, plus tard, à renouveler un consentement
+// DSP2 proche de l'expiration (L8) sans perdre l'historique (réconciliation
+// par IBAN déjà en place dans startConnection/completeConnection).
+export async function reconnectAccountAction(accountId: string) {
+  const account = await getAccountConnectionInfo(accountId);
+  if (account.feedMode !== "API_SYNC") {
+    throw new Error("Ce compte n'est pas connecté à une banque.");
+  }
+  const baseUrl = await getBaseUrl();
+  const { redirectLink } = await startConnection(account.institutionId, account.ownerId, baseUrl);
+  redirect(redirectLink);
 }
 
 export async function setAccountActiveAction(accountId: string, isActive: boolean) {

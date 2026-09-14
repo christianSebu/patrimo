@@ -284,6 +284,16 @@ export async function mergeIntoManualAccount(manualAccountId: string, apiAccount
   return prisma.account.findUniqueOrThrow({ where: { id: manualAccountId } });
 }
 
+// Pour le bouton "Reconnecter" (§ backfill externalAccountId + renouvellement
+// de consentement DSP2, L8) — juste ce qu'il faut pour relancer startConnection
+// sur la même banque/détenteur.
+export async function getAccountConnectionInfo(id: string) {
+  return prisma.account.findUniqueOrThrow({
+    where: { id },
+    select: { institutionId: true, ownerId: true, feedMode: true },
+  });
+}
+
 export async function setAccountActive(id: string, isActive: boolean) {
   return prisma.account.update({ where: { id }, data: { isActive } });
 }

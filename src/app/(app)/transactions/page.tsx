@@ -7,6 +7,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { syncTransactionsAction, categorizeTransactionAction } from "./actions";
+import { reconnectAccountAction } from "../comptes/actions";
 
 export default async function TransactionsPage({
   searchParams,
@@ -45,20 +46,35 @@ export default async function TransactionsPage({
       {apiAccounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
           {apiAccounts.map((account) => (
-            <form
-              key={account.id}
-              action={async () => {
-                "use server";
-                await syncTransactionsAction(account.id);
-              }}
-            >
-              <button
-                type="submit"
-                className="rounded-lg border border-input px-3 py-1.5 text-xs transition-colors hover:bg-muted"
+            <div key={account.id} className="flex items-center gap-1 rounded-lg border border-input">
+              <form
+                action={async () => {
+                  "use server";
+                  await syncTransactionsAction(account.id);
+                }}
               >
-                Synchroniser {account.label}
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="rounded-l-lg px-3 py-1.5 text-xs transition-colors hover:bg-muted"
+                >
+                  Synchroniser {account.label}
+                </button>
+              </form>
+              <form
+                action={async () => {
+                  "use server";
+                  await reconnectAccountAction(account.id);
+                }}
+              >
+                <button
+                  type="submit"
+                  title="Relance le consentement chez la banque — répare un compte connecté avant l'ajout de la resynchro, ou renouvelle un consentement expirant"
+                  className="rounded-r-lg border-l border-input px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  ↻ Reconnecter
+                </button>
+              </form>
+            </div>
           ))}
         </div>
       )}
