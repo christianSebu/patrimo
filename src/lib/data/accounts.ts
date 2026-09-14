@@ -1,7 +1,8 @@
 import { prisma } from "@/lib/db";
-import type { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
+import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 import { defaultAssetClassNameFor } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
+import { getChainBalance, getEurPrice } from "@/lib/wallet/client";
 
 export async function listOwners() {
   return prisma.owner.findMany({ orderBy: { type: "asc" } });
@@ -125,6 +126,87 @@ export async function createManualAccount(input: CreateManualAccountInput) {
 
     return account;
   });
+}
+
+export type CreateCryptoAccountInput = {
+  ownerId: string;
+  label: string;
+  cryptoChain: CryptoChain;
+  cryptoAddress: string;
+};
+
+// Wallet self-custody (Ledger, etc.) — pas de solde initial saisi à la
+// création : le premier rafraîchissement (refreshCryptoBalance) le lit
+// directement sur la blockchain, pas de DSP2 pour la crypto (cf. ticket).
+export async function createCryptoAccount(input: CreateCryptoAccountInput) {
+  const institution = await findOrCreateInstitution("Wallet crypto");
+  return prisma.account.create({
+    data: {
+      ownerId: input.ownerId,
+      institutionId: institution.id,
+      label: input.label,
+      accountType: "CRYPTO",
+      feedMode: "MANUAL",
+      fiscalEnvelope: "AUCUNE",
+      cryptoChain: input.cryptoChain,
+      cryptoAddress: input.cryptoAddress.trim(),
+      currentBalance: 0,
+    },
+  });
+}
+
+function startOfDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+// Lit le solde on-chain + le cours EUR courant, et met à jour compte,
+// historique et holding. Déclenché à la demande (pas de sync automatique
+// façon DSP2 pour la crypto) — cf. bouton "Rafraîchir" sur la fiche compte.
+export async function refreshCryptoBalance(accountId: string) {
+  const account = await prisma.account.findUniqueOrThrow({ where: { id: accountId } });
+  if (account.accountType !== "CRYPTO" || !account.cryptoChain || !account.cryptoAddress) {
+    throw new Error("Ce compte n'est pas un wallet crypto.");
+  }
+
+  const [nativeBalance, eurPrice] = await Promise.all([
+    getChainBalance(account.cryptoChain, account.cryptoAddress),
+    getEurPrice(account.cryptoChain),
+  ]);
+  const eurValue = nativeBalance * eurPrice;
+  const valuationDate = startOfDay(new Date());
+  const assetClassId = await getDefaultAssetClassId("CRYPTO");
+
+  await prisma.$transaction(async (tx) => {
+    await tx.account.update({
+      where: { id: accountId },
+      data: { currentBalance: eurValue, lastValuedAt: valuationDate },
+    });
+
+    await tx.balanceSnapshot.upsert({
+      where: { accountId_valuationDate: { accountId, valuationDate } },
+      update: { balance: eurValue, source: "API" },
+      create: { accountId, valuationDate, balance: eurValue, source: "API" },
+    });
+
+    // Un HOLDING unique par compte (§4.3) — quantité en unité native
+    // (BTC/ETH), valorisé en EUR au cours du jour.
+    const existingHolding = await tx.holding.findFirst({ where: { accountId } });
+    const holdingData = {
+      assetClassId,
+      label: account.label,
+      quantity: nativeBalance,
+      unitValue: eurPrice,
+      totalValue: eurValue,
+      valuationDate,
+    };
+    if (existingHolding) {
+      await tx.holding.update({ where: { id: existingHolding.id }, data: holdingData });
+    } else {
+      await tx.holding.create({ data: { accountId, ...holdingData } });
+    }
+  });
+
+  return { nativeBalance, eurPrice, eurValue };
 }
 
 export type UpdateManualAccountInput = {

@@ -8,6 +8,7 @@ import {
   setAccountActiveAction,
   deleteAccountAction,
   mergeAccountAction,
+  refreshCryptoBalanceAction,
 } from "../actions";
 
 export default async function CompteDetailPage({
@@ -23,12 +24,16 @@ export default async function CompteDetailPage({
   const boundUpdate = updateAccountAction.bind(null, account.id);
   const boundMerge = mergeAccountAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
+  const isCrypto = account.accountType === "CRYPTO";
 
-  // Fusion possible uniquement vers un compte saisi manuellement — les
+  // Fusion possible uniquement vers un compte saisi manuellement (hors
+  // wallets crypto, jamais concernés par une connexion bancaire) — les
   // doublons à absorber sont les comptes créés automatiquement par une
   // connexion bancaire (§5.4).
   const mergeCandidates =
-    account.feedMode === "MANUAL" ? (await listApiSyncAccounts()).filter((a) => a.id !== account.id) : [];
+    account.feedMode === "MANUAL" && !isCrypto
+      ? (await listApiSyncAccounts()).filter((a) => a.id !== account.id)
+      : [];
 
   return (
     <div className="max-w-lg space-y-8">
@@ -49,6 +54,30 @@ export default async function CompteDetailPage({
           {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
         </div>
       </div>
+
+      {isCrypto && (
+        <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+          <div className="min-w-0">
+            <div className="text-xs text-muted-foreground">
+              {account.cryptoChain} · adresse
+            </div>
+            <div className="truncate font-mono text-xs">{account.cryptoAddress}</div>
+          </div>
+          <form
+            action={async () => {
+              "use server";
+              await refreshCryptoBalanceAction(account.id);
+            }}
+          >
+            <button
+              type="submit"
+              className="shrink-0 rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            >
+              Rafraîchir
+            </button>
+          </form>
+        </div>
+      )}
 
       <form action={boundUpdate} className="space-y-4">
         <h2 className="text-sm font-medium text-muted-foreground">Modifier</h2>
@@ -93,18 +122,20 @@ export default async function CompteDetailPage({
             </select>
           </div>
         </div>
-        <div className="space-y-1">
-          <label className="text-sm font-medium">IBAN</label>
-          <input
-            name="iban"
-            placeholder={account.hasIban ? "IBAN déjà enregistré — laisser vide pour ne pas changer" : "FR76 XXXX XXXX XXXX XXXX XXXX XXX"}
-            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          />
-          <p className="text-xs text-muted-foreground">
-            Permet de rattacher automatiquement ce compte si tu le connectes plus tard via une banque, au lieu d&apos;en
-            créer un doublon.
-          </p>
-        </div>
+        {!isCrypto && (
+          <div className="space-y-1">
+            <label className="text-sm font-medium">IBAN</label>
+            <input
+              name="iban"
+              placeholder={account.hasIban ? "IBAN déjà enregistré — laisser vide pour ne pas changer" : "FR76 XXXX XXXX XXXX XXXX XXXX XXX"}
+              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            <p className="text-xs text-muted-foreground">
+              Permet de rattacher automatiquement ce compte si tu le connectes plus tard via une banque, au lieu
+              d&apos;en créer un doublon.
+            </p>
+          </div>
+        )}
         <button
           type="submit"
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"

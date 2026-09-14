@@ -16,6 +16,7 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   PER_ENTREPRISE: "PER entreprise",
   COMPTE_COURANT_SOCIETE: "Compte courant société",
   COMPTE_COURANT_ASSOCIE: "Compte courant d'associé",
+  CRYPTO: "Wallet crypto",
 };
 
 export const FISCAL_ENVELOPE_LABELS: Record<FiscalEnvelope, string> = {
@@ -84,6 +85,8 @@ export function defaultAssetClassNameFor(accountType: AccountType): string {
     case "PER_ENTREPRISE":
     case "ASSURANCE_VIE":
       return "Actions";
+    case "CRYPTO":
+      return "Crypto";
     default:
       return "Autre";
   }
@@ -95,5 +98,6 @@ export const ASSET_BUCKET_LABELS: Record<AssetBucket, string> = {
   OBLIGATIONS: "Obligations",
   IMMOBILIER: "Immobilier (physique + SCPI/OPCI)",
   FONDS_EURO: "Fonds euro",
+  CRYPTO: "Crypto-actifs",
   AUTRE: "Autre",
 };

@@ -8,8 +8,10 @@ import {
   setAccountActive,
   deleteAccountIfEmpty,
   mergeIntoManualAccount,
+  createCryptoAccount,
+  refreshCryptoBalance,
 } from "@/lib/data/accounts";
-import type { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
+import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 
 function parseOptionalNumber(value: FormDataEntryValue | null): number | undefined {
   if (typeof value !== "string" || value.trim() === "") return undefined;
@@ -67,6 +69,29 @@ export async function mergeAccountAction(manualAccountId: string, formData: Form
   await mergeIntoManualAccount(manualAccountId, apiAccountId);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${manualAccountId}`);
+}
+
+export async function createCryptoAccountAction(formData: FormData) {
+  const ownerId = String(formData.get("ownerId"));
+  const label = String(formData.get("label") ?? "").trim();
+  const cryptoChain = String(formData.get("cryptoChain")) as CryptoChain;
+  const cryptoAddress = String(formData.get("cryptoAddress") ?? "").trim();
+
+  if (!ownerId || !label || !cryptoChain || !cryptoAddress) {
+    throw new Error("Tous les champs obligatoires doivent être renseignés.");
+  }
+
+  const account = await createCryptoAccount({ ownerId, label, cryptoChain, cryptoAddress });
+  await refreshCryptoBalance(account.id).catch(() => null); // premier solde en best-effort, l'utilisateur peut réessayer
+
+  revalidatePath("/comptes");
+  redirect(`/comptes/${account.id}`);
+}
+
+export async function refreshCryptoBalanceAction(accountId: string) {
+  await refreshCryptoBalance(accountId);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
 }
 
 export async function setAccountActiveAction(accountId: string, isActive: boolean) {

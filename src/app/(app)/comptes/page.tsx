@@ -25,6 +25,12 @@ export default async function ComptesPage() {
             Connecter une banque
           </Link>
           <Link
+            href="/comptes/crypto/nouveau"
+            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+          >
+            + Wallet crypto
+          </Link>
+          <Link
             href="/comptes/nouveau"
             className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >

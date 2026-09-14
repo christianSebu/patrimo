@@ -126,6 +126,16 @@ enum AccountType {
   // Conservé pour compat future — pas de logique créance/dette en V1
   // (décision : "compte courant d'associé ignoré en V1", cf. Ch.12 spec)
   COMPTE_COURANT_ASSOCIE
+  // Wallet self-custody (Ledger, etc.) — pas de DSP2 pour la crypto, solde
+  // rafraîchi via une API publique de blockchain (cryptoChain + cryptoAddress).
+  CRYPTO
+}
+
+// Blockchain d'un wallet CRYPTO — détermine quelle API publique interroger
+// pour lire le solde (§ ticket "comptes crypto").
+enum CryptoChain {
+  BTC
+  ETH
 }
 
 enum FeedMode {
@@ -152,6 +162,10 @@ model Account {
   connection     Connection?    @relation(fields: [connectionId], references: [id])
   label          String
   iban           String? // chiffré en base applicative (AES-256-GCM), voir §3.3
+  // Wallet crypto uniquement (accountType = CRYPTO) — adresse publique, pas
+  // de secret à protéger (contrairement à l'IBAN), donc stockée en clair.
+  cryptoChain    CryptoChain?
+  cryptoAddress  String?
   accountType    AccountType
   feedMode       FeedMode
   fiscalEnvelope FiscalEnvelope @default(AUCUNE)
@@ -241,6 +255,7 @@ enum AssetBucket {
   OBLIGATIONS
   IMMOBILIER
   FONDS_EURO
+  CRYPTO
   AUTRE
 }
 

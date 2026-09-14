@@ -13,6 +13,7 @@ const assetClasses: { name: string; bucket: AssetBucket }[] = [
   { name: "Obligations", bucket: AssetBucket.OBLIGATIONS },
   { name: "Immobilier (SCPI/OPCI)", bucket: AssetBucket.IMMOBILIER },
   { name: "Fonds euro", bucket: AssetBucket.FONDS_EURO },
+  { name: "Crypto", bucket: AssetBucket.CRYPTO },
   { name: "Autre", bucket: AssetBucket.AUTRE },
 ];
 
