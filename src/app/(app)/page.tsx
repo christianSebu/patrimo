@@ -75,7 +75,7 @@ export default async function Home({
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="space-y-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Tableau de bord</h1>
         <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
@@ -107,13 +107,16 @@ export default async function Home({
         </div>
       </div>
 
-      {history.length >= 2 ? (
-        <NetWorthChart data={history} />
-      ) : (
-        <p className="text-xs text-muted-foreground">
-          Courbe d&apos;évolution : encore trop peu d&apos;historique (au moins 2 mois nécessaires).
-        </p>
-      )}
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        {history.length >= 2 ? (
+          <NetWorthChart data={history} />
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Courbe d&apos;évolution : encore trop peu d&apos;historique (au moins 2 mois nécessaires).
+          </p>
+        )}
+        <AssetClassDonut data={snapshot.byAssetClass} />
+      </div>
 
       {staleWarnings.length > 0 && (
         <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm dark:border-orange-900 dark:bg-orange-950">
@@ -206,7 +209,6 @@ export default async function Home({
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Par classe d&apos;actifs</h2>
-          <AssetClassDonut data={snapshot.byAssetClass} />
           <table className="w-full text-sm">
             <tbody className="divide-y divide-border">
               {snapshot.byAssetClass.map((row) => (
@@ -227,22 +229,6 @@ export default async function Home({
         </div>
 
         <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par enveloppe fiscale</h2>
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
-              {snapshot.byFiscalEnvelope.map((row) => (
-                <tr key={row.envelope}>
-                  <td className="py-1 text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</td>
-                  <td className="py-1 text-right tabular-nums">
-                    <Amount value={row.value} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Par détenteur</h2>
           <table className="w-full text-sm">
             <tbody className="divide-y divide-border">
@@ -251,6 +237,22 @@ export default async function Home({
                   <td className="py-1 text-muted-foreground">{row.ownerName}</td>
                   <td className="py-1 text-right tabular-nums">
                     <Amount value={row.netWorth} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-muted-foreground">Par enveloppe fiscale</h2>
+          <table className="w-full text-sm">
+            <tbody className="divide-y divide-border">
+              {snapshot.byFiscalEnvelope.map((row) => (
+                <tr key={row.envelope}>
+                  <td className="py-1 text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</td>
+                  <td className="py-1 text-right tabular-nums">
+                    <Amount value={row.value} />
                   </td>
                 </tr>
               ))}

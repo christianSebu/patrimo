@@ -1,6 +1,7 @@
 "use client";
 
-import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from "recharts";
+import { useEffect, useState } from "react";
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { usePrivacy } from "@/lib/privacy-context";
 import { formatEUR } from "@/lib/format";
 import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
@@ -22,6 +23,15 @@ const BUCKET_COLORS: Record<AssetBucket, string> = {
 export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: number }[] }) {
   const { hidden } = usePrivacy();
   const positive = data.filter((d) => d.value > 0);
+  // Voir le commentaire équivalent dans net-worth-chart.tsx : Recharts génère
+  // des ids internes qui peuvent différer entre serveur et client, donc on
+  // ne monte le graphique qu'après l'hydratation.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  if (!mounted) {
+    return <div className="h-56 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]" />;
+  }
 
   if (hidden) {
     return (
@@ -39,41 +49,59 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
     );
   }
 
+  const total = positive.reduce((sum, d) => sum + d.value, 0);
+  const sorted = [...positive].sort((a, b) => b.value - a.value);
+
   return (
-    <div className="h-56 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-      <ResponsiveContainer width="100%" height="100%">
-        <PieChart>
-          <Pie
-            data={positive}
-            dataKey="value"
-            nameKey="bucket"
-            innerRadius="55%"
-            outerRadius="80%"
-            paddingAngle={2}
-            strokeWidth={0}
-          >
-            {positive.map((entry) => (
-              <Cell key={entry.bucket} fill={BUCKET_COLORS[entry.bucket]} />
-            ))}
-          </Pie>
-          <Tooltip
-            formatter={(value, _name, item) => [
-              formatEUR(Number(value)),
-              ASSET_BUCKET_LABELS[item.payload.bucket as AssetBucket],
-            ]}
-            contentStyle={{
-              background: "var(--color-card)",
-              border: "1px solid var(--color-border)",
-              borderRadius: 8,
-              fontSize: 12,
-            }}
-          />
-          <Legend
-            formatter={(value) => ASSET_BUCKET_LABELS[value as AssetBucket]}
-            wrapperStyle={{ fontSize: 11, color: "var(--color-muted-foreground)" }}
-          />
-        </PieChart>
-      </ResponsiveContainer>
+    <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <h2 className="mb-2 text-sm font-medium text-muted-foreground">Répartition des actifs</h2>
+      <div className="h-40">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Pie
+              data={sorted}
+              dataKey="value"
+              nameKey="bucket"
+              innerRadius="55%"
+              outerRadius="80%"
+              paddingAngle={2}
+              strokeWidth={0}
+            >
+              {sorted.map((entry) => (
+                <Cell key={entry.bucket} fill={BUCKET_COLORS[entry.bucket]} />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value, _name, item) => {
+                const bucket = item.payload.bucket as AssetBucket;
+                const pct = ((Number(value) / total) * 100).toFixed(1);
+                return [`${formatEUR(Number(value))} · ${pct} %`, ASSET_BUCKET_LABELS[bucket]];
+              }}
+              contentStyle={{
+                background: "var(--color-card)",
+                border: "1px solid var(--color-border)",
+                borderRadius: 8,
+                fontSize: 12,
+              }}
+            />
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+      <ul className="mt-3 space-y-2">
+        {sorted.map((d) => (
+          <li key={d.bucket} className="flex items-center justify-between gap-3 text-sm">
+            <span className="flex items-center gap-2 text-foreground">
+              <span
+                className="h-2.5 w-2.5 shrink-0 rounded-full"
+                style={{ background: BUCKET_COLORS[d.bucket] }}
+                aria-hidden
+              />
+              {ASSET_BUCKET_LABELS[d.bucket]}
+            </span>
+            <span className="tabular-nums font-semibold">{((d.value / total) * 100).toFixed(1)} %</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
