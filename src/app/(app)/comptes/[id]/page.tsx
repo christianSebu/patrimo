@@ -59,21 +59,40 @@ export default async function CompteDetailPage({
         </div>
       </div>
 
-      {account.feedMode === "API_SYNC" && !isCrypto && (
-        <form
-          action={async () => {
-            "use server";
-            await reconnectAccountAction(account.id);
-          }}
-        >
+      <div className="flex flex-wrap items-center gap-2">
+        <form action={boundUpdate} className="flex items-center gap-2">
+          <input type="hidden" name="ownerId" value={account.ownerId} />
+          <input type="hidden" name="fiscalEnvelope" value={account.fiscalEnvelope} />
+          <input
+            name="label"
+            defaultValue={account.label}
+            required
+            className="rounded-lg border border-input bg-transparent px-3 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
           <button
             type="submit"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            className="shrink-0 rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
-            ↻ Reconnecter cette banque
+            Renommer
           </button>
         </form>
-      )}
+
+        {account.feedMode === "API_SYNC" && !isCrypto && (
+          <form
+            action={async () => {
+              "use server";
+              await reconnectAccountAction(account.id);
+            }}
+          >
+            <button
+              type="submit"
+              className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              ↻ Reconnecter cette banque
+            </button>
+          </form>
+        )}
+      </div>
 
       {isCrypto && (
         <div className="space-y-2">
