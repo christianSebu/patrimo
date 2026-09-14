@@ -85,6 +85,24 @@ async function getXrpBalance(address: string): Promise<number> {
   return Number(data.result.account_data.Balance) / 1e6; // drops → XRP
 }
 
+// Validation de forme par chaîne — attrape une adresse copiée-collée
+// depuis la mauvaise app (ex. adresse Bitcoin collée pour un wallet
+// Solana) avant même l'appel réseau, avec un message clair.
+const ADDRESS_PATTERNS: Record<CryptoChain, { regex: RegExp; example: string }> = {
+  BTC: { regex: /^(1|3)[a-km-zA-HJ-NP-Z1-9]{25,34}$|^bc1[a-z0-9]{25,62}$/, example: "1..., 3... ou bc1..." },
+  ETH: { regex: /^0x[a-fA-F0-9]{40}$/, example: "0x..." },
+  SOL: { regex: /^[1-9A-HJ-NP-Za-km-z]{32,44}$/, example: "base58, ex. 7xKX..." },
+  XRP: { regex: /^r[1-9A-HJ-NP-Za-km-z]{24,34}$/, example: "commence par r..." },
+};
+
+export function validateAddressForChain(chain: CryptoChain, address: string): string | null {
+  const { regex, example } = ADDRESS_PATTERNS[chain];
+  if (!regex.test(address.trim())) {
+    return `Cette adresse ne ressemble pas à une adresse ${chain} valide (format attendu : ${example}). Vérifie que tu n'as pas collé l'adresse d'une autre blockchain.`;
+  }
+  return null;
+}
+
 export async function getChainBalance(chain: CryptoChain, address: string): Promise<number> {
   switch (chain) {
     case "BTC":

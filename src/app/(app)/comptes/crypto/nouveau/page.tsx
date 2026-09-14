@@ -8,8 +8,12 @@ const CHAINS: { value: string; label: string }[] = [
   { value: "XRP", label: "XRP (Ripple)" },
 ];
 
-export default async function NouveauWalletCryptoPage() {
-  const owners = await listOwners();
+export default async function NouveauWalletCryptoPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ formError?: string }>;
+}) {
+  const [owners, { formError }] = await Promise.all([listOwners(), searchParams]);
 
   return (
     <div className="max-w-lg space-y-6">
@@ -20,6 +24,11 @@ export default async function NouveauWalletCryptoPage() {
           Le solde est lu sur la blockchain et converti en euros au cours du jour.
         </p>
       </div>
+      {formError && (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {formError}
+        </p>
+      )}
       <form action={createCryptoAccountAction} className="space-y-4">
         <div className="space-y-1">
           <label className="text-sm font-medium">Détenteur</label>

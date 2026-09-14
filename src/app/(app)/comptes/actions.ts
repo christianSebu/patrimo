@@ -11,6 +11,7 @@ import {
   createCryptoAccount,
   refreshCryptoBalance,
 } from "@/lib/data/accounts";
+import { validateAddressForChain } from "@/lib/wallet/client";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 
 function parseOptionalNumber(value: FormDataEntryValue | null): number | undefined {
@@ -79,6 +80,11 @@ export async function createCryptoAccountAction(formData: FormData) {
 
   if (!ownerId || !label || !cryptoChain || !cryptoAddress) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
+  }
+
+  const addressError = validateAddressForChain(cryptoChain, cryptoAddress);
+  if (addressError) {
+    redirect(`/comptes/crypto/nouveau?formError=${encodeURIComponent(addressError)}`);
   }
 
   const account = await createCryptoAccount({ ownerId, label, cryptoChain, cryptoAddress });
