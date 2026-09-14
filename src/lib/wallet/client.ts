@@ -42,16 +42,53 @@ async function getEthBalance(address: string): Promise<number> {
   return weiToEth(BigInt(data.result));
 }
 
+async function getSolBalance(address: string): Promise<number> {
+  const res = await fetch("https://api.mainnet-beta.solana.com", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "getBalance", params: [address] }),
+  });
+  if (!res.ok) throw new Error(`RPC Solana ${res.status} : impossible de lire le solde.`);
+  const data = (await res.json()) as { result?: { value: number }; error?: { message: string } };
+  if (data.result === undefined) throw new Error(data.error?.message ?? "Réponse RPC Solana invalide.");
+  return data.result.value / 1e9; // lamports → SOL
+}
+
+async function getXrpBalance(address: string): Promise<number> {
+  const res = await fetch("https://xrplcluster.com", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ method: "account_info", params: [{ account: address, ledger_index: "validated" }] }),
+  });
+  if (!res.ok) throw new Error(`XRPL ${res.status} : impossible de lire le solde.`);
+  const data = (await res.json()) as {
+    result: { account_data?: { Balance: string }; error?: string; error_message?: string };
+  };
+  if (!data.result.account_data) {
+    throw new Error(data.result.error_message ?? data.result.error ?? "Réponse XRPL invalide.");
+  }
+  return Number(data.result.account_data.Balance) / 1e6; // drops → XRP
+}
+
 export async function getChainBalance(chain: CryptoChain, address: string): Promise<number> {
   switch (chain) {
     case "BTC":
       return getBtcBalance(address);
     case "ETH":
       return getEthBalance(address);
+    case "SOL":
+      return getSolBalance(address);
+    case "XRP":
+      return getXrpBalance(address);
   }
 }
 
-const COINGECKO_ID: Record<CryptoChain, string> = { BTC: "bitcoin", ETH: "ethereum" };
+const COINGECKO_ID: Record<CryptoChain, string> = {
+  BTC: "bitcoin",
+  ETH: "ethereum",
+  SOL: "solana",
+  XRP: "ripple",
+};
 
 export async function getEurPrice(chain: CryptoChain): Promise<number> {
   const id = COINGECKO_ID[chain];

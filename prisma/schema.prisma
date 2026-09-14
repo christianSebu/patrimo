@@ -136,6 +136,8 @@ enum AccountType {
 enum CryptoChain {
   BTC
   ETH
+  SOL
+  XRP
 }
 
 enum FeedMode {

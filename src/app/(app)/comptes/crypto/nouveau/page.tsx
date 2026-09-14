@@ -4,6 +4,8 @@ import { createCryptoAccountAction } from "../../actions";
 const CHAINS: { value: string; label: string }[] = [
   { value: "BTC", label: "Bitcoin" },
   { value: "ETH", label: "Ethereum" },
+  { value: "SOL", label: "Solana" },
+  { value: "XRP", label: "XRP (Ripple)" },
 ];
 
 export default async function NouveauWalletCryptoPage() {
