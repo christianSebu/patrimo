@@ -82,16 +82,32 @@ export async function createCryptoAccountAction(formData: FormData) {
   }
 
   const account = await createCryptoAccount({ ownerId, label, cryptoChain, cryptoAddress });
-  await refreshCryptoBalance(account.id).catch(() => null); // premier solde en best-effort, l'utilisateur peut réessayer
+  const firstRefreshError = await refreshCryptoBalance(account.id).then(
+    () => null,
+    (error: unknown) => (error instanceof Error ? error.message : "Erreur inconnue.")
+  );
 
   revalidatePath("/comptes");
-  redirect(`/comptes/${account.id}`);
+  redirect(
+    firstRefreshError
+      ? `/comptes/${account.id}?walletError=${encodeURIComponent(firstRefreshError)}`
+      : `/comptes/${account.id}`
+  );
 }
 
 export async function refreshCryptoBalanceAction(accountId: string) {
-  await refreshCryptoBalance(accountId);
+  try {
+    await refreshCryptoBalance(accountId);
+  } catch (error) {
+    // Affichée sur la fiche compte plutôt que de faire planter toute la page
+    // (§ API publiques crypto : peuvent timeout/rate-limit sans prévenir).
+    const message = error instanceof Error ? error.message : "Erreur inconnue lors du rafraîchissement.";
+    revalidatePath(`/comptes/${accountId}`);
+    redirect(`/comptes/${accountId}?walletError=${encodeURIComponent(message)}`);
+  }
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
 }
 
 export async function setAccountActiveAction(accountId: string, isActive: boolean) {

@@ -13,10 +13,13 @@ import {
 
 export default async function CompteDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ walletError?: string }>;
 }) {
   const { id } = await params;
+  const { walletError } = await searchParams;
   const [account, owners] = await Promise.all([getAccountDetail(id), listOwners()]);
 
   if (!account) notFound();
@@ -56,26 +59,33 @@ export default async function CompteDetailPage({
       </div>
 
       {isCrypto && (
-        <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-          <div className="min-w-0">
-            <div className="text-xs text-muted-foreground">
-              {account.cryptoChain} · adresse
+        <div className="space-y-2">
+          <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+            <div className="min-w-0">
+              <div className="text-xs text-muted-foreground">
+                {account.cryptoChain} · adresse
+              </div>
+              <div className="truncate font-mono text-xs">{account.cryptoAddress}</div>
             </div>
-            <div className="truncate font-mono text-xs">{account.cryptoAddress}</div>
-          </div>
-          <form
-            action={async () => {
-              "use server";
-              await refreshCryptoBalanceAction(account.id);
-            }}
-          >
-            <button
-              type="submit"
-              className="shrink-0 rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            <form
+              action={async () => {
+                "use server";
+                await refreshCryptoBalanceAction(account.id);
+              }}
             >
-              Rafraîchir
-            </button>
-          </form>
+              <button
+                type="submit"
+                className="shrink-0 rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+              >
+                Rafraîchir
+              </button>
+            </form>
+          </div>
+          {walletError && (
+            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              Échec du rafraîchissement : {walletError}
+            </p>
+          )}
         </div>
       )}
 
