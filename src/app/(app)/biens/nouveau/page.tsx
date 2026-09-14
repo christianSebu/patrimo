@@ -1,5 +1,6 @@
 import { listOwners } from "@/lib/data/accounts";
 import { createPropertyAction } from "../actions";
+import { EstimaFields } from "@/components/estima-fields";
 
 export default async function NouveauBienPage() {
   const owners = await listOwners();
@@ -76,6 +77,14 @@ export default async function NouveauBienPage() {
             placeholder="270000"
             className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
+        </div>
+
+        <div className="space-y-3 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">
+            Caractéristiques optionnelles — nécessaires pour la valorisation automatique via Estima
+            (adresse + type + surface + pièces requis).
+          </p>
+          <EstimaFields />
         </div>
 
         <button

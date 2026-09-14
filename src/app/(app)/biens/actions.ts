@@ -7,7 +7,44 @@ import {
   updateProperty,
   setPropertyActive,
   deletePropertyIfEmpty,
+  estimatePropertyViaEstima,
 } from "@/lib/data/properties";
+import type { EstimaPropertyType, EstimaPropertyCondition } from "@/generated/prisma/enums";
+
+function optionalInt(formData: FormData, key: string): number | undefined {
+  const raw = formData.get(key);
+  if (typeof raw !== "string" || raw.trim() === "") return undefined;
+  const n = Number.parseInt(raw, 10);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+function optionalBoolean(formData: FormData, key: string): boolean | undefined {
+  const raw = formData.get(key);
+  if (raw === null) return undefined;
+  return raw === "true";
+}
+
+function optionalEnum<T extends string>(formData: FormData, key: string, values: readonly T[]): T | undefined {
+  const raw = formData.get(key);
+  return typeof raw === "string" && (values as readonly string[]).includes(raw) ? (raw as T) : undefined;
+}
+
+const ESTIMA_PROPERTY_TYPES = ["APPARTEMENT", "MAISON"] as const;
+const ESTIMA_CONDITIONS = ["NEUF", "BON_ETAT", "A_RENOVER"] as const;
+
+function estimaFieldsFromForm(formData: FormData) {
+  return {
+    estimaPropertyType: optionalEnum<EstimaPropertyType>(formData, "estimaPropertyType", ESTIMA_PROPERTY_TYPES),
+    surface: optionalNumber(formData, "surface"),
+    rooms: optionalInt(formData, "rooms"),
+    floor: optionalInt(formData, "floor"),
+    hasElevator: optionalBoolean(formData, "hasElevator"),
+    hasOutdoor: optionalBoolean(formData, "hasOutdoor"),
+    hasParking: optionalBoolean(formData, "hasParking"),
+    estimaCondition: optionalEnum<EstimaPropertyCondition>(formData, "estimaCondition", ESTIMA_CONDITIONS),
+    dpeClass: (formData.get("dpeClass") as string | null)?.trim() || undefined,
+  };
+}
 
 function optionalNumber(formData: FormData, key: string): number | undefined {
   const raw = formData.get(key);
@@ -39,6 +76,7 @@ export async function createPropertyAction(formData: FormData) {
     acquisitionDate: optionalDate(formData, "acquisitionDate"),
     acquisitionValue: optionalNumber(formData, "acquisitionValue"),
     initialValue: optionalNumber(formData, "initialValue"),
+    ...estimaFieldsFromForm(formData),
   });
 
   revalidatePath("/biens");
@@ -60,8 +98,15 @@ export async function updatePropertyAction(propertyId: string, formData: FormDat
     address,
     acquisitionDate: optionalDate(formData, "acquisitionDate"),
     acquisitionValue: optionalNumber(formData, "acquisitionValue"),
+    ...estimaFieldsFromForm(formData),
   });
 
+  revalidatePath("/biens");
+  revalidatePath(`/biens/${propertyId}`);
+}
+
+export async function estimatePropertyAction(propertyId: string) {
+  await estimatePropertyViaEstima(propertyId);
   revalidatePath("/biens");
   revalidatePath(`/biens/${propertyId}`);
 }

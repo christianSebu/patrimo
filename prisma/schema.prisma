@@ -334,10 +334,35 @@ model Property {
   lastValuedAt     DateTime?
   createdAt        DateTime  @default(now())
 
+  // Caractéristiques optionnelles nécessaires pour la valorisation
+  // automatique via Estima (service externe, cf. src/lib/estima/client.ts).
+  // Un bien sans ces champs reste utilisable en valorisation manuelle
+  // uniquement.
+  estimaPropertyType EstimaPropertyType?
+  surface            Float?
+  rooms              Int?
+  floor              Int?
+  hasElevator        Boolean?
+  hasOutdoor         Boolean?
+  hasParking         Boolean?
+  estimaCondition    EstimaPropertyCondition?
+  dpeClass           String?
+
   valuations PropertyValuation[]
   loans      Loan[]
 
   @@index([ownerId])
+}
+
+enum EstimaPropertyType {
+  APPARTEMENT
+  MAISON
+}
+
+enum EstimaPropertyCondition {
+  NEUF
+  BON_ETAT
+  A_RENOVER
 }
 
 model PropertyValuation {
@@ -347,6 +372,11 @@ model PropertyValuation {
   valuationDate DateTime      @db.Date
   value         Decimal       @db.Decimal(18, 2)
   source        BalanceSource
+  // Renseignés uniquement pour source = "API" (Estima) — la spec Estima
+  // (§4 point 5) demande d'afficher clairement un score de confiance bas
+  // côté appli consommatrice.
+  confidenceScore Float?
+  comparablesUsed Int?
   createdAt     DateTime      @default(now())
 
   @@unique([propertyId, valuationDate])

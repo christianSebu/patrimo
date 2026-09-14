@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { requestEstimaValuation } from "@/lib/estima/client";
+import type { EstimaPropertyType, EstimaPropertyCondition } from "@/generated/prisma/enums";
 
 export async function listPropertiesByOwner() {
   return prisma.owner.findMany({
@@ -49,6 +51,15 @@ export type CreatePropertyInput = {
   acquisitionValue?: number;
   initialValue?: number;
   initialValuationDate?: Date;
+  estimaPropertyType?: EstimaPropertyType;
+  surface?: number;
+  rooms?: number;
+  floor?: number;
+  hasElevator?: boolean;
+  hasOutdoor?: boolean;
+  hasParking?: boolean;
+  estimaCondition?: EstimaPropertyCondition;
+  dpeClass?: string;
 };
 
 export async function createProperty(input: CreatePropertyInput) {
@@ -65,6 +76,15 @@ export async function createProperty(input: CreatePropertyInput) {
           input.initialValue !== undefined || input.acquisitionValue !== undefined
             ? (input.initialValuationDate ?? input.acquisitionDate ?? new Date())
             : null,
+        estimaPropertyType: input.estimaPropertyType,
+        surface: input.surface,
+        rooms: input.rooms,
+        floor: input.floor,
+        hasElevator: input.hasElevator,
+        hasOutdoor: input.hasOutdoor,
+        hasParking: input.hasParking,
+        estimaCondition: input.estimaCondition,
+        dpeClass: input.dpeClass,
       },
     });
 
@@ -90,6 +110,15 @@ export type UpdatePropertyInput = {
   address?: string;
   acquisitionDate?: Date;
   acquisitionValue?: number;
+  estimaPropertyType?: EstimaPropertyType;
+  surface?: number;
+  rooms?: number;
+  floor?: number;
+  hasElevator?: boolean;
+  hasOutdoor?: boolean;
+  hasParking?: boolean;
+  estimaCondition?: EstimaPropertyCondition;
+  dpeClass?: string;
 };
 
 export async function updateProperty(id: string, input: UpdatePropertyInput) {
@@ -101,6 +130,15 @@ export async function updateProperty(id: string, input: UpdatePropertyInput) {
       address: input.address,
       acquisitionDate: input.acquisitionDate,
       acquisitionValue: input.acquisitionValue,
+      estimaPropertyType: input.estimaPropertyType ?? null,
+      surface: input.surface ?? null,
+      rooms: input.rooms ?? null,
+      floor: input.floor ?? null,
+      hasElevator: input.hasElevator ?? null,
+      hasOutdoor: input.hasOutdoor ?? null,
+      hasParking: input.hasParking ?? null,
+      estimaCondition: input.estimaCondition ?? null,
+      dpeClass: input.dpeClass ?? null,
     },
   });
 }
@@ -123,6 +161,106 @@ export async function deletePropertyIfEmpty(id: string) {
     throw new Error("Impossible de supprimer un bien relié à un crédit — délie le crédit d'abord.");
   }
   await prisma.property.delete({ where: { id } });
+}
+
+export class EstimaValuationUnavailableError extends Error {}
+
+// Valorise un bien via le service externe Estima et enregistre le résultat
+// comme une PropertyValuation normale (source "API", même table que les
+// saisies manuelles) — Estima ne fait pas de double tenue d'historique côté
+// Patrimo, c'est cette upsert qui construit la courbe de valorisation.
+export async function estimatePropertyViaEstima(propertyId: string) {
+  const property = await prisma.property.findUnique({ where: { id: propertyId } });
+  if (!property) throw new Error("Bien introuvable.");
+
+  if (!property.address || !property.estimaPropertyType || !property.surface || !property.rooms) {
+    throw new EstimaValuationUnavailableError(
+      "Adresse, type de bien, surface et nombre de pièces sont requis pour estimer via Estima."
+    );
+  }
+
+  const result = await requestEstimaValuation({
+    externalRef: property.id,
+    address: property.address,
+    propertyType: property.estimaPropertyType,
+    surface: property.surface,
+    rooms: property.rooms,
+    floor: property.floor,
+    hasElevator: property.hasElevator,
+    hasOutdoor: property.hasOutdoor,
+    hasParking: property.hasParking,
+    condition: property.estimaCondition,
+    dpeClass: property.dpeClass,
+  });
+
+  const valuationDate = new Date();
+  await prisma.$transaction(async (tx) => {
+    await tx.propertyValuation.upsert({
+      where: { propertyId_valuationDate: { propertyId, valuationDate } },
+      update: {
+        value: result.estimatedValue,
+        source: "API",
+        confidenceScore: result.confidenceScore,
+        comparablesUsed: result.comparablesUsed,
+      },
+      create: {
+        propertyId,
+        valuationDate,
+        value: result.estimatedValue,
+        source: "API",
+        confidenceScore: result.confidenceScore,
+        comparablesUsed: result.comparablesUsed,
+      },
+    });
+    await tx.property.update({
+      where: { id: propertyId },
+      data: { currentValue: result.estimatedValue, lastValuedAt: valuationDate },
+    });
+  });
+
+  return result;
+}
+
+export type MonthlyEstimaResult =
+  | { propertyId: string; label: string; status: "ok"; estimatedValue: number }
+  | { propertyId: string; label: string; status: "error"; detail: string };
+
+// Revalorisation mensuelle automatique des biens actifs éligibles (spec
+// Estima §8 : 1x/mois pour Patrimo, déclenché côté Patrimo en V1). Chaque
+// bien est isolé dans son propre try/catch — un échec (Estima en panne,
+// secteur sans données DVF) ne bloque pas les autres.
+export async function runMonthlyEstimaValuations(): Promise<MonthlyEstimaResult[]> {
+  const properties = await prisma.property.findMany({
+    where: {
+      isActive: true,
+      address: { not: null },
+      estimaPropertyType: { not: null },
+      surface: { not: null },
+      rooms: { not: null },
+    },
+  });
+
+  const results: MonthlyEstimaResult[] = [];
+  for (const property of properties) {
+    try {
+      const result = await estimatePropertyViaEstima(property.id);
+      results.push({
+        propertyId: property.id,
+        label: property.label,
+        status: "ok",
+        estimatedValue: result.estimatedValue,
+      });
+    } catch (error) {
+      results.push({
+        propertyId: property.id,
+        label: property.label,
+        status: "error",
+        detail: error instanceof Error ? error.message : "Erreur inconnue.",
+      });
+    }
+  }
+
+  return results;
 }
 
 export type PropertyValuationEntry = { propertyId: string; value: number };

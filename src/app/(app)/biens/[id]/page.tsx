@@ -4,7 +4,13 @@ import { getPropertyDetail } from "@/lib/data/properties";
 import { listOwners } from "@/lib/data/accounts";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
-import { updatePropertyAction, setPropertyActiveAction, deletePropertyAction } from "../actions";
+import {
+  updatePropertyAction,
+  setPropertyActiveAction,
+  deletePropertyAction,
+  estimatePropertyAction,
+} from "../actions";
+import { EstimaFields } from "@/components/estima-fields";
 
 export default async function BienDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,6 +20,9 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
   const boundUpdate = updatePropertyAction.bind(null, property.id);
   const hasHistory = property.valuations.length > 0;
   const hasLoans = property.loans.length > 0;
+  const canEstimateViaEstima = Boolean(
+    property.address && property.estimaPropertyType && property.surface && property.rooms
+  );
 
   return (
     <div className="max-w-lg space-y-8">
@@ -39,6 +48,27 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
             <Amount value={property.acquisitionValue.toString()} />
           </div>
         )}
+        <form
+          action={async () => {
+            "use server";
+            await estimatePropertyAction(property.id);
+          }}
+          className="mt-3"
+        >
+          <button
+            type="submit"
+            disabled={!canEstimateViaEstima}
+            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Estimer via Estima
+          </button>
+          {!canEstimateViaEstima && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              Renseigne l&apos;adresse, le type de bien, la surface et le nombre de pièces ci-dessous pour
+              activer l&apos;estimation automatique.
+            </p>
+          )}
+        </form>
       </div>
 
       {hasLoans && (
@@ -116,6 +146,26 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
             />
           </div>
         </div>
+
+        <div className="space-y-3 border-t border-border pt-4">
+          <p className="text-xs text-muted-foreground">
+            Caractéristiques optionnelles — nécessaires pour la valorisation automatique via Estima.
+          </p>
+          <EstimaFields
+            defaultValues={{
+              estimaPropertyType: property.estimaPropertyType,
+              surface: property.surface,
+              rooms: property.rooms,
+              floor: property.floor,
+              hasElevator: property.hasElevator,
+              hasOutdoor: property.hasOutdoor,
+              hasParking: property.hasParking,
+              estimaCondition: property.estimaCondition,
+              dpeClass: property.dpeClass,
+            }}
+          />
+        </div>
+
         <button
           type="submit"
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
@@ -133,7 +183,22 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
             <tbody className="divide-y divide-border">
               {property.valuations.map((v) => (
                 <tr key={v.id}>
-                  <td className="py-1.5 text-muted-foreground">{formatDate(v.valuationDate)}</td>
+                  <td className="py-1.5 text-muted-foreground">
+                    {formatDate(v.valuationDate)}
+                    {v.source === "API" && (
+                      <span
+                        className={
+                          v.confidenceScore != null && v.confidenceScore < 0.2
+                            ? "ml-2 text-destructive"
+                            : "ml-2 text-muted-foreground"
+                        }
+                      >
+                        Estima
+                        {v.confidenceScore != null && ` · confiance ${Math.round(v.confidenceScore * 100)}%`}
+                        {v.confidenceScore != null && v.confidenceScore < 0.2 && " (peu fiable)"}
+                      </span>
+                    )}
+                  </td>
                   <td className="py-1.5 text-right tabular-nums">
                     <Amount value={v.value.toString()} />
                   </td>
