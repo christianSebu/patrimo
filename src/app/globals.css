@@ -1,6 +1,24 @@
 @import "tailwindcss";
 
 /*
+ * Makes Tailwind's `dark:` variant (used directly by a couple of literal
+ * alert banners) follow the same rule as the custom-property tokens below:
+ * OS preference by default, but an explicit [data-theme] from the toggle
+ * wins over it in either direction. Without this, `dark:` stayed tied to
+ * `prefers-color-scheme` only and ignored the manual light/dark toggle.
+ */
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    &:not(:where([data-theme="light"], [data-theme="light"] *)) {
+      @slot;
+    }
+  }
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+}
+
+/*
  * Patrimo — design system "Warm Private Glass".
  * Palette ambrée + serif pour les montants, cartes en verre translucide
  * (backdrop-filter) avec bordure lumineuse en haut, un seul accent (ambre)
