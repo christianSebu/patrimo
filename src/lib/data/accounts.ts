@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import type { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
 import { defaultAssetClassNameFor } from "@/lib/account-labels";
+import { encrypt } from "@/lib/crypto";
 
 export async function listOwners() {
   return prisma.owner.findMany({ orderBy: { type: "asc" } });
@@ -20,13 +21,29 @@ export async function listAccountsByOwner() {
 }
 
 export async function getAccountDetail(id: string) {
-  return prisma.account.findUnique({
+  const account = await prisma.account.findUnique({
     where: { id },
     include: {
       owner: true,
       institution: true,
       balanceSnapshots: { orderBy: { valuationDate: "desc" }, take: 24 },
     },
+  });
+  if (!account) return null;
+  // L'IBAN n'est jamais renvoyé en clair à l'affichage — seul son statut
+  // (renseigné ou non) sert à piloter le formulaire d'édition (§3.3).
+  const { iban, ...rest } = account;
+  return { ...rest, hasIban: iban !== null };
+}
+
+// Candidats pour "lier ce compte à un compte déjà connecté" (§5.4) —
+// comptes créés par une connexion bancaire, potentiellement en doublon
+// d'un compte saisi manuellement du même titulaire.
+export async function listApiSyncAccounts() {
+  return prisma.account.findMany({
+    where: { feedMode: "API_SYNC" },
+    include: { institution: true, owner: true },
+    orderBy: { createdAt: "desc" },
   });
 }
 
@@ -52,6 +69,10 @@ export type CreateManualAccountInput = {
   fiscalEnvelope: FiscalEnvelope;
   initialBalance?: number;
   initialValuationDate?: Date;
+  // IBAN optionnel : permet la réconciliation automatique par IBAN (§5.4) si
+  // ce compte est plus tard retrouvé via une connexion bancaire Enable
+  // Banking, plutôt que de créer un compte en doublon.
+  iban?: string;
 };
 
 export async function createManualAccount(input: CreateManualAccountInput) {
@@ -68,6 +89,7 @@ export async function createManualAccount(input: CreateManualAccountInput) {
         ownerId: input.ownerId,
         institutionId: institution.id,
         label: input.label,
+        iban: input.iban ? encrypt(input.iban) : null,
         accountType: input.accountType,
         feedMode: "MANUAL",
         fiscalEnvelope: input.fiscalEnvelope,
@@ -109,6 +131,9 @@ export type UpdateManualAccountInput = {
   label: string;
   ownerId: string;
   fiscalEnvelope: FiscalEnvelope;
+  // Laissé vide = ne change pas l'IBAN existant (jamais réaffiché en clair
+  // dans le formulaire, cf. getAccountDetail).
+  iban?: string;
 };
 
 export async function updateAccount(id: string, input: UpdateManualAccountInput) {
@@ -118,8 +143,63 @@ export async function updateAccount(id: string, input: UpdateManualAccountInput)
       label: input.label,
       ownerId: input.ownerId,
       fiscalEnvelope: input.fiscalEnvelope,
+      ...(input.iban ? { iban: encrypt(input.iban) } : {}),
     },
   });
+}
+
+// Fusionne un compte créé par une connexion bancaire (doublon) dans un
+// compte saisi manuellement, pour ne perdre ni l'historique manuel ni le
+// premier point de synchro API (§5.4). Le compte manuel devient ensuite
+// API_SYNC et hérite de la connexion ; le doublon est supprimé.
+export async function mergeIntoManualAccount(manualAccountId: string, apiAccountId: string) {
+  if (manualAccountId === apiAccountId) {
+    throw new Error("Impossible de fusionner un compte avec lui-même.");
+  }
+
+  const [manualAccount, apiAccount] = await Promise.all([
+    prisma.account.findUniqueOrThrow({ where: { id: manualAccountId } }),
+    prisma.account.findUniqueOrThrow({ where: { id: apiAccountId } }),
+  ]);
+  if (apiAccount.feedMode !== "API_SYNC" || !apiAccount.connectionId) {
+    throw new Error("Le compte sélectionné n'est pas un compte issu d'une connexion bancaire.");
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // Les BalanceSnapshot du compte manuel et de son doublon peuvent
+    // partager une date (ex. les deux ont un point "aujourd'hui") — la
+    // contrainte unique [accountId, valuationDate] empêcherait alors le
+    // déplacement direct. Le point issu de l'API est prioritaire (source de
+    // vérité désormais) : on écrase le point manuel du même jour.
+    const apiSnapshots = await tx.balanceSnapshot.findMany({ where: { accountId: apiAccountId } });
+    for (const snapshot of apiSnapshots) {
+      await tx.balanceSnapshot.deleteMany({
+        where: { accountId: manualAccountId, valuationDate: snapshot.valuationDate },
+      });
+      await tx.balanceSnapshot.update({ where: { id: snapshot.id }, data: { accountId: manualAccountId } });
+    }
+
+    await tx.transaction.updateMany({ where: { accountId: apiAccountId }, data: { accountId: manualAccountId } });
+    await tx.holding.updateMany({ where: { accountId: apiAccountId }, data: { accountId: manualAccountId } });
+    await tx.loan.updateMany({ where: { accountId: apiAccountId }, data: { accountId: manualAccountId } });
+
+    await tx.account.update({
+      where: { id: manualAccountId },
+      data: {
+        connectionId: apiAccount.connectionId,
+        institutionId: apiAccount.institutionId,
+        feedMode: "API_SYNC",
+        iban: apiAccount.iban ?? manualAccount.iban,
+        currentBalance: apiAccount.currentBalance,
+        lastValuedAt: apiAccount.lastValuedAt,
+        isActive: true,
+      },
+    });
+
+    await tx.account.delete({ where: { id: apiAccountId } });
+  });
+
+  return prisma.account.findUniqueOrThrow({ where: { id: manualAccountId } });
 }
 
 export async function setAccountActive(id: string, isActive: boolean) {

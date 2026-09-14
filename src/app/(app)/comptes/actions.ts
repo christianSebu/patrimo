@@ -7,6 +7,7 @@ import {
   updateAccount,
   setAccountActive,
   deleteAccountIfEmpty,
+  mergeIntoManualAccount,
 } from "@/lib/data/accounts";
 import type { AccountType, FiscalEnvelope } from "@/generated/prisma/client";
 
@@ -23,6 +24,7 @@ export async function createAccountAction(formData: FormData) {
   const accountType = String(formData.get("accountType")) as AccountType;
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
   const initialBalance = parseOptionalNumber(formData.get("initialBalance"));
+  const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
 
   if (!ownerId || !institutionName || !label || !accountType || !fiscalEnvelope) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
@@ -35,6 +37,7 @@ export async function createAccountAction(formData: FormData) {
     accountType,
     fiscalEnvelope,
     initialBalance,
+    iban,
   });
 
   revalidatePath("/comptes");
@@ -45,14 +48,25 @@ export async function updateAccountAction(accountId: string, formData: FormData)
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
+  const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
 
   if (!ownerId || !label || !fiscalEnvelope) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  await updateAccount(accountId, { ownerId, label, fiscalEnvelope });
+  await updateAccount(accountId, { ownerId, label, fiscalEnvelope, iban });
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
+}
+
+export async function mergeAccountAction(manualAccountId: string, formData: FormData) {
+  const apiAccountId = String(formData.get("apiAccountId") ?? "").trim();
+  if (!apiAccountId) {
+    throw new Error("Sélectionne le compte connecté à fusionner.");
+  }
+  await mergeIntoManualAccount(manualAccountId, apiAccountId);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${manualAccountId}`);
 }
 
 export async function setAccountActiveAction(accountId: string, isActive: boolean) {

@@ -90,6 +90,21 @@ export default async function NouveauComptePage() {
           />
         </div>
 
+        <div className="space-y-1">
+          <label className="text-sm font-medium">
+            IBAN <span className="text-muted-foreground">(optionnel)</span>
+          </label>
+          <input
+            name="iban"
+            placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <p className="text-xs text-muted-foreground">
+            Permet de rattacher automatiquement ce compte si tu le connectes plus tard via une banque, au lieu d&apos;en
+            créer un doublon.
+          </p>
+        </div>
+
         <button
           type="submit"
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
