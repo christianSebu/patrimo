@@ -9,6 +9,19 @@
 
 ---
 
+## État au 14/09/2026
+
+**Chapitre 11 (L1→L10) entièrement livré, déployé en production** : https://patrimo.example.com (repo github.com/christianSebu/patrimo).
+
+**Écarts majeurs par rapport au plan initial :**
+- **Pivot fournisseur DSP2 : GoCardless → Enable Banking.** Les chapitres 1, 3.1 et 5 décrivent une intégration GoCardless (flow, endpoints, budget de 50 requisitions/mois) qui ne reflète plus l'implémentation réelle. GoCardless Bank Account Data a fermé les inscriptions en libre-service (juillet 2025, définitif). Remplacé par **Enable Banking** (enablebanking.com), accès "Restricted Production" gratuit tant que l'app ne connecte que les propres comptes de l'utilisateur. Différences clés : auth par JWT RS256 auto-signé (paire de clés + certificat enregistrés sur leur control panel) au lieu de secret_id/secret_key, flow en 2 appels (`/auth` puis `/sessions`) au lieu du flow en 4 étapes GoCardless décrit au chapitre 5.1, ASPSP identifié par (name, country) plutôt qu'un id unique. **Piège spécifique à Enable Banking non documenté dans la spec :** en mode Restricted Production, seuls les comptes explicitement liés sur leur control panel remontent des données — l'auth peut réussir côté banque avec 0 compte renvoyé si le compte n'a pas été lié séparément là-bas.
+- **§2.2 — Crypto et Immobilier livrés**, alors que listés "hors périmètre V1, repoussé en V2". Crypto : wallets self-custody (BTC/ETH/SOL/XRP), solde lu à la demande via API publique par chaîne, pas de DSP2. Immobilier : module `/biens` (V2.4 de la roadmap chapitre 10), `Property`/`PropertyValuation`, lié aux crédits qui financent un bien.
+- **Nouveau, absent de la spec initiale : intégration Estima.** Valorisation automatique mensuelle des biens immobiliers via un service externe (github.com/christianSebu/Estima), avec score de confiance affiché. Voir [[project_estima]] côté mémoire pour le détail.
+- **Nouveau, absent de la spec initiale : partage de transactions vers l'appli de gestion locative.** `GET /api/transactions`, exposé aux seuls comptes marqués `Account.partageLocatis` — permet le rapprochement bancaire des loyers côté l'appli de gestion locative sans dupliquer l'intégration DSP2 (voir spec l'appli de gestion locative).
+- **Chapitre 12 (points à trancher) : toutes les décisions ont été tranchées** avant/pendant le lot L1 (consolidation perso/pro en deux vues avec toggle, compte courant d'associé ignoré en V1, pas de reconstitution d'historique pré-90j, sync quotidienne, EUR uniquement). La section reste rédigée comme des questions ouvertes alors qu'elle est résolue depuis le début du projet.
+- **Refonte visuelle "fintech moderne"** (palette bleu confiance / vert profit, IBM Plex Sans, cartes à ombre douce) faite, non spécifiée en détail initialement (le §8.3 restait générique sur les principes UI).
+- **Bug notable corrigé (2026-09-14) :** doublons de transactions sur les 3 comptes Crédit Mutuel — la dédup (basée sur `externalId`, chapitre 4.3) ne fonctionnait pas quand Enable Banking ne fournit pas de `transaction_id` pour une banque donnée, ce qui est le cas pour Crédit Mutuel. Fallback de dédup ajouté (compte+date+montant+libellé), 293 doublons déjà en base nettoyés.
+
 ## Chapitre 0 — Contexte et objectif
 
 ### 0.1 Objectif
