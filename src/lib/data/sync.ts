@@ -68,12 +68,12 @@ export async function runDailySync(): Promise<DailySyncReport> {
       await syncTransactionsForAccount(account.id);
       results.push({ accountId: account.id, label: account.label, status: "ok" });
     } catch (error) {
-      results.push({
-        accountId: account.id,
-        label: account.label,
-        status: "error",
-        detail: error instanceof Error ? error.message : "Erreur inconnue.",
-      });
+      const detail = error instanceof Error ? error.message : "Erreur inconnue.";
+      // Loggé explicitement (pas seulement renvoyé dans le JSON de la
+      // réponse) — un échec par compte n'empêche jamais le cron de répondre
+      // 200, donc sans ce log l'échec reste invisible dans les logs Vercel.
+      console.error(`[cron/sync] échec banque "${account.label}" (${account.id}) :`, detail);
+      results.push({ accountId: account.id, label: account.label, status: "error", detail });
     }
   }
 
@@ -82,12 +82,9 @@ export async function runDailySync(): Promise<DailySyncReport> {
       await refreshCryptoBalance(account.id);
       results.push({ accountId: account.id, label: account.label, status: "ok" });
     } catch (error) {
-      results.push({
-        accountId: account.id,
-        label: account.label,
-        status: "error",
-        detail: error instanceof Error ? error.message : "Erreur inconnue.",
-      });
+      const detail = error instanceof Error ? error.message : "Erreur inconnue.";
+      console.error(`[cron/sync] échec crypto "${account.label}" (${account.id}) :`, detail);
+      results.push({ accountId: account.id, label: account.label, status: "error", detail });
     }
   }
 

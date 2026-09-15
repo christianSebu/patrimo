@@ -61,6 +61,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="fr"
       className={`${plexSans.variable} ${plexMono.variable} ${sourceSerif.variable} h-full antialiased`}
+      // Le script juste en dessous pose data-theme sur <html> avant
+      // l'hydratation (anti-flash du thème) — React ne peut pas prévoir cet
+      // attribut au rendu serveur, donc on lui dit explicitement d'ignorer
+      // l'écart sur CET élément plutôt que de désactiver l'hydratation
+      // ailleurs (pattern standard, voir next-themes).
+      suppressHydrationWarning
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
