@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { getAccountDetail, listOwners, listApiSyncAccounts } from "@/lib/data/accounts";
-import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
+import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } from "@/lib/account-labels";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import {
@@ -10,6 +10,9 @@ import {
   mergeAccountAction,
   refreshCryptoBalanceAction,
   reconnectAccountAction,
+  addPositionAction,
+  deletePositionAction,
+  refreshPositionsAction,
 } from "../actions";
 
 export default async function CompteDetailPage({
@@ -17,18 +20,20 @@ export default async function CompteDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ walletError?: string }>;
+  searchParams: Promise<{ walletError?: string; positionError?: string }>;
 }) {
   const { id } = await params;
-  const { walletError } = await searchParams;
+  const { walletError, positionError } = await searchParams;
   const [account, owners] = await Promise.all([getAccountDetail(id), listOwners()]);
 
   if (!account) notFound();
 
   const boundUpdate = updateAccountAction.bind(null, account.id);
   const boundMerge = mergeAccountAction.bind(null, account.id);
+  const boundAddPosition = addPositionAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
   const isCrypto = account.accountType === "CRYPTO";
+  const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
 
   // Fusion possible uniquement vers un compte saisi manuellement (hors
   // wallets crypto, jamais concernés par une connexion bancaire) — les
@@ -103,6 +108,116 @@ export default async function CompteDetailPage({
               Échec du rafraîchissement : {walletError}
             </p>
           )}
+        </div>
+      )}
+
+      {isInvestment && (
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-medium text-muted-foreground">Positions</h2>
+            {account.holdings.some((h) => h.isin) && (
+              <form
+                action={async () => {
+                  "use server";
+                  await refreshPositionsAction(account.id);
+                }}
+              >
+                <button
+                  type="submit"
+                  className="rounded-lg border border-input px-2.5 py-1 text-xs transition-colors hover:bg-muted"
+                >
+                  Rafraîchir les prix
+                </button>
+              </form>
+            )}
+          </div>
+
+          {positionError && (
+            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              {positionError}
+            </p>
+          )}
+
+          {account.holdings.filter((h) => h.isin).length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucune position renseignée.</p>
+          ) : (
+            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+              {account.holdings
+                .filter((h) => h.isin)
+                .map((holding) => (
+                  <div key={holding.id} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{holding.label}</div>
+                      <div className="text-xs text-muted-foreground">
+                        {holding.isin} · {holding.quantity?.toString()} u.
+                        {holding.unitValue && ` · ${holding.unitValue.toString()} € / u.`}
+                      </div>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <div className="text-sm tabular-nums">
+                        <Amount value={holding.totalValue.toString()} />
+                      </div>
+                      <form
+                        action={async () => {
+                          "use server";
+                          await deletePositionAction(holding.id);
+                        }}
+                      >
+                        <button
+                          type="submit"
+                          className="text-xs text-muted-foreground transition-colors hover:text-destructive"
+                          title="Supprimer cette position"
+                        >
+                          ✕
+                        </button>
+                      </form>
+                    </div>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          <form action={boundAddPosition} className="flex flex-wrap items-end gap-2">
+            <div className="space-y-1">
+              <label className="text-xs font-medium">ISIN</label>
+              <input
+                name="isin"
+                required
+                placeholder="IE00B4L5Y983"
+                className="w-36 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Libellé</label>
+              <input
+                name="label"
+                required
+                placeholder="iShares MSCI World"
+                className="w-40 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium">Quantité</label>
+              <input
+                name="quantity"
+                required
+                type="text"
+                inputMode="decimal"
+                placeholder="12"
+                className="w-24 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
+            <button
+              type="submit"
+              className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            >
+              + Ajouter
+            </button>
+          </form>
+          <p className="text-xs text-muted-foreground">
+            Prix récupéré automatiquement sur Boursorama à partir de l&apos;ISIN (cotation en euros) — pas de DSP2
+            disponible pour le détail des lignes PEA/assurance-vie/PER.
+          </p>
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { getAccountBalances } from "@/lib/enablebanking/client";
 import { syncTransactionsForAccount } from "@/lib/data/transactions";
-import { refreshCryptoBalance } from "@/lib/data/accounts";
+import { refreshCryptoBalance, refreshAccountPositions } from "@/lib/data/accounts";
 import { refreshConnectionStatuses, sendExpiryWarningEmails } from "@/lib/data/connections";
 
 export type SyncResult = { accountId: string; label: string; status: "ok" | "error"; detail?: string };
@@ -48,7 +48,7 @@ export async function runDailySync(): Promise<DailySyncReport> {
   const { expiringSoon, expired } = await refreshConnectionStatuses();
   const expiryEmailsSent = await sendExpiryWarningEmails();
 
-  const [bankAccounts, cryptoAccounts] = await Promise.all([
+  const [bankAccounts, cryptoAccounts, investmentAccountsWithPositions] = await Promise.all([
     prisma.account.findMany({
       where: {
         feedMode: "API_SYNC",
@@ -58,6 +58,12 @@ export async function runDailySync(): Promise<DailySyncReport> {
       },
     }),
     prisma.account.findMany({ where: { accountType: "CRYPTO", isActive: true } }),
+    // PEA/assurance-vie/PER avec au moins une position ISIN saisie
+    // manuellement (pas de DSP2 pour le détail des lignes) — cf.
+    // src/lib/prices/boursorama.ts.
+    prisma.account.findMany({
+      where: { isActive: true, holdings: { some: { isin: { not: null } } } },
+    }),
   ]);
 
   const results: SyncResult[] = [];
@@ -84,6 +90,23 @@ export async function runDailySync(): Promise<DailySyncReport> {
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Erreur inconnue.";
       console.error(`[cron/sync] échec crypto "${account.label}" (${account.id}) :`, detail);
+      results.push({ accountId: account.id, label: account.label, status: "error", detail });
+    }
+  }
+
+  for (const account of investmentAccountsWithPositions) {
+    try {
+      const { errors } = await refreshAccountPositions(account.id);
+      if (errors.length > 0) {
+        const detail = errors.map((e) => `${e.label} (${e.isin}) : ${e.detail}`).join(" · ");
+        console.error(`[cron/sync] position(s) en échec pour "${account.label}" (${account.id}) :`, detail);
+        results.push({ accountId: account.id, label: account.label, status: "error", detail });
+      } else {
+        results.push({ accountId: account.id, label: account.label, status: "ok" });
+      }
+    } catch (error) {
+      const detail = error instanceof Error ? error.message : "Erreur inconnue.";
+      console.error(`[cron/sync] échec positions "${account.label}" (${account.id}) :`, detail);
       results.push({ accountId: account.id, label: account.label, status: "error", detail });
     }
   }

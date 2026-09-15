@@ -11,6 +11,9 @@ import {
   createCryptoAccount,
   refreshCryptoBalance,
   getAccountConnectionInfo,
+  addPositionToAccount,
+  deletePosition,
+  refreshAccountPositions,
 } from "@/lib/data/accounts";
 import { startConnection } from "@/lib/data/connections";
 import { validateAddressForChain } from "@/lib/wallet/client";
@@ -145,4 +148,44 @@ export async function deleteAccountAction(accountId: string) {
   await deleteAccountIfEmpty(accountId);
   revalidatePath("/comptes");
   redirect("/comptes");
+}
+
+export async function addPositionAction(accountId: string, formData: FormData) {
+  const isin = String(formData.get("isin") ?? "").trim();
+  const label = String(formData.get("label") ?? "").trim();
+  const quantity = parseOptionalNumber(formData.get("quantity"));
+
+  if (!isin || !label || quantity === undefined) {
+    throw new Error("ISIN, libellé et quantité doivent être renseignés.");
+  }
+
+  try {
+    await addPositionToAccount({ accountId, isin, label, quantity });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur inconnue lors de l'ajout de la position.";
+    revalidatePath(`/comptes/${accountId}`);
+    redirect(`/comptes/${accountId}?positionError=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function deletePositionAction(holdingId: string) {
+  const accountId = await deletePosition(holdingId);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function refreshPositionsAction(accountId: string) {
+  const result = await refreshAccountPositions(accountId);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  if (result.errors.length > 0) {
+    const message = result.errors.map((e) => `${e.label} : ${e.detail}`).join(" · ");
+    redirect(`/comptes/${accountId}?positionError=${encodeURIComponent(message)}`);
+  }
+  redirect(`/comptes/${accountId}`);
 }

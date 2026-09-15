@@ -3,6 +3,7 @@ import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prism
 import { defaultAssetClassNameFor } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
 import { getChainBalance, getEurPrice } from "@/lib/wallet/client";
+import { getEurQuoteForIsin } from "@/lib/prices/boursorama";
 
 export async function listOwners() {
   return prisma.owner.findMany({ orderBy: { type: "asc" } });
@@ -47,6 +48,7 @@ export async function getAccountDetail(id: string) {
       owner: true,
       institution: true,
       balanceSnapshots: { orderBy: { valuationDate: "desc" }, take: 24 },
+      holdings: { orderBy: { createdAt: "asc" } },
     },
   });
   if (!account) return null;
@@ -226,6 +228,123 @@ export async function refreshCryptoBalance(accountId: string) {
   });
 
   return { nativeBalance, eurPrice, eurValue };
+}
+
+// §PEA/AV/PER — pas de DSP2 pour le détail des lignes (les banques
+// n'exposent que le solde global), donc saisie manuelle de chaque position
+// (ISIN + quantité), prix récupéré via Boursorama (cf.
+// src/lib/prices/boursorama.ts) comme pour la crypto.
+export type AddPositionInput = {
+  accountId: string;
+  isin: string;
+  label: string;
+  quantity: number;
+};
+
+export async function addPositionToAccount(input: AddPositionInput) {
+  const account = await prisma.account.findUniqueOrThrow({ where: { id: input.accountId } });
+  const assetClassId = await getDefaultAssetClassId(account.accountType);
+
+  await prisma.$transaction(async (tx) => {
+    // La toute première position réelle remplace le holding générique créé
+    // à l'ouverture du compte (solde global saisi sans détail) — sinon la
+    // somme des positions double-compterait ce solde initial.
+    const existingHoldings = await tx.holding.findMany({ where: { accountId: input.accountId } });
+    const genericHolding = existingHoldings.find((h) => h.isin === null);
+    const hasRealPosition = existingHoldings.some((h) => h.isin !== null);
+    if (genericHolding && !hasRealPosition) {
+      await tx.holding.delete({ where: { id: genericHolding.id } });
+    }
+
+    await tx.holding.create({
+      data: {
+        accountId: input.accountId,
+        assetClassId,
+        label: input.label,
+        isin: input.isin.trim().toUpperCase(),
+        quantity: input.quantity,
+        totalValue: 0,
+        valuationDate: startOfDay(new Date()),
+      },
+    });
+  });
+
+  // Prix immédiat plutôt que de laisser la position à 0 en attendant le
+  // prochain rafraîchissement manuel ou le cron du lendemain (même logique
+  // que createCryptoAccountAction). refreshAccountPositions isole déjà ses
+  // erreurs par position (retournées, jamais levées) tant qu'il reste au
+  // moins une position avec ISIN — toujours vrai ici puisqu'on vient d'en
+  // créer une.
+  return refreshAccountPositions(input.accountId);
+}
+
+export async function deletePosition(holdingId: string) {
+  const holding = await prisma.holding.findUniqueOrThrow({ where: { id: holdingId } });
+  await prisma.holding.delete({ where: { id: holdingId } });
+
+  const remaining = await prisma.holding.findMany({
+    where: { accountId: holding.accountId },
+    select: { totalValue: true },
+  });
+  const newBalance = remaining.reduce((sum, h) => sum + Number(h.totalValue), 0);
+  await prisma.account.update({ where: { id: holding.accountId }, data: { currentBalance: newBalance } });
+
+  return holding.accountId;
+}
+
+export type RefreshPositionsResult = {
+  updated: number;
+  newBalance: number;
+  errors: { label: string; isin: string; detail: string }[];
+};
+
+// Rafraîchit le prix de chaque position avec ISIN, puis recalcule le solde
+// du compte comme la somme de TOUTES ses positions (avec ou sans ISIN — un
+// éventuel holding générique résiduel reste inclus). Chaque position est
+// isolée dans son propre try/catch, comme le sync crypto : un ISIN
+// introuvable sur Boursorama ne doit pas bloquer les autres lignes.
+export async function refreshAccountPositions(accountId: string): Promise<RefreshPositionsResult> {
+  const holdings = await prisma.holding.findMany({ where: { accountId, isin: { not: null } } });
+  if (holdings.length === 0) {
+    throw new Error("Ce compte n'a aucune position avec ISIN à rafraîchir.");
+  }
+
+  const valuationDate = startOfDay(new Date());
+  const errors: RefreshPositionsResult["errors"] = [];
+  let updated = 0;
+
+  for (const holding of holdings) {
+    try {
+      const quote = await getEurQuoteForIsin(holding.isin!);
+      const quantity = Number(holding.quantity ?? 0);
+      const totalValue = quantity * quote.price;
+      await prisma.holding.update({
+        where: { id: holding.id },
+        data: { unitValue: quote.price, totalValue, valuationDate },
+      });
+      updated++;
+    } catch (error) {
+      errors.push({
+        label: holding.label,
+        isin: holding.isin!,
+        detail: error instanceof Error ? error.message : "Erreur inconnue.",
+      });
+    }
+  }
+
+  const allHoldings = await prisma.holding.findMany({ where: { accountId }, select: { totalValue: true } });
+  const newBalance = allHoldings.reduce((sum, h) => sum + Number(h.totalValue), 0);
+
+  await prisma.$transaction([
+    prisma.account.update({ where: { id: accountId }, data: { currentBalance: newBalance, lastValuedAt: valuationDate } }),
+    prisma.balanceSnapshot.upsert({
+      where: { accountId_valuationDate: { accountId, valuationDate } },
+      update: { balance: newBalance, source: "API" },
+      create: { accountId, valuationDate, balance: newBalance, source: "API" },
+    }),
+  ]);
+
+  return { updated, newBalance, errors };
 }
 
 export type UpdateManualAccountInput = {
