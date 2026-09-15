@@ -8,7 +8,7 @@ import {
 } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
 import { listConnectionsNeedingAttention } from "@/lib/data/connections";
-import { ASSET_BUCKET_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
+import { FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { formatDate, freshnessOf } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { NetWorthChart } from "@/components/net-worth-chart";
@@ -73,6 +73,12 @@ export default async function Home({
   ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
+  const byInstitutionSorted = [...snapshot.byInstitution].sort((a, b) => b.value - a.value);
+  const maxInstitutionValue = Math.max(...byInstitutionSorted.map((r) => r.value), 1);
+  const byFiscalEnvelopeSorted = [...snapshot.byFiscalEnvelope]
+    .filter((r) => r.value > 0)
+    .sort((a, b) => b.value - a.value);
+  const maxFiscalEnvelopeValue = Math.max(...byFiscalEnvelopeSorted.map((r) => r.value), 1);
 
   return (
     <div className="space-y-8">
@@ -181,23 +187,21 @@ export default async function Home({
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Patrimoine brut</div>
           <div className="tabular-nums">
             <Amount value={snapshot.grossWorth} />
+          </div>
+          <div className="mt-1 text-xs text-muted-foreground tabular-nums">
+            Liquide <Amount value={snapshot.liquidVsLocked.liquid} /> · Immobilisé{" "}
+            <Amount value={snapshot.liquidVsLocked.locked} />
           </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Passif (crédits)</div>
           <div className="tabular-nums">
             <Amount value={snapshot.liabilities} />
-          </div>
-        </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Liquide / immobilisé</div>
-          <div className="tabular-nums">
-            <Amount value={snapshot.liquidVsLocked.liquid} /> / <Amount value={snapshot.liquidVsLocked.locked} />
           </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
@@ -208,77 +212,55 @@ export default async function Home({
 
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par classe d&apos;actifs</h2>
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
-              {snapshot.byAssetClass.map((row) => (
-                <tr key={row.bucket}>
-                  <td className="py-1 text-muted-foreground">{ASSET_BUCKET_LABELS[row.bucket]}</td>
-                  <td className="py-1 text-right tabular-nums">
-                    <Amount value={row.value} />
-                  </td>
-                </tr>
+          <h2 className="text-sm font-medium text-muted-foreground">Par établissement</h2>
+          {byInstitutionSorted.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucune donnée</p>
+          ) : (
+            <div className="space-y-3">
+              {byInstitutionSorted.map((row) => (
+                <div key={row.institutionName}>
+                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate text-muted-foreground">{row.institutionName}</span>
+                    <span className="shrink-0 tabular-nums">
+                      <Amount value={row.value} />
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.max((row.value / maxInstitutionValue) * 100, 2)}%` }}
+                    />
+                  </div>
+                </div>
               ))}
-              {snapshot.byAssetClass.length === 0 && (
-                <tr>
-                  <td className="py-1 text-muted-foreground">Aucune donnée</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par détenteur</h2>
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
-              {snapshot.byOwner.map((row) => (
-                <tr key={row.ownerId}>
-                  <td className="py-1 text-muted-foreground">{row.ownerName}</td>
-                  <td className="py-1 text-right tabular-nums">
-                    <Amount value={row.netWorth} />
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+            </div>
+          )}
         </div>
 
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Par enveloppe fiscale</h2>
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
-              {snapshot.byFiscalEnvelope.map((row) => (
-                <tr key={row.envelope}>
-                  <td className="py-1 text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</td>
-                  <td className="py-1 text-right tabular-nums">
-                    <Amount value={row.value} />
-                  </td>
-                </tr>
+          {byFiscalEnvelopeSorted.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Aucune donnée</p>
+          ) : (
+            <div className="space-y-3">
+              {byFiscalEnvelopeSorted.map((row) => (
+                <div key={row.envelope}>
+                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                    <span className="truncate text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</span>
+                    <span className="shrink-0 tabular-nums">
+                      <Amount value={row.value} />
+                    </span>
+                  </div>
+                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                    <div
+                      className="h-full rounded-full bg-primary"
+                      style={{ width: `${Math.max((row.value / maxFiscalEnvelopeValue) * 100, 2)}%` }}
+                    />
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par établissement</h2>
-          <table className="w-full text-sm">
-            <tbody className="divide-y divide-border">
-              {snapshot.byInstitution.map((row) => (
-                <tr key={row.institutionName}>
-                  <td className="py-1 text-muted-foreground">{row.institutionName}</td>
-                  <td className="py-1 text-right tabular-nums">
-                    <Amount value={row.value} />
-                  </td>
-                </tr>
-              ))}
-              {snapshot.byInstitution.length === 0 && (
-                <tr>
-                  <td className="py-1 text-muted-foreground">Aucune donnée</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+            </div>
+          )}
         </div>
       </div>
 

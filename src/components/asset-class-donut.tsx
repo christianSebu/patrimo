@@ -5,6 +5,7 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { usePrivacy } from "@/lib/privacy-context";
 import { formatEUR } from "@/lib/format";
 import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
+import { Amount } from "@/components/amount";
 import type { AssetBucket } from "@/generated/prisma/client";
 
 // Palette catégorielle validée CVD (voir skill dataviz) — couleur fixe par
@@ -98,7 +99,12 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
               />
               {ASSET_BUCKET_LABELS[d.bucket]}
             </span>
-            <span className="tabular-nums font-semibold">{((d.value / total) * 100).toFixed(1)} %</span>
+            <span className="flex items-baseline gap-2 tabular-nums">
+              <Amount value={d.value} className="font-semibold" />
+              <span className="w-14 text-right text-xs text-muted-foreground">
+                {((d.value / total) * 100).toFixed(1)} %
+              </span>
+            </span>
           </li>
         ))}
       </ul>
