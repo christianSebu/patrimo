@@ -13,6 +13,7 @@ import {
   getAccountConnectionInfo,
   addPositionToAccount,
   deletePosition,
+  updatePositionQuantity,
   refreshAccountPositions,
 } from "@/lib/data/accounts";
 import { startConnection } from "@/lib/data/connections";
@@ -56,15 +57,16 @@ export async function createAccountAction(formData: FormData) {
 export async function updateAccountAction(accountId: string, formData: FormData) {
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
+  const institutionName = String(formData.get("institutionName") ?? "").trim();
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
   const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
   const partageLocatis = formData.get("partageLocatis") === "on";
 
-  if (!ownerId || !label || !fiscalEnvelope) {
+  if (!ownerId || !label || !institutionName || !fiscalEnvelope) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  await updateAccount(accountId, { ownerId, label, fiscalEnvelope, iban, partageLocatis });
+  await updateAccount(accountId, { ownerId, label, institutionName, fiscalEnvelope, iban, partageLocatis });
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
 }
@@ -167,6 +169,17 @@ export async function addPositionAction(accountId: string, formData: FormData) {
     redirect(`/comptes/${accountId}?positionError=${encodeURIComponent(message)}`);
   }
 
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function updatePositionQuantityAction(holdingId: string, formData: FormData) {
+  const quantity = parseOptionalNumber(formData.get("quantity"));
+  if (quantity === undefined) {
+    throw new Error("Quantité invalide.");
+  }
+  const accountId = await updatePositionQuantity(holdingId, quantity);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
   redirect(`/comptes/${accountId}`);

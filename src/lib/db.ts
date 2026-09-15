@@ -1,3 +1,4 @@
+import type { PoolConfig } from "pg";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@/generated/prisma/client";
 
@@ -7,8 +8,28 @@ import { PrismaClient } from "@/generated/prisma/client";
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+// Passer connectionString tel quel à `pg` déclenche systématiquement
+// l'avertissement de dépréciation de pg-connection-string dès que
+// sslmode=prefer|require|verify-ca est présent dans l'URL — que `ssl` soit
+// aussi fourni à côté ou non (testé : ssl explicite ne le supprime pas,
+// pg-connection-string parse la chaîne inconditionnellement). Seul moyen de
+// l'éviter : ne jamais lui passer de connectionString — champs de connexion
+// éclatés à la place, ssl fourni séparément. Même comportement réel (TLS
+// avec vérification du certificat, ce que 'require' fait déjà aujourd'hui).
+function poolConfigFromUrl(databaseUrl: string): PoolConfig {
+  const url = new URL(databaseUrl);
+  return {
+    host: url.hostname,
+    port: url.port ? Number(url.port) : 5432,
+    user: decodeURIComponent(url.username),
+    password: decodeURIComponent(url.password),
+    database: url.pathname.replace(/^\//, ""),
+    ssl: { rejectUnauthorized: true },
+  };
+}
+
 function createPrismaClient() {
-  const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
+  const adapter = new PrismaPg(poolConfigFromUrl(process.env.DATABASE_URL!));
   return new PrismaClient({ adapter });
 }
 

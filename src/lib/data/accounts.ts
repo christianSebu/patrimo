@@ -278,6 +278,25 @@ export async function addPositionToAccount(input: AddPositionInput) {
   return refreshAccountPositions(input.accountId);
 }
 
+// Édition rapide de la quantité (achat/vente complémentaire sur une ligne
+// déjà suivie) — recalcule juste avec le dernier prix connu, sans
+// re-solliciter Boursorama : "Rafraîchir les prix" reste le geste dédié à
+// ça si le cours a aussi bougé entre-temps.
+export async function updatePositionQuantity(holdingId: string, quantity: number) {
+  const holding = await prisma.holding.findUniqueOrThrow({ where: { id: holdingId } });
+  const totalValue = quantity * Number(holding.unitValue ?? 0);
+  await prisma.holding.update({ where: { id: holdingId }, data: { quantity, totalValue } });
+
+  const allHoldings = await prisma.holding.findMany({
+    where: { accountId: holding.accountId },
+    select: { totalValue: true },
+  });
+  const newBalance = allHoldings.reduce((sum, h) => sum + Number(h.totalValue), 0);
+  await prisma.account.update({ where: { id: holding.accountId }, data: { currentBalance: newBalance } });
+
+  return holding.accountId;
+}
+
 export async function deletePosition(holdingId: string) {
   const holding = await prisma.holding.findUniqueOrThrow({ where: { id: holdingId } });
   await prisma.holding.delete({ where: { id: holdingId } });
@@ -350,6 +369,7 @@ export async function refreshAccountPositions(accountId: string): Promise<Refres
 export type UpdateManualAccountInput = {
   label: string;
   ownerId: string;
+  institutionName: string;
   fiscalEnvelope: FiscalEnvelope;
   // Laissé vide = ne change pas l'IBAN existant (jamais réaffiché en clair
   // dans le formulaire, cf. getAccountDetail).
@@ -360,11 +380,13 @@ export type UpdateManualAccountInput = {
 };
 
 export async function updateAccount(id: string, input: UpdateManualAccountInput) {
+  const institution = await findOrCreateInstitution(input.institutionName);
   return prisma.account.update({
     where: { id },
     data: {
       label: input.label,
       ownerId: input.ownerId,
+      institutionId: institution.id,
       fiscalEnvelope: input.fiscalEnvelope,
       partageLocatis: input.partageLocatis,
       ...(input.iban ? { iban: encrypt(input.iban) } : {}),

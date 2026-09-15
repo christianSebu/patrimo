@@ -12,6 +12,7 @@ import {
   reconnectAccountAction,
   addPositionAction,
   deletePositionAction,
+  updatePositionQuantityAction,
   refreshPositionsAction,
 } from "../actions";
 
@@ -45,7 +46,7 @@ export default async function CompteDetailPage({
       : [];
 
   return (
-    <div className="max-w-lg space-y-8">
+    <div className="max-w-2xl space-y-8">
       <div>
         <h1 className="text-2xl font-semibold">{account.label}</h1>
         <p className="text-sm text-muted-foreground">
@@ -141,39 +142,62 @@ export default async function CompteDetailPage({
           {account.holdings.filter((h) => h.isin).length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune position renseignée.</p>
           ) : (
-            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
-              {account.holdings
-                .filter((h) => h.isin)
-                .map((holding) => (
-                  <div key={holding.id} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{holding.label}</div>
-                      <div className="text-xs text-muted-foreground">
-                        {holding.isin} · {holding.quantity?.toString()} u.
-                        {holding.unitValue && ` · ${holding.unitValue.toString()} € / u.`}
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-3">
-                      <div className="text-sm tabular-nums">
-                        <Amount value={holding.totalValue.toString()} />
-                      </div>
-                      <form
-                        action={async () => {
-                          "use server";
-                          await deletePositionAction(holding.id);
-                        }}
-                      >
-                        <button
-                          type="submit"
-                          className="text-xs text-muted-foreground transition-colors hover:text-destructive"
-                          title="Supprimer cette position"
-                        >
-                          ✕
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                ))}
+            <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-xs text-muted-foreground">
+                    <th className="px-4 py-2 text-left font-medium">Nom</th>
+                    <th className="px-4 py-2 text-left font-medium">ISIN</th>
+                    <th className="px-4 py-2 text-right font-medium">Quantité</th>
+                    <th className="px-4 py-2 text-right font-medium">Prix</th>
+                    <th className="px-4 py-2 text-right font-medium">Valeur totale</th>
+                    <th className="px-2 py-2" />
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {account.holdings
+                    .filter((h) => h.isin)
+                    .map((holding) => (
+                      <tr key={holding.id}>
+                        <td className="max-w-40 truncate px-4 py-2.5 font-medium">{holding.label}</td>
+                        <td className="px-4 py-2.5 text-muted-foreground">{holding.isin}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          <form action={updatePositionQuantityAction.bind(null, holding.id)}>
+                            <input
+                              name="quantity"
+                              type="text"
+                              inputMode="decimal"
+                              defaultValue={holding.quantity?.toString() ?? ""}
+                              className="w-20 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-right tabular-nums transition-colors hover:border-input focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                            />
+                          </form>
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          {holding.unitValue ? <Amount value={holding.unitValue.toString()} /> : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          <Amount value={holding.totalValue.toString()} />
+                        </td>
+                        <td className="px-2 py-2.5 text-right">
+                          <form
+                            action={async () => {
+                              "use server";
+                              await deletePositionAction(holding.id);
+                            }}
+                          >
+                            <button
+                              type="submit"
+                              className="text-xs text-muted-foreground transition-colors hover:text-destructive"
+                              title="Supprimer cette position"
+                            >
+                              ✕
+                            </button>
+                          </form>
+                        </td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
             </div>
           )}
 
@@ -216,7 +240,8 @@ export default async function CompteDetailPage({
           </form>
           <p className="text-xs text-muted-foreground">
             Prix récupéré automatiquement sur Boursorama à partir de l&apos;ISIN (cotation en euros) — pas de DSP2
-            disponible pour le détail des lignes PEA/assurance-vie/PER.
+            disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité modifiable directement dans le
+            tableau (touche Entrée pour valider) en cas d&apos;achat ou de vente complémentaire.
           </p>
         </div>
       )}
@@ -228,6 +253,15 @@ export default async function CompteDetailPage({
           <input
             name="label"
             defaultValue={account.label}
+            required
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+        </div>
+        <div className="space-y-1">
+          <label className="text-sm font-medium">Banque / établissement</label>
+          <input
+            name="institutionName"
+            defaultValue={account.institution.name}
             required
             className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           />
