@@ -9,7 +9,7 @@ function round2(n: number): number {
 
 export type OwnerFilter = "PERSONNEL" | "PROFESSIONNEL" | "CONSOLIDE";
 
-async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | undefined> {
+export async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | undefined> {
   if (filter === "CONSOLIDE") return undefined;
   const types: OwnerType[] = filter === "PERSONNEL" ? ["PERSONNEL"] : ["EURL", "SCI"];
   const owners = await prisma.owner.findMany({ where: { type: { in: types } } });
@@ -213,7 +213,13 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
 
-  const accounts = await prisma.account.findMany({ where: { ...ownerWhere, isActive: true }, select: { id: true } });
+  // § module Budget — seuls les comptes marqués "vie de tous les jours"
+  // entrent dans ces calculs (un PEA ou une SCI n'ont pas leur place dans un
+  // budget courant, même s'ils appartiennent au bon détenteur).
+  const accounts = await prisma.account.findMany({
+    where: { ...ownerWhere, isActive: true, includeInBudget: true },
+    select: { id: true },
+  });
   const accountIds = accounts.map((a) => a.id);
   if (accountIds.length === 0) return empty;
 

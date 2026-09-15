@@ -313,6 +313,22 @@ export default async function CompteDetailPage({
           </div>
         )}
         <label className="flex items-start gap-2 rounded-card border border-border bg-card p-3">
+          <input
+            type="checkbox"
+            name="includeInBudget"
+            defaultChecked={account.includeInBudget}
+            className="mt-0.5"
+          />
+          <span className="text-sm">
+            Compte de la vie courante
+            <br />
+            <span className="text-xs text-muted-foreground">
+              Pris en compte dans le module budget (épargne nette, matelas de sécurité...) — décoche pour un compte
+              d&apos;investissement ou professionnel qui ne sert pas les dépenses du quotidien.
+            </span>
+          </span>
+        </label>
+        <label className="flex items-start gap-2 rounded-card border border-border bg-card p-3">
           <input type="checkbox" name="partageLocatis" defaultChecked={account.partageLocatis} className="mt-0.5" />
           <span className="text-sm">
             Exposer ce compte à l'appli de gestion locative

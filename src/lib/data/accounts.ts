@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
-import { defaultAssetClassNameFor } from "@/lib/account-labels";
+import { defaultAssetClassNameFor, categoryForAccountType } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
 import { getChainBalance, getEurPrice } from "@/lib/wallet/client";
 import { getEurQuoteForIsin } from "@/lib/prices/boursorama";
@@ -117,6 +117,10 @@ export async function createManualAccount(input: CreateManualAccountInput) {
         fiscalEnvelope: input.fiscalEnvelope,
         currentBalance: input.initialBalance ?? 0,
         lastValuedAt: input.initialBalance !== undefined ? (input.initialValuationDate ?? new Date()) : null,
+        // § module Budget — un compte bancaire courant sert la vie de tous
+        // les jours par défaut, un compte d'investissement/crypto non ;
+        // librement modifiable ensuite.
+        includeInBudget: categoryForAccountType(input.accountType) === "COMPTES_BANCAIRES",
       },
     });
 
@@ -172,6 +176,7 @@ export async function createCryptoAccount(input: CreateCryptoAccountInput) {
       cryptoChain: input.cryptoChain,
       cryptoAddress: input.cryptoAddress.trim(),
       currentBalance: 0,
+      includeInBudget: false,
     },
   });
 }
@@ -377,6 +382,8 @@ export type UpdateManualAccountInput = {
   // Expose ce compte en lecture seule à l'appli de gestion locative via GET /api/transactions
   // (rapprochement bancaire des loyers).
   partageLocatis: boolean;
+  // § module Budget — ce compte sert-il la vie de tous les jours ?
+  includeInBudget: boolean;
 };
 
 export async function updateAccount(id: string, input: UpdateManualAccountInput) {
@@ -389,6 +396,7 @@ export async function updateAccount(id: string, input: UpdateManualAccountInput)
       institutionId: institution.id,
       fiscalEnvelope: input.fiscalEnvelope,
       partageLocatis: input.partageLocatis,
+      includeInBudget: input.includeInBudget,
       ...(input.iban ? { iban: encrypt(input.iban) } : {}),
     },
   });

@@ -191,6 +191,13 @@ model Account {
   // explicite que "bien unique" côté Estima — pas de détection automatique.
   partageLocatis Boolean @default(false)
 
+  // § module Budget — tous les comptes ne servent pas la vie de tous les
+  // jours (un PEA ou une SCI n'entrent pas dans un calcul de budget/épargne
+  // courante). Décoché explicitement par l'utilisateur, pas de détection
+  // automatique — mais initialisé selon le type de compte à la création
+  // (voir categorizeAccountType) puis librement modifiable.
+  includeInBudget Boolean @default(true)
+
   balanceSnapshots BalanceSnapshot[]
   transactions     Transaction[]
   holdings         Holding[]

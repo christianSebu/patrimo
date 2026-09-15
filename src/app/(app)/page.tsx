@@ -266,6 +266,7 @@ export default async function Home({
 
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Santé financière</h2>
+
         {health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null ? (
           <p className="text-sm text-muted-foreground">
             Pas encore assez de transactions catégorisées — synchronise et catégorise depuis{" "}
