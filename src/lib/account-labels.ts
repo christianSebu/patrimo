@@ -101,3 +101,50 @@ export const ASSET_BUCKET_LABELS: Record<AssetBucket, string> = {
   CRYPTO: "Crypto-actifs",
   AUTRE: "Autre",
 };
+
+// Regroupement grand public pour la page "Actifs" (§ ticket refonte visuelle)
+// — plus large que AssetBucket (qui sert au donut de répartition par
+// composition de holding) : ici on classe par type de compte/bien, pas par
+// composition réelle.
+export const ASSET_CATEGORIES = [
+  "COMPTES_BANCAIRES",
+  "IMMOBILIER",
+  "CRYPTOMONNAIES",
+  "INVESTISSEMENTS",
+  "AUTRES",
+] as const;
+export type AssetCategory = (typeof ASSET_CATEGORIES)[number];
+
+export const ASSET_CATEGORY_LABELS: Record<AssetCategory, string> = {
+  COMPTES_BANCAIRES: "Comptes bancaires",
+  IMMOBILIER: "Immobilier",
+  CRYPTOMONNAIES: "Cryptomonnaies",
+  INVESTISSEMENTS: "Investissements",
+  AUTRES: "Autres actifs",
+};
+
+export function categoryForAccountType(accountType: AccountType): AssetCategory {
+  switch (accountType) {
+    case "CRYPTO":
+      return "CRYPTOMONNAIES";
+    case "PEA":
+    case "PEA_PME":
+    case "CTO":
+    case "ASSURANCE_VIE":
+    case "PER_INDIVIDUEL":
+    case "PER_ENTREPRISE":
+      return "INVESTISSEMENTS";
+    case "COMPTE_COURANT":
+    case "LIVRET_A":
+    case "LDDS":
+    case "LEP":
+    case "CEL":
+    case "PEL":
+    case "LIVRET_BANCAIRE":
+    case "COMPTE_COURANT_SOCIETE":
+    case "COMPTE_COURANT_ASSOCIE":
+      return "COMPTES_BANCAIRES";
+    default:
+      return "AUTRES";
+  }
+}

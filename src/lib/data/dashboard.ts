@@ -80,6 +80,11 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     include: { owner: true, valuations: { select: { valuationDate: true, value: true } } },
   });
 
+  const otherAssets = await prisma.otherAsset.findMany({
+    where: { ...ownerWhere, isActive: true },
+    include: { owner: true, valuations: { select: { valuationDate: true, value: true } } },
+  });
+
   let grossWorth = 0;
   // Base "actifs financiers" uniquement (hors immobilier physique, qui n'a
   // pas de notion d'enveloppe fiscale) — dénominateur de taxAdvantagedShare.
@@ -131,6 +136,23 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     // fiscale ni d'établissement bancaire — n'alimente que ces deux vues).
     locked += value;
     byAssetClassMap.set("IMMOBILIER", (byAssetClassMap.get("IMMOBILIER") ?? 0) + value);
+  }
+
+  for (const asset of otherAssets) {
+    const value = propertyValueAt(
+      asset.valuations.map((v) => ({ valuationDate: v.valuationDate, value: Number(v.value) })),
+      at
+    );
+    grossWorth += value;
+
+    const ownerEntry = byOwnerMap.get(asset.ownerId) ?? { name: asset.owner.name, net: 0 };
+    ownerEntry.net += value;
+    byOwnerMap.set(asset.ownerId, ownerEntry);
+
+    // Même traitement que l'immobilier physique : immobilisé, pas
+    // d'enveloppe fiscale ni d'établissement bancaire.
+    locked += value;
+    byAssetClassMap.set("AUTRE", (byAssetClassMap.get("AUTRE") ?? 0) + value);
   }
 
   let liabilities = 0;
@@ -263,13 +285,16 @@ export type NetWorthVariation = {
 // distinctement d'une variation nulle).
 export async function getNetWorthVariation(filter: OwnerFilter): Promise<NetWorthVariation> {
   const now = new Date();
-  const [oldestSnapshot, oldestPropertyValuation] = await Promise.all([
+  const [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation] = await Promise.all([
     prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
     prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
+    prisma.otherAssetValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
   ]);
-  const candidates = [oldestSnapshot?.valuationDate, oldestPropertyValuation?.valuationDate].filter(
-    (d): d is Date => d !== undefined
-  );
+  const candidates = [
+    oldestSnapshot?.valuationDate,
+    oldestPropertyValuation?.valuationDate,
+    oldestOtherAssetValuation?.valuationDate,
+  ].filter((d): d is Date => d !== undefined);
   const historyStart = candidates.length > 0 ? new Date(Math.min(...candidates.map((d) => d.getTime()))) : now;
 
   const dates = {
@@ -298,17 +323,21 @@ export type NetWorthHistoryPoint = { month: string; netWorth: number };
 const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "2-digit" });
 
 // §8.2 — courbe 12 mois du dashboard. Ne remonte jamais avant la première
-// donnée réelle (BalanceSnapshot ou PropertyValuation) : un mois "plat à
-// zéro" avant que l'app existe induirait en erreur plutôt que d'informer.
+// donnée réelle (BalanceSnapshot, PropertyValuation ou OtherAssetValuation) :
+// un mois "plat à zéro" avant que l'app existe induirait en erreur plutôt
+// que d'informer.
 export async function getNetWorthHistory(filter: OwnerFilter, months = 12): Promise<NetWorthHistoryPoint[]> {
   const now = new Date();
-  const [oldestSnapshot, oldestPropertyValuation] = await Promise.all([
+  const [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation] = await Promise.all([
     prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
     prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
+    prisma.otherAssetValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
   ]);
-  const candidates = [oldestSnapshot?.valuationDate, oldestPropertyValuation?.valuationDate].filter(
-    (d): d is Date => d !== undefined
-  );
+  const candidates = [
+    oldestSnapshot?.valuationDate,
+    oldestPropertyValuation?.valuationDate,
+    oldestOtherAssetValuation?.valuationDate,
+  ].filter((d): d is Date => d !== undefined);
   if (candidates.length === 0) return [];
   const historyStart = new Date(Math.min(...candidates.map((d) => d.getTime())));
 

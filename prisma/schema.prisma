@@ -56,9 +56,10 @@ model Owner {
   legalName String?
   createdAt DateTime  @default(now())
 
-  accounts   Account[]
-  loans      Loan[]
-  properties Property[]
+  accounts    Account[]
+  loans       Loan[]
+  properties  Property[]
+  otherAssets OtherAsset[]
 }
 
 model Institution {
@@ -387,6 +388,43 @@ model PropertyValuation {
 
   @@unique([propertyId, valuationDate])
   @@index([propertyId, valuationDate])
+}
+
+// Catégorie fourre-tout pour tout ce qui n'est ni un compte financier ni un
+// bien immobilier (véhicule, montre, œuvre d'art, etc.) — apparaît dans
+// l'onglet "Actifs" sous "Autres actifs". Même schéma qu'un Property
+// simplifié (pas de champs Estima, non applicables ici) pour réutiliser
+// exactement la même logique de valorisation à une date donnée (§ dashboard,
+// getNetWorthSnapshot).
+model OtherAsset {
+  id               String    @id @default(cuid())
+  ownerId          String
+  owner            Owner     @relation(fields: [ownerId], references: [id])
+  label            String
+  description      String?
+  acquisitionDate  DateTime? @db.Date
+  acquisitionValue Decimal?  @db.Decimal(18, 2)
+  currentValue     Decimal   @default(0) @db.Decimal(18, 2)
+  isActive         Boolean   @default(true)
+  lastValuedAt     DateTime?
+  createdAt        DateTime  @default(now())
+
+  valuations OtherAssetValuation[]
+
+  @@index([ownerId])
+}
+
+model OtherAssetValuation {
+  id            String        @id @default(cuid())
+  otherAssetId  String
+  otherAsset    OtherAsset    @relation(fields: [otherAssetId], references: [id], onDelete: Cascade)
+  valuationDate DateTime      @db.Date
+  value         Decimal       @db.Decimal(18, 2)
+  source        BalanceSource
+  createdAt     DateTime      @default(now())
+
+  @@unique([otherAssetId, valuationDate])
+  @@index([otherAssetId, valuationDate])
 }
 
 // ---------------------------------------------------------------------------

@@ -5,11 +5,10 @@ import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
   { href: "/", label: "Accueil" },
-  { href: "/comptes", label: "Comptes" },
-  { href: "/biens", label: "Biens" },
+  { href: "/actifs", label: "Actifs", alsoActiveOn: ["/comptes", "/biens", "/autres-actifs"] },
+  { href: "/credits", label: "Passif" },
   { href: "/valorisation", label: "Valorisation" },
   { href: "/transactions", label: "Transactions" },
-  { href: "/credits", label: "Crédits" },
 ];
 
 export function NavLinks() {
@@ -18,7 +17,10 @@ export function NavLinks() {
   return (
     <>
       {NAV_ITEMS.map((item) => {
-        const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+        const isActive =
+          item.href === "/"
+            ? pathname === "/"
+            : pathname.startsWith(item.href) || (item.alsoActiveOn?.some((p) => pathname.startsWith(p)) ?? false);
         return (
           <Link
             key={item.href}

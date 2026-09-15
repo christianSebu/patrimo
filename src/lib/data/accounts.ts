@@ -21,6 +21,25 @@ export async function listAccountsByOwner() {
   return owners;
 }
 
+// Valeur de la toute première valorisation enregistrée par compte — sert de
+// point de départ pour une performance "depuis le début" (§ page Actifs,
+// utilisé pour les wallets crypto qui n'ont pas de notion d'"acquisitionValue"
+// comme un bien immobilier). Un seul aller-retour DB pour tous les comptes
+// demandés plutôt qu'une requête par compte.
+export async function getFirstSnapshotValueByAccount(accountIds: string[]): Promise<Map<string, number>> {
+  if (accountIds.length === 0) return new Map();
+  const snapshots = await prisma.balanceSnapshot.findMany({
+    where: { accountId: { in: accountIds } },
+    orderBy: { valuationDate: "asc" },
+    select: { accountId: true, balance: true },
+  });
+  const firstByAccount = new Map<string, number>();
+  for (const s of snapshots) {
+    if (!firstByAccount.has(s.accountId)) firstByAccount.set(s.accountId, Number(s.balance));
+  }
+  return firstByAccount;
+}
+
 export async function getAccountDetail(id: string) {
   const account = await prisma.account.findUnique({
     where: { id },
