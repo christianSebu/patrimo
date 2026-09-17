@@ -15,6 +15,8 @@ import {
   deletePosition,
   updatePositionQuantity,
   refreshAccountPositions,
+  setCashPosition,
+  removeCashPosition,
 } from "@/lib/data/accounts";
 import { startConnection } from "@/lib/data/connections";
 import { validateAddressForChain } from "@/lib/wallet/client";
@@ -196,6 +198,24 @@ export async function updatePositionQuantityAction(holdingId: string, formData: 
 
 export async function deletePositionAction(holdingId: string) {
   const accountId = await deletePosition(holdingId);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function setCashPositionAction(accountId: string, formData: FormData) {
+  const amount = parseOptionalNumber(formData.get("amount"));
+  if (amount === undefined || amount < 0) {
+    throw new Error("Montant invalide.");
+  }
+  await setCashPosition(accountId, amount);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function removeCashPositionAction(accountId: string) {
+  await removeCashPosition(accountId);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
   redirect(`/comptes/${accountId}`);

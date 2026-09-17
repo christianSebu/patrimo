@@ -14,6 +14,8 @@ import {
   deletePositionAction,
   updatePositionQuantityAction,
   refreshPositionsAction,
+  setCashPositionAction,
+  removeCashPositionAction,
 } from "../actions";
 
 export default async function CompteDetailPage({
@@ -35,6 +37,7 @@ export default async function CompteDetailPage({
   const hasHistory = account.balanceSnapshots.length > 0;
   const isCrypto = account.accountType === "CRYPTO";
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
+  const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
 
   // Fusion possible uniquement vers un compte saisi manuellement (hors
   // wallets crypto, jamais concernés par une connexion bancaire) — les
@@ -243,6 +246,43 @@ export default async function CompteDetailPage({
             disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité modifiable directement dans le
             tableau (touche Entrée pour valider) en cas d&apos;achat ou de vente complémentaire.
           </p>
+
+          <div className="space-y-2 border-t border-border pt-4">
+            <h2 className="text-sm font-medium text-muted-foreground">Poche espèces</h2>
+            <p className="text-xs text-muted-foreground">
+              Solde non investi de ce compte (versement en attente d&apos;affectation, produit d&apos;une vente...) —
+              distinct des positions ci-dessus, compté dans la valeur totale du compte.
+            </p>
+            <form action={setCashPositionAction.bind(null, account.id)} className="flex flex-wrap items-end gap-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium">Montant</label>
+                <input
+                  name="amount"
+                  required
+                  type="text"
+                  inputMode="decimal"
+                  defaultValue={cashHolding ? cashHolding.totalValue.toString() : ""}
+                  placeholder="0"
+                  className="w-32 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                />
+              </div>
+              <button
+                type="submit"
+                className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+              >
+                {cashHolding ? "Mettre à jour" : "+ Ajouter"}
+              </button>
+              {cashHolding && (
+                <button
+                  type="submit"
+                  formAction={removeCashPositionAction.bind(null, account.id)}
+                  className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+                >
+                  Retirer
+                </button>
+              )}
+            </form>
+          </div>
         </div>
       )}
 
