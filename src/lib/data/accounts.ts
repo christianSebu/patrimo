@@ -48,7 +48,7 @@ export async function getAccountDetail(id: string) {
       owner: true,
       institution: true,
       balanceSnapshots: { orderBy: { valuationDate: "desc" }, take: 24 },
-      holdings: { orderBy: { createdAt: "asc" } },
+      holdings: { orderBy: { createdAt: "asc" }, include: { assetClass: true } },
     },
   });
   if (!account) return null;
@@ -314,6 +314,54 @@ export async function deletePosition(holdingId: string) {
   await prisma.account.update({ where: { id: holding.accountId }, data: { currentBalance: newBalance } });
 
   return holding.accountId;
+}
+
+// §PEA/CTO — le solde non investi (en attente d'affectation, issu d'un
+// versement ou d'une vente) n'est pas une position avec ISIN : modélisé
+// comme un HOLDING dédié (isin = null, classe d'actifs "Liquidités"),
+// distinct du holding générique créé à l'ouverture du compte qui utilise
+// "Actions" (cf. defaultAssetClassNameFor) — pas de collision entre les
+// deux, donc la poche espèces survit à l'ajout de positions réelles
+// (addPositionToAccount ne supprime que le holding générique "Actions").
+export async function setCashPosition(accountId: string, amount: number) {
+  const liquiditesAssetClass = await prisma.assetClass.findUniqueOrThrow({ where: { name: "Liquidités" } });
+  const valuationDate = startOfDay(new Date());
+
+  await prisma.$transaction(async (tx) => {
+    const existing = await tx.holding.findFirst({
+      where: { accountId, isin: null, assetClassId: liquiditesAssetClass.id },
+    });
+    if (existing) {
+      await tx.holding.update({ where: { id: existing.id }, data: { totalValue: amount, valuationDate } });
+    } else {
+      await tx.holding.create({
+        data: {
+          accountId,
+          assetClassId: liquiditesAssetClass.id,
+          label: "Espèces",
+          totalValue: amount,
+          valuationDate,
+        },
+      });
+    }
+
+    const allHoldings = await tx.holding.findMany({ where: { accountId }, select: { totalValue: true } });
+    const newBalance = allHoldings.reduce((sum, h) => sum + Number(h.totalValue), 0);
+    await tx.account.update({ where: { id: accountId }, data: { currentBalance: newBalance } });
+  });
+
+  return accountId;
+}
+
+export async function removeCashPosition(accountId: string) {
+  const liquiditesAssetClass = await prisma.assetClass.findUniqueOrThrow({ where: { name: "Liquidités" } });
+
+  await prisma.$transaction(async (tx) => {
+    await tx.holding.deleteMany({ where: { accountId, isin: null, assetClassId: liquiditesAssetClass.id } });
+    const remaining = await tx.holding.findMany({ where: { accountId }, select: { totalValue: true } });
+    const newBalance = remaining.reduce((sum, h) => sum + Number(h.totalValue), 0);
+    await tx.account.update({ where: { id: accountId }, data: { currentBalance: newBalance } });
+  });
 }
 
 export type RefreshPositionsResult = {
