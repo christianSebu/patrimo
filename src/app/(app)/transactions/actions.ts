@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { syncTransactionsForAccount, categorizeTransaction } from "@/lib/data/transactions";
+import { syncTransactionsForAccount, categorizeTransaction, recategorizeUncategorized } from "@/lib/data/transactions";
 
 export async function syncTransactionsAction(accountId: string) {
   try {
@@ -23,4 +23,10 @@ export async function categorizeTransactionAction(transactionId: string, formDat
 
   await categorizeTransaction(transactionId, categoryId, createRule);
   revalidatePath("/transactions");
+}
+
+export async function recategorizeAction() {
+  const matched = await recategorizeUncategorized();
+  revalidatePath("/transactions");
+  redirect(`/transactions?recategorized=${matched}`);
 }

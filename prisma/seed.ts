@@ -75,17 +75,47 @@ const categories: CategorySeed[] = [
 // évaluées après les règles USER créées par l'utilisateur). Motifs courants
 // pour des commerçants/organismes français — imparfait par nature (V1 sans
 // ML), l'utilisateur affine via la catégorisation manuelle (§7.4 : "propose
-// de créer une règle depuis le libellé").
-const defaultRules: { pattern: string; categoryName: string }[] = [
-  { pattern: "EDF|ENGIE|TOTAL ?ENERGIES", categoryName: "Énergie" },
-  { pattern: "CARREFOUR|LECLERC|AUCHAN|MONOPRIX|LIDL|INTERMARCHE|CASINO|FRANPRIX|BIOCOOP|SPAR", categoryName: "Alimentation" },
-  { pattern: "SNCF|RATP|UBER|BLABLACAR|AUTOROUTE|VINCI ?AUTOROUTES|SHELL|ESSO|TOTALENERGIES STATION", categoryName: "Transport" },
-  { pattern: "NETFLIX|SPOTIFY|AMAZON PRIME|DISNEY\\+|CANAL\\+|DEEZER|APPLE\\.COM/BILL", categoryName: "Abonnements" },
-  { pattern: "PHARMACIE|CPAM|MUTUELLE|DOCTOLIB|HOPITAL|CLINIQUE", categoryName: "Santé" },
-  { pattern: "MAIF|MACIF|\\bAXA\\b|ALLIANZ|\\bGMF\\b|MATMUT|ASSURANCE", categoryName: "Assurances" },
+// de créer une règle depuis le libellé"). `priority` par défaut à 0 ; monté
+// ponctuellement quand un motif doit être testé avant un autre plus général
+// avec lequel il se chevauche (ex. "UBER EATS" avant "UBER").
+const defaultRules: { pattern: string; categoryName: string; priority?: number }[] = [
+  { pattern: "EDF|ENGIE|TOTAL ?ENERGIES|VEOLIA|SUEZ|EAU DE PARIS", categoryName: "Énergie" },
+  {
+    pattern:
+      "CARREFOUR|LECLERC|AUCHAN|MONOPRIX|LIDL|INTERMARCHE|CASINO|FRANPRIX|BIOCOOP|SPAR|NATURALIA|SUPER ?U|HYPER ?U|U EXPRESS|PICARD|GRAND FRAIS",
+    categoryName: "Alimentation",
+  },
+  { pattern: "DELIVEROO|UBER ?EATS|JUST ?EAT|FRICHTI", categoryName: "Alimentation", priority: 5 },
+  {
+    pattern:
+      "SNCF|RATP|UBER|BLABLACAR|AUTOROUTE|VINCI ?AUTOROUTES|SHELL|ESSO|TOTALENERGIES STATION|PARKING|Q-PARK|INDIGO PARK|EFFIA|FLIXBUS|AIR FRANCE|RYANAIR|EASYJET|OUIGO|TAXI G7|LECAB",
+    categoryName: "Transport",
+  },
+  {
+    pattern: "NETFLIX|SPOTIFY|AMAZON PRIME|DISNEY\\+|CANAL\\+|DEEZER|APPLE\\.COM/BILL|ORANGE|\\bSFR\\b|BOUYGUES ?TELECOM|FREE ?MOBILE|MICROSOFT 365|ICLOUD|GOOGLE ?(ONE|STORAGE)|ADOBE",
+    categoryName: "Abonnements",
+  },
+  {
+    pattern: "PHARMACIE|CPAM|MUTUELLE|DOCTOLIB|HOPITAL|CLINIQUE|OPTICIEN|KRYS|AFFLELOU|DENTISTE|LABORATOIRE",
+    categoryName: "Santé",
+  },
+  {
+    pattern: "MAIF|MACIF|\\bAXA\\b|ALLIANZ|\\bGMF\\b|MATMUT|ASSURANCE|GENERALI|GROUPAMA|APRIL|LUKO|LEOCARE",
+    categoryName: "Assurances",
+  },
   { pattern: "\\bLOYER\\b|SYNDIC|COPROPRIETE", categoryName: "Logement" },
   { pattern: "DGFIP|IMPOTS|TRESOR PUBLIC|URSSAF", categoryName: "Impôts" },
   { pattern: "VIREMENT SALAIRE|\\bSALAIRE\\b|PAYROLL", categoryName: "Salaire" },
+  { pattern: "\\bDIVIDENDE", categoryName: "Dividendes" },
+  {
+    pattern:
+      "MCDONALD|BURGER ?KING|\\bKFC\\b|\\bQUICK\\b|CINEMA|\\bUGC\\b|PATHE|GAUMONT|FNAC|DECATHLON|BASIC ?FIT|FITNESS ?PARK",
+    categoryName: "Loisirs",
+  },
+  {
+    pattern: "ZARA|\\bH&M\\b|UNIQLO|SHEIN|VINTED|AMAZON\\.FR|AMAZON MKTPLACE|CDISCOUNT|SEPHORA|NOCIBE|COTISATION CARTE|FRAIS TENUE DE COMPTE",
+    categoryName: "Autres dépenses",
+  },
 ];
 
 async function seedCategorizationRules() {
@@ -96,10 +126,13 @@ async function seedCategorizationRules() {
       where: { pattern: rule.pattern, source: RuleSource.DEFAULT },
     });
     if (existing) {
-      await prisma.categorizationRule.update({ where: { id: existing.id }, data: { categoryId: category.id } });
+      await prisma.categorizationRule.update({
+        where: { id: existing.id },
+        data: { categoryId: category.id, priority: rule.priority ?? 0 },
+      });
     } else {
       await prisma.categorizationRule.create({
-        data: { pattern: rule.pattern, categoryId: category.id, source: RuleSource.DEFAULT, priority: 0 },
+        data: { pattern: rule.pattern, categoryId: category.id, source: RuleSource.DEFAULT, priority: rule.priority ?? 0 },
       });
     }
   }

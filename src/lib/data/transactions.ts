@@ -12,10 +12,18 @@ async function loadRulesOrdered() {
   return [...user, ...def];
 }
 
-function matchLabel(rules: { pattern: string; categoryId: string }[], label: string): string | null {
+// Teste le motif contre le libellé ET le tiers : certaines transactions ont
+// un libellé générique côté banque ("CB ***1234") mais un tiers exploitable.
+function matchTransaction(
+  rules: { pattern: string; categoryId: string }[],
+  transaction: { label: string; counterparty?: string | null }
+): string | null {
   for (const rule of rules) {
     try {
-      if (new RegExp(rule.pattern, "i").test(label)) return rule.categoryId;
+      const regex = new RegExp(rule.pattern, "i");
+      if (regex.test(transaction.label) || (transaction.counterparty && regex.test(transaction.counterparty))) {
+        return rule.categoryId;
+      }
     } catch {
       // pattern invalide (édité à la main en base) — ignoré plutôt que de
       // faire échouer toute la synchronisation pour une règle cassée.
@@ -102,7 +110,7 @@ export async function syncTransactionsForAccount(accountId: string) {
       if (existing) continue;
     }
 
-    const categoryId = matchLabel(rules, mapped.label);
+    const categoryId = matchTransaction(rules, mapped);
     await prisma.transaction.create({ data: { ...mapped, categoryId: categoryId ?? undefined } });
     created++;
   }
@@ -177,7 +185,9 @@ export async function listTransactions(filters: TransactionFilters = {}) {
 // §7.4 fin — catégorisation manuelle, avec apprentissage optionnel : crée
 // une règle USER à partir du libellé exact (échappé pour usage en regex
 // littérale), pour que les prochaines transactions identiques se
-// catégorisent seules.
+// catégorisent seules. La règle est aussi appliquée tout de suite aux autres
+// transactions non catégorisées déjà en base (sinon elle ne vaudrait que
+// pour les prochaines synchros, et le backlog resterait à traiter à la main).
 export async function categorizeTransaction(transactionId: string, categoryId: string, createRule: boolean) {
   const transaction = await prisma.transaction.findUniqueOrThrow({ where: { id: transactionId } });
   await prisma.transaction.update({
@@ -193,5 +203,28 @@ export async function categorizeTransaction(transactionId: string, categoryId: s
         data: { pattern, categoryId, source: "USER", priority: 100 },
       });
     }
+    await recategorizeUncategorized();
   }
+}
+
+// Rejoue l'ensemble des règles actuelles sur les transactions non
+// catégorisées déjà en base (hors virements internes) — utile après l'ajout
+// d'une règle (voir categorizeTransaction) ou après un élargissement des
+// règles par défaut (seed), pour rattraper le backlog sans repasser dessus
+// à la main.
+export async function recategorizeUncategorized(): Promise<number> {
+  const rules = await loadRulesOrdered();
+  const pending = await prisma.transaction.findMany({
+    where: { categoryId: null, isInternalTransfer: false },
+    select: { id: true, label: true, counterparty: true },
+  });
+
+  let matched = 0;
+  for (const t of pending) {
+    const categoryId = matchTransaction(rules, t);
+    if (!categoryId) continue;
+    await prisma.transaction.update({ where: { id: t.id }, data: { categoryId } });
+    matched++;
+  }
+  return matched;
 }

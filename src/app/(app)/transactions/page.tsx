@@ -6,13 +6,19 @@ import {
 } from "@/lib/data/transactions";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
-import { syncTransactionsAction, categorizeTransactionAction } from "./actions";
+import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction } from "./actions";
 import { reconnectAccountAction } from "../comptes/actions";
 
 export default async function TransactionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ accountId?: string; categoryId?: string; uncategorized?: string; syncError?: string }>;
+  searchParams: Promise<{
+    accountId?: string;
+    categoryId?: string;
+    uncategorized?: string;
+    syncError?: string;
+    recategorized?: string;
+  }>;
 }) {
   const sp = await searchParams;
   const filters: TransactionFilters = {
@@ -42,6 +48,24 @@ export default async function TransactionsPage({
           Échec de la synchronisation : {sp.syncError}
         </p>
       )}
+
+      {sp.recategorized !== undefined && (
+        <p className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+          {sp.recategorized === "0"
+            ? "Aucune transaction en attente ne correspond aux règles actuelles."
+            : `${sp.recategorized} transaction${Number(sp.recategorized) > 1 ? "s" : ""} catégorisée${Number(sp.recategorized) > 1 ? "s" : ""} automatiquement.`}
+        </p>
+      )}
+
+      <form action={recategorizeAction}>
+        <button
+          type="submit"
+          className="rounded-lg border border-input px-3 py-1.5 text-xs transition-colors hover:bg-muted"
+          title="Réapplique les règles actuelles (par défaut + tiennes) aux transactions non catégorisées déjà en base"
+        >
+          ↻ Recatégoriser les transactions en attente
+        </button>
+      </form>
 
       {apiAccounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
