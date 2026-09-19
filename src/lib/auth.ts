@@ -1,67 +1,32 @@
 import NextAuth from "next-auth";
-import Resend from "next-auth/providers/resend";
-import type { Adapter } from "next-auth/adapters";
+import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 import { authConfig } from "@/lib/auth.config";
-
-// Adaptateur minimal pour le provider Email/Resend (magic link) — voir
-// prisma/schema.prisma pour l'explication du choix d'un adaptateur custom
-// plutôt que @auth/prisma-adapter. Stratégie de session JWT : pas besoin
-// d'implémenter les méthodes Session/Account (OAuth) de l'interface Adapter.
-function buildAdapter(): Adapter {
-  return {
-    async createVerificationToken({ identifier, token, expires }) {
-      return prisma.authVerificationToken.create({
-        data: { identifier, token, expires },
-      });
-    },
-    async useVerificationToken({ identifier, token }) {
-      try {
-        return await prisma.authVerificationToken.delete({
-          where: { identifier_token: { identifier, token } },
-        });
-      } catch {
-        // déjà consommé ou expiré
-        return null;
-      }
-    },
-    async getUser(id) {
-      return prisma.authUser.findUnique({ where: { id } });
-    },
-    async getUserByEmail(email) {
-      return prisma.authUser.findUnique({ where: { email } });
-    },
-    async createUser(user) {
-      return prisma.authUser.create({
-        data: {
-          email: user.email,
-          name: user.name,
-          emailVerified: user.emailVerified,
-        },
-      });
-    },
-    async updateUser(user) {
-      return prisma.authUser.update({
-        where: { id: user.id },
-        data: {
-          email: user.email,
-          name: user.name,
-          emailVerified: user.emailVerified,
-        },
-      });
-    },
-  } as Adapter;
-}
+import { verifyPassword } from "@/lib/password";
 
 const allowedEmail = process.env.AUTH_ALLOWED_EMAIL?.toLowerCase();
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   ...authConfig,
-  adapter: buildAdapter(),
   providers: [
-    Resend({
-      apiKey: process.env.RESEND_API_KEY,
-      from: process.env.AUTH_EMAIL_FROM ?? "Patrimo <onboarding@resend.dev>",
+    Credentials({
+      credentials: {
+        email: { label: "Email", type: "email" },
+        password: { label: "Mot de passe", type: "password" },
+      },
+      async authorize(credentials) {
+        const email = typeof credentials?.email === "string" ? credentials.email.toLowerCase() : null;
+        const password = typeof credentials?.password === "string" ? credentials.password : null;
+        if (!email || !password) return null;
+
+        const user = await prisma.authUser.findUnique({ where: { email } });
+        if (!user?.passwordHash) return null;
+
+        const isValid = await verifyPassword(password, user.passwordHash);
+        if (!isValid) return null;
+
+        return { id: user.id, email: user.email, name: user.name };
+      },
     }),
   ],
   session: { strategy: "jwt" },

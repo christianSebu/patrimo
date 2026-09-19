@@ -13,30 +13,23 @@ datasource db {
 }
 
 // ---------------------------------------------------------------------------
-// Authentification (NextAuth v5, provider Email/Resend — magic link)
+// Authentification (NextAuth v5, provider Credentials — email + mot de passe)
 //
-// Adaptateur custom minimal (voir src/lib/auth.ts) plutôt que
-// @auth/prisma-adapter : ce dernier attend des modèles nommés User /
-// Account / Session, or "Account" désigne déjà les comptes bancaires dans
-// notre domaine. Pas d'OAuth en V1 donc pas besoin des modèles
-// Account/Session de NextAuth — juste AuthUser + AuthVerificationToken
-// pour le flow email (session en stratégie JWT, pas de table Session).
+// Pas d'adaptateur : Credentials + stratégie JWT n'a besoin d'aucune des
+// méthodes Adapter (pas de table Session/VerificationToken). "AuthUser" et
+// non "User" pour éviter toute confusion avec les modèles métier.
 // ---------------------------------------------------------------------------
 
 model AuthUser {
-  id            String    @id @default(cuid())
-  email         String    @unique
-  name          String?
-  emailVerified DateTime?
-  createdAt     DateTime  @default(now())
-}
-
-model AuthVerificationToken {
-  identifier String
-  token      String   @unique
-  expires    DateTime
-
-  @@unique([identifier, token])
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String?
+  // scrypt (Node natif, cf. src/lib/password.ts) — jamais next-auth/Email,
+  // remplacé par une connexion email + mot de passe (plus de lien magique).
+  // Nullable uniquement le temps de la migration : l'authorize() du
+  // Credentials provider refuse toujours la connexion si absent.
+  passwordHash String?
+  createdAt    DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------

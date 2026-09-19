@@ -1,10 +1,10 @@
 import type { NextAuthConfig } from "next-auth";
 
-// Config edge-safe pour le middleware : pas d'adaptateur ni de provider ici
-// (l'adaptateur Prisma dépend de `pg`, incompatible avec l'Edge Runtime).
-// Le reste de la config (adapter, providers) vit dans auth.ts.
+// Config edge-safe pour le middleware : pas de provider ici (Credentials
+// dépend de `pg`/scrypt, incompatible avec l'Edge Runtime).
+// Le reste de la config (providers) vit dans auth.ts.
 export const authConfig = {
-  pages: { signIn: "/connexion", verifyRequest: "/connexion/verification" },
+  pages: { signIn: "/connexion" },
   providers: [],
   callbacks: {
     authorized({ auth, request }) {

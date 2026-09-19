@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import { NavLinks } from "./nav-links";
 import { PrivacyProvider } from "@/lib/privacy-context";
@@ -18,7 +19,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-3 text-sm text-muted-foreground">
             <ThemeToggle />
             <PrivacyToggle />
-            <span>{session?.user?.email}</span>
+            <Link href="/parametres" className="hover:text-foreground hover:underline">
+              {session?.user?.email}
+            </Link>
             <form
               action={async () => {
                 "use server";
