@@ -1,10 +1,31 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { hashPassword, verifyPassword } from "@/lib/password";
 
 export type ChangePasswordState = { error?: string; success?: boolean };
+
+export type UpdateNameState = { error?: string; success?: boolean };
+
+export async function updateName(_prevState: UpdateNameState, formData: FormData): Promise<UpdateNameState> {
+  const session = await auth();
+  if (!session?.user?.email) return { error: "Non authentifié." };
+
+  const name = formData.get("name");
+  if (typeof name !== "string" || !name.trim()) {
+    return { error: "Le nom ne peut pas être vide." };
+  }
+
+  await prisma.authUser.update({ where: { email: session.user.email }, data: { name: name.trim() } });
+  // Affiché dans l'en-tête (src/app/(app)/layout.tsx), lu directement depuis
+  // la base plutôt que depuis le JWT — la session ne serait sinon rafraîchie
+  // qu'à la prochaine connexion.
+  revalidatePath("/", "layout");
+
+  return { success: true };
+}
 
 export async function changePassword(
   _prevState: ChangePasswordState,

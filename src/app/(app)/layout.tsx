@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { NavLinks } from "./nav-links";
 import { PrivacyProvider } from "@/lib/privacy-context";
 import { PrivacyToggle } from "@/components/privacy-toggle";
@@ -7,6 +8,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
+  // Lu directement en base (pas depuis le JWT) pour refléter tout de suite
+  // un nom modifié dans /parametres, sans attendre une reconnexion.
+  const authUser = session?.user?.email
+    ? await prisma.authUser.findUnique({ where: { email: session.user.email }, select: { name: true } })
+    : null;
+  const displayName = authUser?.name || session?.user?.email;
 
   return (
     <PrivacyProvider>
@@ -20,7 +27,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             <ThemeToggle />
             <PrivacyToggle />
             <Link href="/parametres" className="hover:text-foreground hover:underline">
-              {session?.user?.email}
+              {displayName}
             </Link>
             <form
               action={async () => {
