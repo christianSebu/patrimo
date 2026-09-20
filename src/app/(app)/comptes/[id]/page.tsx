@@ -38,6 +38,10 @@ export default async function CompteDetailPage({
   const isCrypto = account.accountType === "CRYPTO";
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
   const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
+  // Un seul holding par wallet crypto (cf. refreshCryptoBalance), quantité
+  // en unité native (BTC/ETH/SOL/XRP), jamais affichée jusqu'ici — seule la
+  // valeur EUR l'était.
+  const cryptoHolding = isCrypto ? account.holdings.find((h) => h.isin === null) : undefined;
 
   // Fusion possible uniquement vers un compte saisi manuellement (hors
   // wallets crypto, jamais concernés par une connexion bancaire) — les
@@ -60,8 +64,17 @@ export default async function CompteDetailPage({
 
       <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
-        <div className="text-2xl font-semibold tabular-nums">
-          <Amount value={account.currentBalance.toString()} />
+        <div className="flex items-baseline gap-2">
+          <div className="text-2xl font-semibold tabular-nums">
+            <Amount value={account.currentBalance.toString()} />
+          </div>
+          {cryptoHolding?.quantity != null && (
+            <div className="text-sm font-medium tabular-nums text-muted-foreground">
+              (
+              {Number(cryptoHolding.quantity).toLocaleString("fr-FR", { maximumFractionDigits: 8 })}{" "}
+              {account.cryptoChain})
+            </div>
+          )}
         </div>
         <div className="text-xs text-muted-foreground">
           {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
