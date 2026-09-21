@@ -135,8 +135,17 @@ export type EbTransaction = {
 
 export async function getAccountTransactions(
   accountUid: string,
-  continuationKey?: string
+  options?: { continuationKey?: string; dateFrom?: string }
 ): Promise<{ transactions: EbTransaction[]; continuation_key?: string }> {
-  const query = continuationKey ? `?continuation_key=${encodeURIComponent(continuationKey)}` : "";
+  const params = new URLSearchParams();
+  // continuation_key encapsule déjà la requête d'origine côté Enable Banking
+  // (dont son date_from) — le repasser en plus sur les pages suivantes n'a
+  // pas de sens, seule la première page en a besoin.
+  if (options?.continuationKey) {
+    params.set("continuation_key", options.continuationKey);
+  } else if (options?.dateFrom) {
+    params.set("date_from", options.dateFrom);
+  }
+  const query = params.toString() ? `?${params.toString()}` : "";
   return ebFetch(`/accounts/${accountUid}/transactions${query}`);
 }

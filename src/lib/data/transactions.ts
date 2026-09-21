@@ -60,19 +60,29 @@ function mapEbTransaction(accountId: string, t: EbTransaction) {
 // §L7/L9 — récupère les transactions Enable Banking d'un compte API_SYNC,
 // les insère (déduplication par externalId) puis les catégorise via les
 // règles. Suit la pagination continuation_key, plafonnée par sécurité.
+//
+// date_from explicite à 1 an en arrière sur chaque sync (pas seulement le
+// premier) : sans lui, Enable Banking applique sa propre fenêtre par défaut
+// (constaté à 6 mois environ) — la déduplication par externalId (ou par
+// date+montant+libellé en repli) rend ce ré-appel plus large sans risque de
+// doublon, juste un peu plus de pages à parcourir.
+const HISTORY_DEPTH_DAYS = 365;
+
 export async function syncTransactionsForAccount(accountId: string) {
   const account = await prisma.account.findUniqueOrThrow({ where: { id: accountId } });
   if (account.feedMode !== "API_SYNC" || !account.externalAccountId) {
     throw new Error("Ce compte n'est pas synchronisé via une connexion bancaire.");
   }
 
+  const dateFrom = new Date(Date.now() - HISTORY_DEPTH_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
   const all: EbTransaction[] = [];
   let continuationKey: string | undefined;
   for (let page = 0; page < 20; page++) {
-    const { transactions, continuation_key } = await getAccountTransactions(
-      account.externalAccountId,
-      continuationKey
-    );
+    const { transactions, continuation_key } = await getAccountTransactions(account.externalAccountId, {
+      continuationKey,
+      dateFrom,
+    });
     all.push(...transactions);
     if (!continuation_key) break;
     continuationKey = continuation_key;
