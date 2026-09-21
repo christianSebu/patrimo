@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { Prisma } from "@/generated/prisma/client";
 import { getAccountTransactions } from "@/lib/enablebanking/client";
 import type { EbTransaction } from "@/lib/enablebanking/client";
 
@@ -108,12 +109,17 @@ export async function syncTransactionsForAccount(accountId: string) {
       // repli imparfaite (deux vraies transactions identiques le même jour
       // seraient à tort déduplifiées), mais bien moins mauvaise que
       // dupliquer systématiquement.
+      //
+      // `amount` doit être un Prisma.Decimal, jamais un number brut : un
+      // number JS dans un filtre sur une colonne Decimal ne matche pas les
+      // lignes existantes (constaté en base — chaque sync recréait un
+      // doublon faute de correspondance).
       const existing = await prisma.transaction.findFirst({
         where: {
           accountId,
           externalId: null,
           bookingDate: mapped.bookingDate,
-          amount: mapped.amount,
+          amount: new Prisma.Decimal(mapped.amount.toFixed(2)),
           label: mapped.label,
         },
       });
