@@ -20,7 +20,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ siz
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          background: "#a3652c",
+          background: "#5b4bd6",
         }}
       >
         <div

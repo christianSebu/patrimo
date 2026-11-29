@@ -13,7 +13,7 @@ import { formatDate, freshnessOf } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { NetWorthChart } from "@/components/net-worth-chart";
 import { AssetClassDonut } from "@/components/asset-class-donut";
-import { reconnectAccountAction } from "./comptes/actions";
+import { reconnectAccountAction } from "../comptes/actions";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -88,7 +88,7 @@ export default async function Home({
           {FILTERS.map((f) => (
             <Link
               key={f.value}
-              href={`/?vue=${f.value}`}
+              href={`/tableau-de-bord?vue=${f.value}`}
               className={`rounded px-2.5 py-1 transition-colors ${
                 filter === f.value
                   ? "bg-primary text-primary-foreground"

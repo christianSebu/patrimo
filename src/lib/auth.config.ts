@@ -8,7 +8,9 @@ export const authConfig = {
   providers: [],
   callbacks: {
     authorized({ auth, request }) {
-      const isPublic = request.nextUrl.pathname.startsWith("/connexion");
+      // « / » = vitrine publique ; le tableau de bord vit sous /tableau-de-bord.
+      const { pathname } = request.nextUrl;
+      const isPublic = pathname === "/" || pathname.startsWith("/connexion");
       return isPublic || !!auth?.user;
     },
   },

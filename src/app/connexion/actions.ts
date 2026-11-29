@@ -8,7 +8,7 @@ export async function signInWithPassword(formData: FormData) {
   const email = formData.get("email");
   const password = formData.get("password");
   const callbackUrl = formData.get("callbackUrl");
-  const redirectTo = typeof callbackUrl === "string" && callbackUrl ? callbackUrl : "/";
+  const redirectTo = typeof callbackUrl === "string" && callbackUrl ? callbackUrl : "/tableau-de-bord";
 
   try {
     await signIn("credentials", { email, password, redirectTo });

@@ -19,43 +19,44 @@
 }
 
 /*
- * Patrimo — design system "Warm Private Glass".
- * Palette ambrée + serif pour les montants, cartes en verre translucide
- * (backdrop-filter) avec bordure lumineuse en haut, un seul accent (ambre)
- * décliné en teinte pleine/diluée. Tokens nommés à la shadcn pour rester
+ * Patrimo — design system "Graphite & violet".
+ * Violet en couleur principale (boutons, liens, graphiques), lavande en
+ * touche de détail (accent) — distinct du bleu de l'appli de gestion locative et du vert/rouge
+ * des gains et pertes, serif pour les montants, cartes en verre
+ * translucide (backdrop-filter) avec bordure lumineuse en haut. Tokens nommés à la shadcn pour rester
  * portables si des composants shadcn sont ajoutés plus tard.
  */
 
 :root {
-  --background: #f7f2e9;
-  --foreground: #241c14;
+  --background: #f7f7f9;
+  --foreground: #16161d;
 
-  --card: rgba(255, 251, 244, 0.55);
-  --card-foreground: #241c14;
-  --card-edge: rgba(255, 255, 255, 0.9);
+  --card: rgba(255, 255, 255, 0.65);
+  --card-foreground: #16161d;
+  --card-edge: rgba(255, 255, 255, 0.95);
 
-  --primary: oklch(56% 0.14 55);
-  --primary-foreground: #fffdf9;
+  --primary: #5b4bd6;
+  --primary-foreground: #ffffff;
 
-  --accent: oklch(56% 0.14 55);
-  --accent-foreground: #fffdf9;
-  --accent-tint: oklch(56% 0.06 55);
+  --accent: #9d90ff;
+  --accent-foreground: #16161d;
+  --accent-tint: rgba(91, 75, 214, 0.18);
 
-  --muted: rgba(163, 101, 44, 0.1);
-  --muted-foreground: rgba(36, 28, 20, 0.58);
+  --muted: rgba(91, 75, 214, 0.07);
+  --muted-foreground: rgba(22, 22, 29, 0.64);
 
-  --border: rgba(36, 28, 20, 0.12);
-  --input: rgba(36, 28, 20, 0.18);
-  --ring: oklch(56% 0.14 55);
+  --border: rgba(22, 22, 29, 0.11);
+  --input: rgba(22, 22, 29, 0.18);
+  --ring: #5b4bd6;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
 
   --radius: 1.25rem;
-  --shadow-card: 0 1px 2px rgba(44, 36, 26, 0.04), 0 16px 36px rgba(163, 101, 44, 0.09);
+  --shadow-card: 0 1px 2px rgba(22, 22, 29, 0.04), 0 16px 36px rgba(91, 75, 214, 0.08);
 
-  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.16) 0%, transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.12) 0%, transparent 55%);
+  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(91, 75, 214, 0.09) 0%, transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(157, 144, 255, 0.1) 0%, transparent 55%);
 }
 
 @theme inline {
@@ -90,66 +91,66 @@
  */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --background: #17110b;
-    --foreground: #f3ead9;
+    --background: #0e0e13;
+    --foreground: #ececf1;
 
-    --card: rgba(255, 235, 215, 0.075);
-    --card-foreground: #f3ead9;
-    --card-edge: rgba(255, 235, 215, 0.15);
+    --card: rgba(220, 215, 255, 0.055);
+    --card-foreground: #ececf1;
+    --card-edge: rgba(220, 215, 255, 0.13);
 
-    --primary: oklch(72% 0.13 55);
-    --primary-foreground: #17110b;
+    --primary: #9d90ff;
+    --primary-foreground: #0e0e13;
 
-    --accent: oklch(72% 0.13 55);
-    --accent-foreground: #17110b;
-    --accent-tint: oklch(72% 0.065 55);
+    --accent: #c4bcff;
+    --accent-foreground: #0e0e13;
+    --accent-tint: rgba(157, 144, 255, 0.3);
 
-    --muted: rgba(217, 140, 79, 0.16);
-    --muted-foreground: rgba(243, 234, 217, 0.58);
+    --muted: rgba(157, 144, 255, 0.12);
+    --muted-foreground: rgba(236, 236, 241, 0.6);
 
-    --border: rgba(243, 234, 217, 0.14);
-    --input: rgba(243, 234, 217, 0.2);
-    --ring: oklch(72% 0.13 55);
+    --border: rgba(236, 236, 241, 0.11);
+    --input: rgba(236, 236, 241, 0.18);
+    --ring: #9d90ff;
 
     --destructive: #f87171;
     --destructive-foreground: #2a0b0b;
 
     --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
 
-    --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.18) 0%, transparent 60%),
-      radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.1) 0%, transparent 55%);
+    --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(110, 90, 255, 0.16) 0%, transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(196, 188, 255, 0.05) 0%, transparent 55%);
   }
 }
 
 :root[data-theme="dark"] {
-  --background: #17110b;
-  --foreground: #f3ead9;
+  --background: #0e0e13;
+  --foreground: #ececf1;
 
-  --card: rgba(255, 235, 215, 0.075);
-  --card-foreground: #f3ead9;
-  --card-edge: rgba(255, 235, 215, 0.15);
+  --card: rgba(220, 215, 255, 0.055);
+  --card-foreground: #ececf1;
+  --card-edge: rgba(220, 215, 255, 0.13);
 
-  --primary: oklch(72% 0.13 55);
-  --primary-foreground: #17110b;
+  --primary: #9d90ff;
+  --primary-foreground: #0e0e13;
 
-  --accent: oklch(72% 0.13 55);
-  --accent-foreground: #17110b;
-  --accent-tint: oklch(72% 0.065 55);
+  --accent: #c4bcff;
+  --accent-foreground: #0e0e13;
+  --accent-tint: rgba(157, 144, 255, 0.3);
 
-  --muted: rgba(217, 140, 79, 0.16);
-  --muted-foreground: rgba(243, 234, 217, 0.58);
+  --muted: rgba(157, 144, 255, 0.12);
+  --muted-foreground: rgba(236, 236, 241, 0.6);
 
-  --border: rgba(243, 234, 217, 0.14);
-  --input: rgba(243, 234, 217, 0.2);
-  --ring: oklch(72% 0.13 55);
+  --border: rgba(236, 236, 241, 0.11);
+  --input: rgba(236, 236, 241, 0.18);
+  --ring: #9d90ff;
 
   --destructive: #f87171;
   --destructive-foreground: #2a0b0b;
 
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
 
-  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(217, 140, 79, 0.18) 0%, transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(240, 184, 110, 0.1) 0%, transparent 55%);
+  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(110, 90, 255, 0.16) 0%, transparent 60%),
+    radial-gradient(900px 480px at 100% 0%, rgba(196, 188, 255, 0.05) 0%, transparent 55%);
 }
 
 body {

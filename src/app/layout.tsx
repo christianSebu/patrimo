@@ -39,6 +39,8 @@ const sourceSerif = Source_Serif_4({
 export const metadata: Metadata = {
   title: "Patrimo",
   description: "Agrégateur patrimonial personnel",
+  // Usage personnel : aucune page (vitrine comprise) ne doit être indexée.
+  robots: { index: false, follow: false },
   manifest: "/manifest.webmanifest",
   icons: {
     icon: "/api/icon/32",
@@ -53,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#a3652c",
+  themeColor: "#5b4bd6",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

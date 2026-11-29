@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const NAV_ITEMS = [
-  { href: "/", label: "Accueil" },
+  { href: "/tableau-de-bord", label: "Tableau de bord" },
   { href: "/actifs", label: "Actifs", alsoActiveOn: ["/comptes", "/biens", "/autres-actifs"] },
   { href: "/credits", label: "Passif" },
   { href: "/budget", label: "Budget" },
@@ -19,9 +19,7 @@ export function NavLinks() {
     <>
       {NAV_ITEMS.map((item) => {
         const isActive =
-          item.href === "/"
-            ? pathname === "/"
-            : pathname.startsWith(item.href) || (item.alsoActiveOn?.some((p) => pathname.startsWith(p)) ?? false);
+          pathname.startsWith(item.href) || (item.alsoActiveOn?.some((p) => pathname.startsWith(p)) ?? false);
         return (
           <Link
             key={item.href}
