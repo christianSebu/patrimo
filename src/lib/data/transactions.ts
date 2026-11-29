@@ -225,10 +225,68 @@ export async function listTransactions(filters: TransactionFilters = {}) {
   });
 }
 
+const echapperRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+// Mots du libellé qui ne bougent pas d'un mois à l'autre : tout mot contenant
+// un chiffre (date, n° de carte, référence, montant) est retiré.
+function motsStables(label: string): string[] {
+  return label.split(/\s+/).filter((m) => m && !/\d/.test(m));
+}
+
+// Mots trop génériques pour identifier un commerçant à eux seuls : une règle
+// « PAIEMENT CB PARIS » attraperait toutes les dépenses par carte à Paris.
+const MOTS_GENERIQUES = new Set([
+  "PAIEMENT", "PAIEM", "CB", "CARTE", "PSC", "PRLV", "PRELEVEMENT", "SEPA", "VIR", "VIREMENT", "RETRAIT", "DAB",
+  "FACT", "FACTURE", "ECH", "PARIS", "EUR", "DONT", "TVA", "DU", "DE", "LA", "LE", "LES", "DES", "ET",
+]);
+
+// Clé d'un commerçant pour regrouper ses transactions (vue « à catégoriser ») :
+// deux libellés qui ne diffèrent que par leurs dates/numéros ont la même clé.
+export function cleCommercant(label: string): string {
+  const mots = motsStables(label);
+  return (mots.length > 0 ? mots.join(" ") : label).toUpperCase();
+}
+
+// Motif de règle appris d'une correction manuelle : les mots stables dans
+// l'ordre, en tolérant entre eux les mots à chiffres qui changent à chaque
+// opération. Repli sur le libellé exact si rien de distinctif ne reste.
+export function motifDepuisLibelle(label: string): string {
+  const mots = motsStables(label);
+  const distinctifs = mots.filter((m) => m.length >= 3 && !MOTS_GENERIQUES.has(m.toUpperCase()));
+  if (distinctifs.length === 0) return echapperRegex(label);
+  return mots.map(echapperRegex).join("\\s+(?:\\S*\\d\\S*\\s+)*");
+}
+
+// Transactions non catégorisées (hors virements internes) regroupées par
+// commerçant, les plus fréquents d'abord — catégoriser l'exemple d'un groupe
+// avec « règle » cochée catégorise tout le groupe (recategorizeUncategorized).
+export async function listGroupesACategoriser(limite = 30) {
+  const pending = await prisma.transaction.findMany({
+    where: { categoryId: null, isInternalTransfer: false },
+    select: { id: true, label: true, amount: true },
+    orderBy: { bookingDate: "desc" },
+  });
+  const groupes = new Map<string, { cle: string; exempleId: string; exempleLibelle: string; nombre: number; total: number }>();
+  for (const t of pending) {
+    const cle = cleCommercant(t.label);
+    const g = groupes.get(cle);
+    if (g) {
+      g.nombre++;
+      g.total += Number(t.amount);
+    } else {
+      groupes.set(cle, { cle, exempleId: t.id, exempleLibelle: t.label, nombre: 1, total: Number(t.amount) });
+    }
+  }
+  return [...groupes.values()]
+    .filter((g) => g.nombre >= 2)
+    .sort((a, b) => b.nombre - a.nombre)
+    .slice(0, limite);
+}
+
 // §7.4 fin — catégorisation manuelle, avec apprentissage optionnel : crée
-// une règle USER à partir du libellé exact (échappé pour usage en regex
-// littérale), pour que les prochaines transactions identiques se
-// catégorisent seules. La règle est aussi appliquée tout de suite aux autres
+// une règle USER à partir des mots stables du libellé (motifDepuisLibelle),
+// pour que les prochaines transactions du même commerçant se catégorisent
+// seules. La règle est aussi appliquée tout de suite aux autres
 // transactions non catégorisées déjà en base (sinon elle ne vaudrait que
 // pour les prochaines synchros, et le backlog resterait à traiter à la main).
 export async function categorizeTransaction(transactionId: string, categoryId: string, createRule: boolean) {
@@ -239,7 +297,7 @@ export async function categorizeTransaction(transactionId: string, categoryId: s
   });
 
   if (createRule) {
-    const pattern = transaction.label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const pattern = motifDepuisLibelle(transaction.label);
     const existing = await prisma.categorizationRule.findFirst({ where: { pattern, source: "USER" } });
     if (!existing) {
       await prisma.categorizationRule.create({

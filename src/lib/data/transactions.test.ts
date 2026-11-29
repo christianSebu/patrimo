@@ -1,7 +1,33 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma } from "@/generated/prisma/client";
-import { cleRepli, apparierVirements } from "./transactions";
+import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant } from "./transactions";
+
+const regle = (libelle: string) => new RegExp(motifDepuisLibelle(libelle), "i");
+
+test("règle apprise : reconnaît le même commerçant le mois suivant", () => {
+  const r = regle("PAIEMENT PSC 1203 LYON 3E ARR COMPOSE CAR");
+  assert.ok(r.test("PAIEMENT PSC 0104 LYON 3E ARR COMPOSE CAR"));
+  assert.ok(r.test("PAIEMENT PSC 2911 LYON 3E ARR COMPOSE CAR CARTE 4000XXXX0000"));
+  assert.ok(!r.test("PAIEMENT PSC 0104 LYON 3E ARR BOULANGERIE"));
+});
+
+test("règle apprise : caractères spéciaux échappés, prélèvement récurrent", () => {
+  const r = regle("ECH PRET CAP+IN 10274 001 0045");
+  assert.ok(r.test("ECH PRET CAP+IN 10274 002 0046"));
+  assert.ok(regle("PRLV SEPA KEYYO PRELEVEMENT KEYYO DU 05/11").test("PRLV SEPA KEYYO PRELEVEMENT KEYYO DU 05/12"));
+});
+
+test("libellé sans mot distinctif : repli sur le libellé exact", () => {
+  const r = regle("PAIEMENT CB 1203 PARIS");
+  assert.ok(r.test("PAIEMENT CB 1203 PARIS"));
+  assert.ok(!r.test("PAIEMENT CB 0104 PARIS"));
+});
+
+test("clé commerçant : mêmes mots stables = même groupe", () => {
+  assert.equal(cleCommercant("MAGASIN U PSC 1203 RUNGIS"), cleCommercant("Magasin U PSC 0104 Rungis"));
+  assert.notEqual(cleCommercant("MAGASIN U PSC 1203 RUNGIS"), cleCommercant("AMAZON PAYMENTS PARIS 1203"));
+});
 
 const tx = (id: string, accountId: string, amount: number, jour: string) => ({ id, accountId, amount, bookingDate: new Date(jour) });
 

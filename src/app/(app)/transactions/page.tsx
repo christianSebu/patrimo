@@ -2,6 +2,7 @@ import {
   listTransactions,
   listAccountsWithApiSync,
   listCategoriesFlat,
+  listGroupesACategoriser,
   type TransactionFilters,
 } from "@/lib/data/transactions";
 import { formatDate } from "@/lib/format";
@@ -27,10 +28,11 @@ export default async function TransactionsPage({
     uncategorizedOnly: sp.uncategorized === "1",
   };
 
-  const [transactions, apiAccounts, categories] = await Promise.all([
+  const [transactions, apiAccounts, categories, groupes] = await Promise.all([
     listTransactions(filters),
     listAccountsWithApiSync(),
     listCategoriesFlat(),
+    listGroupesACategoriser(),
   ]);
 
   return (
@@ -66,6 +68,52 @@ export default async function TransactionsPage({
           ↻ Recatégoriser les transactions en attente
         </button>
       </form>
+
+      {groupes.length > 0 && (
+        <details open className="rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+          <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
+            À catégoriser par commerçant · {groupes.length} groupe{groupes.length > 1 ? "s" : ""}
+            <span className="ml-2 font-normal text-muted-foreground">
+              une catégorie choisie ici crée une règle et s&apos;applique à tout le groupe, et aux mois suivants
+            </span>
+          </summary>
+          <div className="divide-y divide-border border-t border-border">
+            {groupes.map((g) => (
+              <div key={g.cle} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">{g.cle}</div>
+                  <div className="truncate text-xs text-muted-foreground" title={g.exempleLibelle}>
+                    {g.nombre} transactions · ex. {g.exempleLibelle}
+                  </div>
+                </div>
+                <div className={`shrink-0 text-sm font-medium tabular-nums ${g.total >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  <Amount value={g.total} />
+                </div>
+                <form action={categorizeTransactionAction.bind(null, g.exempleId)} className="flex shrink-0 items-center gap-1.5">
+                  <input type="hidden" name="createRule" value="on" />
+                  <select
+                    name="categoryId"
+                    defaultValue=""
+                    className="rounded-lg border border-input bg-transparent px-2 py-1 text-xs focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  >
+                    <option value="" disabled>
+                      Choisir…
+                    </option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <button type="submit" className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted">
+                    OK
+                  </button>
+                </form>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
 
       {apiAccounts.length > 0 && (
         <div className="flex flex-wrap items-center gap-2">
