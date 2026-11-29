@@ -138,14 +138,11 @@ export async function getAccountTransactions(
   options?: { continuationKey?: string; dateFrom?: string }
 ): Promise<{ transactions: EbTransaction[]; continuation_key?: string }> {
   const params = new URLSearchParams();
-  // continuation_key encapsule déjà la requête d'origine côté Enable Banking
-  // (dont son date_from) — le repasser en plus sur les pages suivantes n'a
-  // pas de sens, seule la première page en a besoin.
-  if (options?.continuationKey) {
-    params.set("continuation_key", options.continuationKey);
-  } else if (options?.dateFrom) {
-    params.set("date_from", options.dateFrom);
-  }
+  // Les pages suivantes doivent répéter exactement les paramètres de la
+  // première : sans date_from à côté de continuation_key, Enable Banking
+  // répond 422 « dateFrom in request is not the same as in continuationKey ».
+  if (options?.dateFrom) params.set("date_from", options.dateFrom);
+  if (options?.continuationKey) params.set("continuation_key", options.continuationKey);
   const query = params.toString() ? `?${params.toString()}` : "";
   return ebFetch(`/accounts/${accountUid}/transactions${query}`);
 }
