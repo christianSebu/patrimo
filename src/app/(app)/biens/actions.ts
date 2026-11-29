@@ -1,5 +1,6 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -61,6 +62,7 @@ function optionalDate(formData: FormData, key: string): Date | undefined {
 }
 
 export async function createPropertyAction(formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim() || undefined;
@@ -84,6 +86,7 @@ export async function createPropertyAction(formData: FormData) {
 }
 
 export async function updatePropertyAction(propertyId: string, formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const address = String(formData.get("address") ?? "").trim() || undefined;
@@ -106,18 +109,21 @@ export async function updatePropertyAction(propertyId: string, formData: FormDat
 }
 
 export async function estimatePropertyAction(propertyId: string) {
+  await exigerSession();
   await estimatePropertyViaEstima(propertyId);
   revalidatePath("/biens");
   revalidatePath(`/biens/${propertyId}`);
 }
 
 export async function setPropertyActiveAction(propertyId: string, isActive: boolean) {
+  await exigerSession();
   await setPropertyActive(propertyId, isActive);
   revalidatePath("/biens");
   revalidatePath(`/biens/${propertyId}`);
 }
 
 export async function deletePropertyAction(propertyId: string) {
+  await exigerSession();
   await deletePropertyIfEmpty(propertyId);
   revalidatePath("/biens");
   redirect("/biens");

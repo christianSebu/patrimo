@@ -1,5 +1,6 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -25,6 +26,7 @@ function optionalDate(formData: FormData, key: string): Date | undefined {
 }
 
 export async function createOtherAssetAction(formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim() || undefined;
@@ -47,6 +49,7 @@ export async function createOtherAssetAction(formData: FormData) {
 }
 
 export async function updateOtherAssetAction(assetId: string, formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const description = String(formData.get("description") ?? "").trim() || undefined;
@@ -68,6 +71,7 @@ export async function updateOtherAssetAction(assetId: string, formData: FormData
 }
 
 export async function submitOtherAssetValuationAction(assetId: string, formData: FormData) {
+  await exigerSession();
   const value = optionalNumber(formData, "value");
   if (value === undefined) {
     throw new Error("Merci de saisir une valeur.");
@@ -78,12 +82,14 @@ export async function submitOtherAssetValuationAction(assetId: string, formData:
 }
 
 export async function setOtherAssetActiveAction(assetId: string, isActive: boolean) {
+  await exigerSession();
   await setOtherAssetActive(assetId, isActive);
   revalidatePath("/actifs");
   revalidatePath(`/autres-actifs/${assetId}`);
 }
 
 export async function deleteOtherAssetAction(assetId: string) {
+  await exigerSession();
   await deleteOtherAssetIfEmpty(assetId);
   revalidatePath("/actifs");
   redirect("/actifs");

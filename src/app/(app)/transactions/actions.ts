@@ -1,10 +1,12 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { syncTransactionsForAccount, categorizeTransaction, recategorizeUncategorized } from "@/lib/data/transactions";
 
 export async function syncTransactionsAction(accountId: string) {
+  await exigerSession();
   try {
     await syncTransactionsForAccount(accountId);
   } catch (error) {
@@ -17,6 +19,7 @@ export async function syncTransactionsAction(accountId: string) {
 }
 
 export async function categorizeTransactionAction(transactionId: string, formData: FormData) {
+  await exigerSession();
   const categoryId = String(formData.get("categoryId") ?? "").trim();
   const createRule = formData.get("createRule") === "on";
   if (!categoryId) throw new Error("Sélectionne une catégorie.");
@@ -26,6 +29,7 @@ export async function categorizeTransactionAction(transactionId: string, formDat
 }
 
 export async function recategorizeAction() {
+  await exigerSession();
   const matched = await recategorizeUncategorized();
   revalidatePath("/transactions");
   redirect(`/transactions?recategorized=${matched}`);

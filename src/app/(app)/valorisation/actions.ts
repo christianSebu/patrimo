@@ -1,10 +1,12 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { revalidatePath } from "next/cache";
 import { submitValuations, type ValuationEntry } from "@/lib/data/valuations";
 import { submitPropertyValuations, type PropertyValuationEntry } from "@/lib/data/properties";
 
 export async function submitValorisationAction(formData: FormData) {
+  await exigerSession();
   const accountEntries: ValuationEntry[] = [];
   const propertyEntries: PropertyValuationEntry[] = [];
 

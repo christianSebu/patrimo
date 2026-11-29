@@ -58,6 +58,13 @@ function mapEbTransaction(accountId: string, t: EbTransaction) {
   };
 }
 
+// Montant normalisé à 2 décimales : la colonne est un Decimal en base et un
+// number à l'import — comparés tels quels, -12.5 et Decimal("-12.50") ne se
+// reconnaissaient pas (doublon à chaque sync, commit 93e2c9b).
+export function cleRepli(date: Date, montant: number | Prisma.Decimal, libelle: string): string {
+  return `${date.toISOString()}|${new Prisma.Decimal(montant).toFixed(2)}|${libelle}`;
+}
+
 // §L7/L9 — récupère les transactions Enable Banking d'un compte API_SYNC,
 // les insère (déduplication par externalId) puis les catégorise via les
 // règles. Suit la pagination continuation_key, plafonnée par sécurité.
@@ -89,41 +96,38 @@ export async function syncTransactionsForAccount(accountId: string) {
     continuationKey = continuation_key;
   }
 
-  const rules = await loadRulesOrdered();
+  // Transactions déjà en base chargées une seule fois (issue #17) : une
+  // requête par transaction reçue, sur 1 an de fenêtre, approchait la limite
+  // de 60 s du cron. Déjà importée = jamais ré-catégorisée ici, pour ne pas
+  // écraser une correction manuelle faite entre-temps.
+  const [rules, existantes] = await Promise.all([
+    loadRulesOrdered(),
+    prisma.transaction.findMany({
+      where: { accountId },
+      select: { externalId: true, bookingDate: true, amount: true, label: true },
+    }),
+  ]);
+  const idsConnus = new Set(existantes.map((e) => e.externalId).filter((id) => id !== null));
+  // Certaines banques (constaté sur Crédit Mutuel via Enable Banking) ne
+  // fournissent pas de transaction_id : clé de repli date + montant +
+  // libellé. Imparfaite (deux vraies transactions identiques le même jour
+  // seraient fusionnées), mais bien moins mauvaise que dupliquer à chaque
+  // sync, la fenêtre renvoyée par l'API recouvrant les jours déjà vus.
+  const clesSansId = new Set(
+    existantes.filter((e) => e.externalId === null).map((e) => cleRepli(e.bookingDate, e.amount, e.label))
+  );
+
   let created = 0;
   for (const t of all) {
     const mapped = mapEbTransaction(accountId, t);
 
     if (mapped.externalId) {
-      const existing = await prisma.transaction.findUnique({
-        where: { accountId_externalId: { accountId, externalId: mapped.externalId } },
-      });
-      // Déjà importée : jamais ré-catégorisée automatiquement ici, pour ne
-      // pas écraser une correction manuelle faite entre-temps.
-      if (existing) continue;
+      if (idsConnus.has(mapped.externalId)) continue;
+      idsConnus.add(mapped.externalId);
     } else {
-      // Certaines banques (constaté sur Crédit Mutuel via Enable Banking) ne
-      // fournissent pas de transaction_id — sans ce garde-fou, chaque sync
-      // réinsérait ces transactions en double (la fenêtre glissante
-      // renvoyée par l'API recouvre les jours déjà synchronisés). Clé de
-      // repli imparfaite (deux vraies transactions identiques le même jour
-      // seraient à tort déduplifiées), mais bien moins mauvaise que
-      // dupliquer systématiquement.
-      //
-      // `amount` doit être un Prisma.Decimal, jamais un number brut : un
-      // number JS dans un filtre sur une colonne Decimal ne matche pas les
-      // lignes existantes (constaté en base — chaque sync recréait un
-      // doublon faute de correspondance).
-      const existing = await prisma.transaction.findFirst({
-        where: {
-          accountId,
-          externalId: null,
-          bookingDate: mapped.bookingDate,
-          amount: new Prisma.Decimal(mapped.amount.toFixed(2)),
-          label: mapped.label,
-        },
-      });
-      if (existing) continue;
+      const cle = cleRepli(mapped.bookingDate, mapped.amount, mapped.label);
+      if (clesSansId.has(cle)) continue;
+      clesSansId.add(cle);
     }
 
     const categoryId = matchTransaction(rules, mapped);
@@ -137,17 +141,12 @@ export async function syncTransactionsForAccount(accountId: string) {
 
 // §7.4 point 3 — appariement montant opposé (±0,01€) ±3 jours entre deux
 // comptes différents. Mono-utilisateur : tous les comptes de la base sont
-// "nous", pas besoin de vérifier la propriété commune. Auto-limité dans le
-// temps : une transaction déjà taguée transfert n'est plus jamais réexaminée.
-export async function detectInternalTransfers() {
-  const transferCategory = await prisma.category.findFirst({ where: { type: "TRANSFERT" } });
-  const candidates = await prisma.transaction.findMany({
-    where: { isInternalTransfer: false },
-    select: { id: true, accountId: true, amount: true, bookingDate: true },
-  });
+// "nous", pas besoin de vérifier la propriété commune.
+type CandidatVirement = { id: string; accountId: string; amount: number | Prisma.Decimal; bookingDate: Date };
 
+export function apparierVirements(candidates: CandidatVirement[]): [string, string][] {
+  const paires: [string, string][] = [];
   const used = new Set<string>();
-  let matched = 0;
   for (let i = 0; i < candidates.length; i++) {
     const a = candidates[i];
     if (used.has(a.id)) continue;
@@ -160,15 +159,43 @@ export async function detectInternalTransfers() {
 
       used.add(a.id);
       used.add(b.id);
-      matched++;
-      await prisma.transaction.updateMany({
-        where: { id: { in: [a.id, b.id] } },
-        data: { isInternalTransfer: true, categoryId: transferCategory?.id },
-      });
+      paires.push([a.id, b.id]);
       break;
     }
   }
-  return matched;
+  return paires;
+}
+
+// Fenêtre de 30 jours (issue #19) : sans elle, chaque synchro repassait sur
+// toutes les transactions jamais appariées depuis le début (O(n²), une fois
+// par compte). Un virement interne arrive sur l'autre compte en 3 jours au
+// plus, 30 jours couvrent largement un retard de synchro.
+const FENETRE_VIREMENTS_JOURS = 30;
+
+export async function detectInternalTransfers() {
+  const transferCategory = await prisma.category.findFirst({ where: { type: "TRANSFERT" } });
+  const candidates = await prisma.transaction.findMany({
+    where: {
+      isInternalTransfer: false,
+      bookingDate: { gte: new Date(Date.now() - FENETRE_VIREMENTS_JOURS * 86_400_000) },
+    },
+    select: { id: true, accountId: true, amount: true, bookingDate: true },
+  });
+
+  const paires = apparierVirements(candidates);
+  for (const ids of paires) {
+    await prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { isInternalTransfer: true } });
+    // Une catégorie déjà présente (souvent corrigée à la main) n'est jamais
+    // écrasée : le budget exclut de toute façon les virements internes via
+    // isInternalTransfer, la catégorie Transfert n'est qu'un libellé.
+    if (transferCategory) {
+      await prisma.transaction.updateMany({
+        where: { id: { in: ids }, categoryId: null },
+        data: { categoryId: transferCategory.id },
+      });
+    }
+  }
+  return paires.length;
 }
 
 export async function listAccountsWithApiSync() {

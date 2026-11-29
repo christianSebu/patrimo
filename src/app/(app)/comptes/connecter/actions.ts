@@ -1,10 +1,12 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { redirect } from "next/navigation";
 import { startConnection } from "@/lib/data/connections";
 import { getBaseUrl } from "@/lib/base-url";
 
 export async function startConnectionAction(formData: FormData) {
+  await exigerSession();
   const institutionId = String(formData.get("institutionId"));
   const ownerId = String(formData.get("ownerId"));
   if (!institutionId || !ownerId) {

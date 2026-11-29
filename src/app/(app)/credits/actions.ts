@@ -1,5 +1,6 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -96,12 +97,14 @@ function parseLoanInput(formData: FormData): CreateLoanInput {
 }
 
 export async function createLoanAction(formData: FormData) {
+  await exigerSession();
   const loan = await createLoan(parseLoanInput(formData));
   revalidatePath("/credits");
   redirect(`/credits/${loan.id}`);
 }
 
 export async function updateLoanParametersAction(loanId: string, formData: FormData) {
+  await exigerSession();
   await updateLoanParameters(loanId, parseLoanInput(formData));
   revalidatePath("/credits");
   revalidatePath(`/credits/${loanId}`);
@@ -109,6 +112,7 @@ export async function updateLoanParametersAction(loanId: string, formData: FormD
 }
 
 export async function updateLoanMetadataAction(loanId: string, formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const loanType = String(formData.get("loanType")) as LoanType;
@@ -127,12 +131,14 @@ export async function updateLoanMetadataAction(loanId: string, formData: FormDat
 }
 
 export async function deleteLoanAction(loanId: string) {
+  await exigerSession();
   await deleteLoan(loanId);
   revalidatePath("/credits");
   redirect("/credits");
 }
 
 export async function applyLoanEventAction(loanId: string, formData: FormData) {
+  await exigerSession();
   const eventType = String(formData.get("eventType")) as LoanEventType;
   const effectiveDate = requireDate(formData, "effectiveDate");
   const note = String(formData.get("note") ?? "").trim() || undefined;

@@ -32,6 +32,17 @@ model AuthUser {
   createdAt    DateTime @default(now())
 }
 
+// Tentatives de connexion par IP (issue #18), pour limiter les essais de mot
+// de passe. `cle` = hash de l'IP (jamais l'IP en clair). Lignes de plus de
+// 24 h supprimées au fil des connexions (src/lib/limite-debit.ts).
+model TentativeAcces {
+  id        String   @id @default(cuid())
+  cle       String
+  createdAt DateTime @default(now())
+
+  @@index([cle, createdAt])
+}
+
 // ---------------------------------------------------------------------------
 // Détenteurs & institutions
 // ---------------------------------------------------------------------------

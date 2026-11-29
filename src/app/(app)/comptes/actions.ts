@@ -1,5 +1,6 @@
 "use server";
 
+import { exigerSession } from "@/lib/exiger-session";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import {
@@ -30,6 +31,7 @@ function parseOptionalNumber(value: FormDataEntryValue | null): number | undefin
 }
 
 export async function createAccountAction(formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const institutionName = String(formData.get("institutionName") ?? "").trim();
   const label = String(formData.get("label") ?? "").trim();
@@ -57,6 +59,7 @@ export async function createAccountAction(formData: FormData) {
 }
 
 export async function updateAccountAction(accountId: string, formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const institutionName = String(formData.get("institutionName") ?? "").trim();
@@ -83,6 +86,7 @@ export async function updateAccountAction(accountId: string, formData: FormData)
 }
 
 export async function mergeAccountAction(manualAccountId: string, formData: FormData) {
+  await exigerSession();
   const apiAccountId = String(formData.get("apiAccountId") ?? "").trim();
   if (!apiAccountId) {
     throw new Error("Sélectionne le compte connecté à fusionner.");
@@ -93,6 +97,7 @@ export async function mergeAccountAction(manualAccountId: string, formData: Form
 }
 
 export async function createCryptoAccountAction(formData: FormData) {
+  await exigerSession();
   const ownerId = String(formData.get("ownerId"));
   const label = String(formData.get("label") ?? "").trim();
   const cryptoChain = String(formData.get("cryptoChain")) as CryptoChain;
@@ -122,6 +127,7 @@ export async function createCryptoAccountAction(formData: FormData) {
 }
 
 export async function refreshCryptoBalanceAction(accountId: string) {
+  await exigerSession();
   try {
     await refreshCryptoBalance(accountId);
   } catch (error) {
@@ -142,6 +148,7 @@ export async function refreshCryptoBalanceAction(accountId: string) {
 // DSP2 proche de l'expiration (L8) sans perdre l'historique (réconciliation
 // par IBAN déjà en place dans startConnection/completeConnection).
 export async function reconnectAccountAction(accountId: string) {
+  await exigerSession();
   const account = await getAccountConnectionInfo(accountId);
   if (account.feedMode !== "API_SYNC") {
     throw new Error("Ce compte n'est pas connecté à une banque.");
@@ -152,18 +159,21 @@ export async function reconnectAccountAction(accountId: string) {
 }
 
 export async function setAccountActiveAction(accountId: string, isActive: boolean) {
+  await exigerSession();
   await setAccountActive(accountId, isActive);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
 }
 
 export async function deleteAccountAction(accountId: string) {
+  await exigerSession();
   await deleteAccountIfEmpty(accountId);
   revalidatePath("/comptes");
   redirect("/comptes");
 }
 
 export async function addPositionAction(accountId: string, formData: FormData) {
+  await exigerSession();
   const isin = String(formData.get("isin") ?? "").trim();
   const label = String(formData.get("label") ?? "").trim();
   const quantity = parseOptionalNumber(formData.get("quantity"));
@@ -186,6 +196,7 @@ export async function addPositionAction(accountId: string, formData: FormData) {
 }
 
 export async function updatePositionQuantityAction(holdingId: string, formData: FormData) {
+  await exigerSession();
   const quantity = parseOptionalNumber(formData.get("quantity"));
   if (quantity === undefined) {
     throw new Error("Quantité invalide.");
@@ -197,6 +208,7 @@ export async function updatePositionQuantityAction(holdingId: string, formData: 
 }
 
 export async function deletePositionAction(holdingId: string) {
+  await exigerSession();
   const accountId = await deletePosition(holdingId);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
@@ -204,6 +216,7 @@ export async function deletePositionAction(holdingId: string) {
 }
 
 export async function setCashPositionAction(accountId: string, formData: FormData) {
+  await exigerSession();
   const amount = parseOptionalNumber(formData.get("amount"));
   if (amount === undefined || amount < 0) {
     throw new Error("Montant invalide.");
@@ -215,6 +228,7 @@ export async function setCashPositionAction(accountId: string, formData: FormDat
 }
 
 export async function removeCashPositionAction(accountId: string) {
+  await exigerSession();
   await removeCashPosition(accountId);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
@@ -222,6 +236,7 @@ export async function removeCashPositionAction(accountId: string) {
 }
 
 export async function refreshPositionsAction(accountId: string) {
+  await exigerSession();
   const result = await refreshAccountPositions(accountId);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);

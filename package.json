@@ -7,13 +7,14 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "test": "tsx --env-file-if-exists=.env --test \"src/lib/**/*.test.ts\""
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "jsonwebtoken": "^9.0.3",
-    "next": "^15",
+    "next": "^16.4.6",
     "next-auth": "^5.0.0-beta.32",
     "pg": "^8.23.0",
     "react": "^19",
