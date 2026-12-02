@@ -1,4 +1,4 @@
-import { AccountType, FiscalEnvelope, AssetBucket } from "@/generated/prisma/client";
+import { AccountType, FiscalEnvelope, AssetBucket, OwnerType } from "@/generated/prisma/client";
 
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   COMPTE_COURANT: "Compte courant",
@@ -60,6 +60,22 @@ export function suggestFiscalEnvelope(accountType: AccountType): FiscalEnvelope 
 // ici comme long terme malgré l'absence de blocage légal strict).
 export function isLiquidAccountType(accountType: AccountType): boolean {
   return accountType !== "ASSURANCE_VIE" && accountType !== "PER_INDIVIDUEL" && accountType !== "PER_ENTREPRISE";
+}
+
+// Budget (issue #24) : seul le compte courant d'un détenteur personnel sert
+// la vie de tous les jours par défaut — ni les comptes de l'EURL/SCI (leur CA
+// et leurs charges fausseraient le budget perso), ni les livrets, ni
+// l'investissement. Modifiable ensuite sur la fiche du compte.
+export function inclusDansBudgetParDefaut(accountType: AccountType, ownerType: OwnerType): boolean {
+  return accountType === "COMPTE_COURANT" && ownerType === "PERSONNEL";
+}
+
+// Matelas de sécurité (issue #29) : épargne de précaution disponible tout de
+// suite et sans risque de perte — comptes courants et livrets, comme Finary.
+// Pas le PEA, la crypto ni le PEL, que isLiquidAccountType compte comme liquides.
+const TYPES_EPARGNE_PRECAUTION = new Set<AccountType>(["COMPTE_COURANT", "LIVRET_A", "LDDS", "LEP", "LIVRET_BANCAIRE"]);
+export function estEpargneDePrecaution(accountType: AccountType): boolean {
+  return TYPES_EPARGNE_PRECAUTION.has(accountType);
 }
 
 // Nom de l'AssetClass seedée (voir prisma/seed.ts) à utiliser par défaut

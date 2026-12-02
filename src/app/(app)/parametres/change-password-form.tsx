@@ -33,8 +33,8 @@ export function ChangePasswordForm() {
         placeholder="Confirmer le nouveau mot de passe"
         className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
       />
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-green-600">Mot de passe mis à jour.</p>}
+      {state.error && <p className="text-sm text-negatif">{state.error}</p>}
+      {state.success && <p className="text-sm text-positif">Mot de passe mis à jour.</p>}
       <button
         type="submit"
         disabled={isPending}

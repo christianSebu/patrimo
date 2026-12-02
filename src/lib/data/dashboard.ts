@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
-import { isLiquidAccountType } from "@/lib/account-labels";
+import { isLiquidAccountType, estEpargneDePrecaution } from "@/lib/account-labels";
+import { agregerBudget, debutDuMois } from "@/lib/budget-calcul";
 import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
 
 function round2(n: number): number {
@@ -192,14 +193,12 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   };
 }
 
-function startOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
-
 export type FinancialHealthIndicators = {
   debtRatio: number | null; // §7.3 : mensualités crédits / revenus mensuels, en %
   safetyCushionMonths: number | null; // liquidités disponibles / dépenses mensuelles moyennes
-  netSavingsThisMonth: number | null; // revenus − dépenses du mois en cours, hors virements internes
+  netSavingsThisMonth: number | null; // excédent : revenus − dépenses du mois en cours, hors virements internes
+  // Transactions des 3 derniers mois et du mois en cours ignorées faute de catégorie (issue #25).
+  nonCategorisees: number;
 };
 
 // §7.3 — nécessite des transactions catégorisées (lot L9), d'où `null`
@@ -208,7 +207,7 @@ export type FinancialHealthIndicators = {
 // et le matelas de sécurité (lisse les mois irréguliers) ; l'épargne nette,
 // elle, porte spécifiquement sur le mois calendaire en cours (§7.3).
 export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise<FinancialHealthIndicators> {
-  const empty: FinancialHealthIndicators = { debtRatio: null, safetyCushionMonths: null, netSavingsThisMonth: null };
+  const empty: FinancialHealthIndicators = { debtRatio: null, safetyCushionMonths: null, netSavingsThisMonth: null, nonCategorisees: 0 };
 
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
@@ -218,13 +217,17 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
   // budget courant, même s'ils appartiennent au bon détenteur).
   const accounts = await prisma.account.findMany({
     where: { ...ownerWhere, isActive: true, includeInBudget: true },
-    select: { id: true },
+    select: { id: true, ownerId: true },
   });
   const accountIds = accounts.map((a) => a.id);
   if (accountIds.length === 0) return empty;
+  // Périmètre unique des trois indicateurs (issue #29) : les détenteurs des
+  // comptes du budget. En vue Consolidé, les crédits et la trésorerie de la
+  // SCI ne sont donc plus rapportés aux seuls revenus du budget personnel.
+  const perimetre = [...new Set(accounts.map((a) => a.ownerId))];
 
   const now = new Date();
-  const thisMonthStart = startOfMonth(now);
+  const thisMonthStart = debutDuMois(now);
   const threeMonthsAgoStart = addMonths(thisMonthStart, -3);
 
   const transactions = await prisma.transaction.findMany({
@@ -232,32 +235,26 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
       accountId: { in: accountIds },
       isInternalTransfer: false,
       bookingDate: { gte: threeMonthsAgoStart },
-      categoryId: { not: null },
     },
-    select: { amount: true, bookingDate: true, category: { select: { type: true } } },
+    select: { amount: true, bookingDate: true, categoryId: true, category: { select: { type: true, name: true } } },
   });
-  if (transactions.length === 0) return empty;
+  const nonCategorisees = transactions.filter((t) => !t.category).length;
+  if (transactions.length === nonCategorisees) return { ...empty, nonCategorisees };
 
-  let revenue3m = 0;
-  let expense3m = 0;
-  let revenueThisMonth = 0;
-  let expenseThisMonth = 0;
-  for (const t of transactions) {
-    const amount = Number(t.amount);
-    const isThisMonth = t.bookingDate.getTime() >= thisMonthStart.getTime();
-    if (t.category?.type === "REVENU") {
-      revenue3m += amount;
-      if (isThisMonth) revenueThisMonth += amount;
-    } else if (t.category?.type === "DEPENSE") {
-      expense3m += Math.abs(amount);
-      if (isThisMonth) expenseThisMonth += Math.abs(amount);
-    }
-  }
+  // Même calcul que la page Budget (issue #23 : remboursements déduits).
+  const versBudget = (ts: typeof transactions) =>
+    agregerBudget(
+      ts
+        .filter((t) => t.category)
+        .map((t) => ({ amount: Number(t.amount), type: t.category!.type, categoryId: t.categoryId!, categorie: t.category!.name }))
+    );
+  const sur3Mois = versBudget(transactions.filter((t) => t.bookingDate.getTime() < thisMonthStart.getTime()));
+  const ceMois = versBudget(transactions.filter((t) => t.bookingDate.getTime() >= thisMonthStart.getTime()));
 
-  const avgMonthlyRevenue = revenue3m / 3;
-  const avgMonthlyExpense = expense3m / 3;
+  const avgMonthlyRevenue = sur3Mois.revenus / 3;
+  const avgMonthlyExpense = sur3Mois.depenses / 3;
 
-  const loans = await prisma.loan.findMany({ where: ownerWhere, select: { id: true } });
+  const loans = await prisma.loan.findMany({ where: { ownerId: { in: perimetre } }, select: { id: true } });
   const loanIds = loans.map((l) => l.id);
   const currentSchedules = loanIds.length
     ? await prisma.loanSchedule.findMany({
@@ -269,14 +266,20 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
 
   const debtRatio = avgMonthlyRevenue > 0 ? round2((monthlyLoanPayments / avgMonthlyRevenue) * 100) : null;
 
-  const snapshot = await getNetWorthSnapshot(filter, now);
-  const safetyCushionMonths =
-    avgMonthlyExpense > 0 ? round2(snapshot.liquidVsLocked.liquid / avgMonthlyExpense) : null;
+  const comptesPrecaution = await prisma.account.findMany({
+    where: { ownerId: { in: perimetre }, isActive: true },
+    select: { accountType: true, currentBalance: true },
+  });
+  const epargnePrecaution = comptesPrecaution
+    .filter((a) => estEpargneDePrecaution(a.accountType))
+    .reduce((s, a) => s + Number(a.currentBalance), 0);
+  const safetyCushionMonths = avgMonthlyExpense > 0 ? round2(epargnePrecaution / avgMonthlyExpense) : null;
 
   return {
     debtRatio,
     safetyCushionMonths,
-    netSavingsThisMonth: round2(revenueThisMonth - expenseThisMonth),
+    netSavingsThisMonth: round2(ceMois.revenus - ceMois.depenses),
+    nonCategorisees,
   };
 }
 

@@ -1,10 +1,6 @@
 import { prisma } from "@/lib/db";
-import { addMonths } from "@/lib/loans/schedule";
 import { resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
-
-function startOfMonth(d: Date): Date {
-  return new Date(d.getFullYear(), d.getMonth(), 1);
-}
+import { agregerBudget, type AgregatBudget, type Periode } from "@/lib/budget-calcul";
 
 export type BudgetAccountSummary = {
   id: string;
@@ -14,91 +10,121 @@ export type BudgetAccountSummary = {
 };
 
 export type BudgetOverview = {
-  revenueThisMonth: number;
-  expenseThisMonth: number;
-  netSavingsThisMonth: number;
-  byCategory: { categoryName: string; value: number }[];
+  actuel: AgregatBudget;
+  precedent: AgregatBudget;
+  // Transactions de la période ignorées faute de catégorie (issue #25).
+  nonCategorisees: { nombre: number; montant: number };
+  // Plafonds du mois (#27) — seulement en vue « mois ».
+  plafonds: Map<string, number>;
+  revenuAttendu: number | null;
+  categoriesDepense: { id: string; name: string }[];
   includedAccounts: BudgetAccountSummary[];
   excludedAccounts: BudgetAccountSummary[];
-  hasCategorizedTransactions: boolean;
 };
 
-// § module Budget — vue d'ensemble simple (pas de plafond par catégorie en
-// V1, juste de la visibilité) : revenus/dépenses du mois calendaire en
-// cours, répartition des dépenses par catégorie, et la liste des comptes
-// pris en compte ou non pour que le filtrage reste transparent.
-export async function getBudgetOverview(filter: OwnerFilter): Promise<BudgetOverview> {
+const vide: AgregatBudget = { revenus: 0, depenses: 0, epargne: 0, parCategorie: [] };
+
+// § module Budget — revenus, dépenses et épargne d'une période (#26) et de
+// la période précédente, sur les seuls comptes de la vie courante, avec la
+// liste des comptes pris en compte ou non pour que le filtrage reste visible.
+export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): Promise<BudgetOverview> {
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
 
-  const accounts = await prisma.account.findMany({
-    where: { ...ownerWhere, isActive: true },
-    include: { institution: true },
-    orderBy: { createdAt: "asc" },
-  });
+  const [accounts, categoriesDepense, plafondsMois, budgetMois] = await Promise.all([
+    prisma.account.findMany({ where: { ...ownerWhere, isActive: true }, include: { institution: true }, orderBy: { createdAt: "asc" } }),
+    // Catégories « feuilles » de dépense : celles sur lesquelles on catégorise.
+    prisma.category.findMany({ where: { type: "DEPENSE", children: { none: {} } }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+    periode.type === "mois" ? prisma.budgetPlafond.findMany({ where: { vue: filter, mois: periode.mois } }) : [],
+    periode.type === "mois" ? prisma.budgetMois.findUnique({ where: { vue_mois: { vue: filter, mois: periode.mois } } }) : null,
+  ]);
 
   const includedAccounts: BudgetAccountSummary[] = [];
   const excludedAccounts: BudgetAccountSummary[] = [];
   for (const a of accounts) {
-    const summary: BudgetAccountSummary = {
-      id: a.id,
-      label: a.label,
-      institutionName: a.institution.name,
-      includeInBudget: a.includeInBudget,
-    };
+    const summary = { id: a.id, label: a.label, institutionName: a.institution.name, includeInBudget: a.includeInBudget };
     (a.includeInBudget ? includedAccounts : excludedAccounts).push(summary);
   }
 
-  const accountIds = includedAccounts.map((a) => a.id);
-  const empty: BudgetOverview = {
-    revenueThisMonth: 0,
-    expenseThisMonth: 0,
-    netSavingsThisMonth: 0,
-    byCategory: [],
+  const base = {
+    plafonds: new Map(plafondsMois.map((p) => [p.categoryId, Number(p.montant)])),
+    revenuAttendu: budgetMois ? Number(budgetMois.revenuAttendu) : null,
+    categoriesDepense,
     includedAccounts,
     excludedAccounts,
-    hasCategorizedTransactions: false,
   };
-  if (accountIds.length === 0) return empty;
+  const accountIds = includedAccounts.map((a) => a.id);
+  if (accountIds.length === 0) return { ...base, actuel: vide, precedent: vide, nonCategorisees: { nombre: 0, montant: 0 } };
 
-  const thisMonthStart = startOfMonth(new Date());
+  // Une seule requête pour la période et la précédente, réparties en mémoire.
   const transactions = await prisma.transaction.findMany({
     where: {
       accountId: { in: accountIds },
       isInternalTransfer: false,
-      bookingDate: { gte: thisMonthStart, lt: addMonths(thisMonthStart, 1) },
-      categoryId: { not: null },
+      bookingDate: { gte: periode.precedente.debut, lt: periode.fin },
     },
-    select: { amount: true, category: { select: { name: true, type: true } } },
+    select: { amount: true, bookingDate: true, categoryId: true, category: { select: { name: true, type: true } } },
   });
-  if (transactions.length === 0) return empty;
 
-  let revenueThisMonth = 0;
-  let expenseThisMonth = 0;
-  const byCategoryMap = new Map<string, number>();
-  for (const t of transactions) {
-    const amount = Number(t.amount);
-    if (t.category?.type === "REVENU") {
-      revenueThisMonth += amount;
-    } else if (t.category?.type === "DEPENSE") {
-      const abs = Math.abs(amount);
-      expenseThisMonth += abs;
-      const name = t.category.name;
-      byCategoryMap.set(name, (byCategoryMap.get(name) ?? 0) + abs);
-    }
-  }
-
-  const byCategory = [...byCategoryMap.entries()]
-    .map(([categoryName, value]) => ({ categoryName, value }))
-    .sort((a, b) => b.value - a.value);
+  const dansPeriode = transactions.filter((t) => t.bookingDate.getTime() >= periode.debut.getTime());
+  const versBudget = (ts: typeof transactions) =>
+    agregerBudget(
+      ts
+        .filter((t) => t.category)
+        .map((t) => ({ amount: Number(t.amount), type: t.category!.type, categoryId: t.categoryId!, categorie: t.category!.name }))
+    );
+  const sansCategorie = dansPeriode.filter((t) => !t.category);
 
   return {
-    revenueThisMonth,
-    expenseThisMonth,
-    netSavingsThisMonth: revenueThisMonth - expenseThisMonth,
-    byCategory,
-    includedAccounts,
-    excludedAccounts,
-    hasCategorizedTransactions: true,
+    ...base,
+    actuel: versBudget(dansPeriode),
+    precedent: versBudget(transactions.filter((t) => t.bookingDate.getTime() < periode.debut.getTime())),
+    nonCategorisees: {
+      nombre: sansCategorie.length,
+      montant: Math.round(sansCategorie.reduce((s, t) => s + Math.abs(Number(t.amount)), 0) * 100) / 100,
+    },
   };
+}
+
+// Plafonds du mois (#27) : un champ vide supprime le plafond, un montant le crée ou le remplace.
+export async function enregistrerPlafonds(
+  vue: OwnerFilter,
+  mois: Date,
+  plafonds: { categoryId: string; montant: number | null }[],
+  revenuAttendu: number | null
+) {
+  await prisma.$transaction([
+    ...plafonds.map((p) =>
+      p.montant === null
+        ? prisma.budgetPlafond.deleteMany({ where: { vue, mois, categoryId: p.categoryId } })
+        : prisma.budgetPlafond.upsert({
+            where: { vue_mois_categoryId: { vue, mois, categoryId: p.categoryId } },
+            create: { vue, mois, categoryId: p.categoryId, montant: p.montant },
+            update: { montant: p.montant },
+          })
+    ),
+    revenuAttendu === null
+      ? prisma.budgetMois.deleteMany({ where: { vue, mois } })
+      : prisma.budgetMois.upsert({
+          where: { vue_mois: { vue, mois } },
+          create: { vue, mois, revenuAttendu },
+          update: { revenuAttendu },
+        }),
+  ]);
+}
+
+// « Copier le mois précédent » (#27) : reprend tous les plafonds et le
+// revenu attendu, en remplaçant ceux déjà saisis pour ce mois.
+export async function copierMoisPrecedent(vue: OwnerFilter, mois: Date, moisPrecedent: Date) {
+  const [plafonds, budgetMois] = await Promise.all([
+    prisma.budgetPlafond.findMany({ where: { vue, mois: moisPrecedent } }),
+    prisma.budgetMois.findUnique({ where: { vue_mois: { vue, mois: moisPrecedent } } }),
+  ]);
+  await enregistrerPlafonds(
+    vue,
+    mois,
+    plafonds.map((p) => ({ categoryId: p.categoryId, montant: Number(p.montant) })),
+    budgetMois ? Number(budgetMois.revenuAttendu) : null
+  );
+  return plafonds.length;
 }

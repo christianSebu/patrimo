@@ -251,6 +251,30 @@ model Category {
 
   transactions Transaction[]
   rules        CategorizationRule[]
+  plafonds     BudgetPlafond[]
+}
+
+// Budget vs réel (issue #27) : plafond de dépense d'une catégorie pour un
+// mois, par vue du budget (CONSOLIDE / PERSONNEL / PROFESSIONNEL).
+model BudgetPlafond {
+  id         String   @id @default(cuid())
+  vue        String
+  mois       DateTime @db.Date
+  categoryId String
+  category   Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  montant    Decimal  @db.Decimal(18, 2)
+
+  @@unique([vue, mois, categoryId])
+}
+
+// Revenu attendu d'un mois, par vue du budget (issue #27).
+model BudgetMois {
+  id            String   @id @default(cuid())
+  vue           String
+  mois          DateTime @db.Date
+  revenuAttendu Decimal  @db.Decimal(18, 2)
+
+  @@unique([vue, mois])
 }
 
 // §7.4 — moteur de règles simple (pas de ML en V1). pattern = source d'une

@@ -7,6 +7,7 @@ import {
   getAccountBalances,
 } from "@/lib/enablebanking/client";
 import { sendConsentExpiryEmail } from "@/lib/email";
+import { inclusDansBudgetParDefaut } from "@/lib/account-labels";
 
 // §5.2 — liste des banques, mise en cache locale en base (Institution.externalId
 // = le "name" ASPSP côté Enable Banking, combiné à country).
@@ -124,6 +125,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
   });
 
   const createdOrLinked: { accountId: string; isNew: boolean }[] = [];
+  const owner = await prisma.owner.findUniqueOrThrow({ where: { id: ownerId }, select: { type: true } });
 
   for (const ebAccount of session.accounts) {
     // account_id peut être absent/incomplet (comptes de test type Mock
@@ -154,6 +156,8 @@ export async function completeConnection(connectionId: string, ownerId: string, 
           iban: iban ? encrypt(iban) : null,
           externalAccountId: ebAccount.uid,
           accountType: "COMPTE_COURANT",
+          // Sans ça, le défaut du schéma (true) incluait aussi les comptes de l'EURL/SCI (issue #24).
+          includeInBudget: inclusDansBudgetParDefaut("COMPTE_COURANT", owner.type),
           feedMode: "API_SYNC",
           fiscalEnvelope: "AUCUNE",
           currentBalance: balance ? Number(balance) : 0,

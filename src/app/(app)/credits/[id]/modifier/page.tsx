@@ -59,7 +59,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
       <h1 className="text-2xl font-semibold">Modifier {loan.label}</h1>
 
       {locked && (
-        <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-700 dark:border-orange-900 dark:bg-orange-950 dark:text-orange-400">
+        <div className="rounded-lg border border-alerte/40 bg-alerte/10 p-3 text-sm text-alerte">
           Ce prêt a déjà {events.length} événement{events.length > 1 ? "s" : ""} enregistré{events.length > 1 ? "s" : ""}
           (pause, modulation...). Les paramètres financiers (capital, taux, durée, dates, phases) sont verrouillés pour
           ne pas invalider l&apos;historique — utilise un événement (recalage, révision de taux...) pour les corriger.

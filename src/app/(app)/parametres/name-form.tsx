@@ -18,8 +18,8 @@ export function NameForm({ defaultName }: { defaultName: string }) {
         placeholder="Prénom Nom"
         className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
       />
-      {state.error && <p className="text-sm text-red-600">{state.error}</p>}
-      {state.success && <p className="text-sm text-green-600">Nom mis à jour.</p>}
+      {state.error && <p className="text-sm text-negatif">{state.error}</p>}
+      {state.success && <p className="text-sm text-positif">Nom mis à jour.</p>}
       <button
         type="submit"
         disabled={isPending}

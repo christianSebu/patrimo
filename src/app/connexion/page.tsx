@@ -32,7 +32,7 @@ export default async function ConnexionPage({
             placeholder="Mot de passe"
             className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
-          {error && <p className="text-sm text-red-600">Email ou mot de passe incorrect.</p>}
+          {error && <p className="text-sm text-negatif">Email ou mot de passe incorrect.</p>}
           <button
             type="submit"
             className="w-full rounded-lg bg-primary px-3 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"

@@ -1,14 +1,8 @@
 import { listManualAccountsForValuation } from "@/lib/data/valuations";
 import { listPropertiesForValuation } from "@/lib/data/properties";
-import { formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { submitValorisationAction } from "./actions";
-
-const FRESHNESS_DOT: Record<string, string> = {
-  vert: "bg-green-500",
-  orange: "bg-orange-500",
-  rouge: "bg-red-500",
-};
 
 export default async function ValorisationPage() {
   const [accounts, properties] = await Promise.all([

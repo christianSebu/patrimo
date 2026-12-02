@@ -3,6 +3,7 @@ import { getAccountDetail, listOwners, listApiSyncAccounts } from "@/lib/data/ac
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } from "@/lib/account-labels";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { BoutonEnvoi } from "@/components/bouton-envoi";
 import {
   updateAccountAction,
   setAccountActiveAction,
@@ -88,12 +89,11 @@ export default async function CompteDetailPage({
             await reconnectAccountAction(account.id);
           }}
         >
-          <button
-            type="submit"
+          <BoutonEnvoi
             className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
           >
             ↻ Reconnecter cette banque
-          </button>
+          </BoutonEnvoi>
         </form>
       )}
 
@@ -112,12 +112,11 @@ export default async function CompteDetailPage({
                 await refreshCryptoBalanceAction(account.id);
               }}
             >
-              <button
-                type="submit"
+              <BoutonEnvoi
                 className="shrink-0 rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
               >
                 Rafraîchir
-              </button>
+              </BoutonEnvoi>
             </form>
           </div>
           {walletError && (
@@ -139,12 +138,11 @@ export default async function CompteDetailPage({
                   await refreshPositionsAction(account.id);
                 }}
               >
-                <button
-                  type="submit"
+                <BoutonEnvoi
                   className="rounded-lg border border-input px-2.5 py-1 text-xs transition-colors hover:bg-muted"
                 >
                   Rafraîchir les prix
-                </button>
+                </BoutonEnvoi>
               </form>
             )}
           </div>
@@ -201,13 +199,12 @@ export default async function CompteDetailPage({
                               await deletePositionAction(holding.id);
                             }}
                           >
-                            <button
-                              type="submit"
+                            <BoutonEnvoi
                               className="text-xs text-muted-foreground transition-colors hover:text-destructive"
                               title="Supprimer cette position"
                             >
                               ✕
-                            </button>
+                            </BoutonEnvoi>
                           </form>
                         </td>
                       </tr>
@@ -247,12 +244,11 @@ export default async function CompteDetailPage({
                 className="w-24 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
-            <button
-              type="submit"
+            <BoutonEnvoi
               className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
             >
               + Ajouter
-            </button>
+            </BoutonEnvoi>
           </form>
           <p className="text-xs text-muted-foreground">
             Prix récupéré automatiquement sur Boursorama à partir de l&apos;ISIN (cotation en euros) — pas de DSP2
@@ -279,12 +275,11 @@ export default async function CompteDetailPage({
                   className="w-32 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
-              <button
-                type="submit"
+              <BoutonEnvoi
                 className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
               >
                 {cashHolding ? "Mettre à jour" : "+ Ajouter"}
-              </button>
+              </BoutonEnvoi>
               {cashHolding && (
                 <button
                   type="submit"
@@ -392,12 +387,11 @@ export default async function CompteDetailPage({
             </span>
           </span>
         </label>
-        <button
-          type="submit"
+        <BoutonEnvoi
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Enregistrer
-        </button>
+        </BoutonEnvoi>
       </form>
 
       {mergeCandidates.length > 0 && (
@@ -420,12 +414,11 @@ export default async function CompteDetailPage({
                 </option>
               ))}
             </select>
-            <button
-              type="submit"
+            <BoutonEnvoi
               className="shrink-0 rounded-lg border border-input px-3 py-2 text-sm transition-colors hover:bg-muted"
             >
               Fusionner
-            </button>
+            </BoutonEnvoi>
           </form>
         </div>
       )}
@@ -457,12 +450,11 @@ export default async function CompteDetailPage({
             await setAccountActiveAction(account.id, !account.isActive);
           }}
         >
-          <button
-            type="submit"
+          <BoutonEnvoi
             className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             {account.isActive ? "Archiver" : "Réactiver"}
-          </button>
+          </BoutonEnvoi>
         </form>
 
         {(!hasHistory || isCrypto) && (
@@ -472,12 +464,11 @@ export default async function CompteDetailPage({
               await deleteAccountAction(account.id);
             }}
           >
-            <button
-              type="submit"
+            <BoutonEnvoi
               className="rounded-lg border border-destructive/30 px-3 py-1.5 text-sm text-destructive transition-colors hover:bg-destructive/10"
             >
               Supprimer
-            </button>
+            </BoutonEnvoi>
           </form>
         )}
       </div>

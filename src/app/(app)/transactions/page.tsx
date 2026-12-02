@@ -8,6 +8,7 @@ import {
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction } from "./actions";
+import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { reconnectAccountAction } from "../comptes/actions";
 
 export default async function TransactionsPage({
@@ -60,13 +61,12 @@ export default async function TransactionsPage({
       )}
 
       <form action={recategorizeAction}>
-        <button
-          type="submit"
+        <BoutonEnvoi
           className="rounded-lg border border-input px-3 py-1.5 text-xs transition-colors hover:bg-muted"
           title="Réapplique les règles actuelles (par défaut + tiennes) aux transactions non catégorisées déjà en base"
         >
           ↻ Recatégoriser les transactions en attente
-        </button>
+        </BoutonEnvoi>
       </form>
 
       {groupes.length > 0 && (
@@ -86,7 +86,7 @@ export default async function TransactionsPage({
                     {g.nombre} transactions · ex. {g.exempleLibelle}
                   </div>
                 </div>
-                <div className={`shrink-0 text-sm font-medium tabular-nums ${g.total >= 0 ? "text-green-600" : "text-red-600"}`}>
+                <div className={`shrink-0 text-sm font-medium tabular-nums ${g.total >= 0 ? "text-positif" : "text-negatif"}`}>
                   <Amount value={g.total} />
                 </div>
                 <form action={categorizeTransactionAction.bind(null, g.exempleId)} className="flex shrink-0 items-center gap-1.5">
@@ -105,9 +105,9 @@ export default async function TransactionsPage({
                       </option>
                     ))}
                   </select>
-                  <button type="submit" className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted">
+                  <BoutonEnvoi className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted">
                     OK
-                  </button>
+                  </BoutonEnvoi>
                 </form>
               </div>
             ))}
@@ -125,12 +125,11 @@ export default async function TransactionsPage({
                   await syncTransactionsAction(account.id);
                 }}
               >
-                <button
-                  type="submit"
+                <BoutonEnvoi
                   className="rounded-l-lg px-3 py-1.5 text-xs transition-colors hover:bg-muted"
                 >
                   Synchroniser {account.label}
-                </button>
+                </BoutonEnvoi>
               </form>
               <form
                 action={async () => {
@@ -138,13 +137,12 @@ export default async function TransactionsPage({
                   await reconnectAccountAction(account.id);
                 }}
               >
-                <button
-                  type="submit"
+                <BoutonEnvoi
                   title="Relance le consentement chez la banque — répare un compte connecté avant l'ajout de la resynchro, ou renouvelle un consentement expirant"
                   className="rounded-r-lg border-l border-input px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                 >
                   ↻ Reconnecter
-                </button>
+                </BoutonEnvoi>
               </form>
             </div>
           ))}
@@ -186,12 +184,11 @@ export default async function TransactionsPage({
           <input type="checkbox" name="uncategorized" value="1" defaultChecked={sp.uncategorized === "1"} />
           Non catégorisées uniquement
         </label>
-        <button
-          type="submit"
+        <BoutonEnvoi
           className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Filtrer
-        </button>
+        </BoutonEnvoi>
       </form>
 
       {transactions.length === 0 ? (
@@ -212,7 +209,7 @@ export default async function TransactionsPage({
                   </div>
                 </div>
                 <div
-                  className={`shrink-0 text-sm font-medium tabular-nums ${amount >= 0 ? "text-green-600" : "text-red-600"}`}
+                  className={`shrink-0 text-sm font-medium tabular-nums ${amount >= 0 ? "text-positif" : "text-negatif"}`}
                 >
                   {amount >= 0 ? "+" : ""}
                   <Amount value={amount} />
@@ -236,12 +233,11 @@ export default async function TransactionsPage({
                     <input type="checkbox" name="createRule" defaultChecked />
                     règle
                   </label>
-                  <button
-                    type="submit"
+                  <BoutonEnvoi
                     className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted"
                   >
                     OK
-                  </button>
+                  </BoutonEnvoi>
                 </form>
               </div>
             );

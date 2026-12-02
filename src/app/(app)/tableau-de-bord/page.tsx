@@ -28,7 +28,7 @@ function VariationBadge({ label, value }: { label: string; value: number | null 
       {value === null ? (
         <div className="text-sm text-muted-foreground">pas assez d&apos;historique</div>
       ) : (
-        <div className={`text-sm tabular-nums ${value >= 0 ? "text-green-600" : "text-red-600"}`}>
+        <div className={`text-sm tabular-nums ${value >= 0 ? "text-positif" : "text-negatif"}`}>
           {value >= 0 ? "+" : ""}
           <Amount value={value} />
         </div>
@@ -125,9 +125,9 @@ export default async function Home({
       </div>
 
       {staleWarnings.length > 0 && (
-        <div className="rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm dark:border-orange-900 dark:bg-orange-950">
-          <div className="font-medium text-orange-700 dark:text-orange-400">Valorisations à mettre à jour</div>
-          <ul className="mt-1 space-y-0.5 text-orange-700 dark:text-orange-400">
+        <div className="rounded-lg border border-alerte/40 bg-alerte/10 p-3 text-sm">
+          <div className="font-medium text-alerte">Valorisations à mettre à jour</div>
+          <ul className="mt-1 space-y-0.5 text-alerte">
             {staleWarnings.map((a) => (
               <li key={a.id}>
                 {a.label} — {a.lastValuedAt ? `dernière valorisation ${formatDate(a.lastValuedAt)}` : "jamais valorisé"}
@@ -141,9 +141,9 @@ export default async function Home({
       )}
 
       {connectionsNeedingAttention.length > 0 && (
-        <div className="rounded-lg border border-red-300 bg-red-50 p-3 text-sm dark:border-red-900 dark:bg-red-950">
-          <div className="font-medium text-red-700 dark:text-red-400">Consentements bancaires à renouveler</div>
-          <ul className="mt-1 space-y-1.5 text-red-700 dark:text-red-400">
+        <div className="rounded-lg border border-negatif/40 bg-negatif/10 p-3 text-sm">
+          <div className="font-medium text-negatif">Consentements bancaires à renouveler</div>
+          <ul className="mt-1 space-y-1.5 text-negatif">
             {connectionsNeedingAttention.map((c) => {
               const daysLeft = Math.ceil((c.consentExpiresAt.getTime() - Date.now()) / 86_400_000);
               const accountId = c.accounts[0]?.id;
@@ -266,6 +266,20 @@ export default async function Home({
 
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Santé financière</h2>
+        <p className="text-xs text-muted-foreground">
+          Calculée sur le même périmètre que le{" "}
+          <Link href="/budget" className="underline">
+            budget
+          </Link>{" "}
+          : les comptes inclus au budget, et les crédits et livrets de leurs détenteurs.
+        </p>
+        {health.nonCategorisees > 0 && (
+          <Link href="/transactions?uncategorized=1" className="block text-xs text-alerte hover:underline">
+            {health.nonCategorisees} transaction{health.nonCategorisees > 1 ? "s" : ""} non catégorisée
+            {health.nonCategorisees > 1 ? "s" : ""} sur les 3 derniers mois {health.nonCategorisees > 1 ? "sont" : "est"} ignorée
+            {health.nonCategorisees > 1 ? "s" : ""} — ces indicateurs sont sous-estimés.
+          </Link>
+        )}
 
         {health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null ? (
           <p className="text-sm text-muted-foreground">
@@ -279,6 +293,7 @@ export default async function Home({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Taux d&apos;endettement</div>
+              <div className="text-[11px] leading-snug text-muted-foreground">Mensualités des crédits ÷ revenus moyens des 3 derniers mois</div>
               <div className="tabular-nums">
                 {health.debtRatio === null ? (
                   <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
@@ -289,6 +304,7 @@ export default async function Home({
             </div>
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Matelas de sécurité</div>
+              <div className="text-[11px] leading-snug text-muted-foreground">Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois</div>
               <div className="tabular-nums">
                 {health.safetyCushionMonths === null ? (
                   <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
@@ -298,12 +314,13 @@ export default async function Home({
               </div>
             </div>
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-              <div className="text-xs text-muted-foreground">Épargne nette du mois</div>
+              <div className="text-xs text-muted-foreground">Excédent du mois</div>
+              <div className="text-[11px] leading-snug text-muted-foreground">Revenus − dépenses du mois en cours, remboursements déduits</div>
               <div
                 className={`tabular-nums ${
                   health.netSavingsThisMonth !== null && health.netSavingsThisMonth < 0
-                    ? "text-red-600"
-                    : "text-green-600"
+                    ? "text-negatif"
+                    : "text-positif"
                 }`}
               >
                 {health.netSavingsThisMonth === null ? (

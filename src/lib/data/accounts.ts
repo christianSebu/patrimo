@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
-import { defaultAssetClassNameFor, categoryForAccountType } from "@/lib/account-labels";
+import { defaultAssetClassNameFor, inclusDansBudgetParDefaut } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
 import { getChainBalance, getEurPrice } from "@/lib/wallet/client";
 import { getEurQuoteForIsin } from "@/lib/prices/boursorama";
@@ -104,6 +104,7 @@ export async function createManualAccount(input: CreateManualAccountInput) {
   // ce qui peut dépasser son timeout sur des connexions limitées.
   const assetClassId =
     input.initialBalance !== undefined ? await getDefaultAssetClassId(input.accountType) : undefined;
+  const owner = await prisma.owner.findUniqueOrThrow({ where: { id: input.ownerId }, select: { type: true } });
 
   return prisma.$transaction(async (tx) => {
     const account = await tx.account.create({
@@ -117,10 +118,7 @@ export async function createManualAccount(input: CreateManualAccountInput) {
         fiscalEnvelope: input.fiscalEnvelope,
         currentBalance: input.initialBalance ?? 0,
         lastValuedAt: input.initialBalance !== undefined ? (input.initialValuationDate ?? new Date()) : null,
-        // § module Budget — un compte bancaire courant sert la vie de tous
-        // les jours par défaut, un compte d'investissement/crypto non ;
-        // librement modifiable ensuite.
-        includeInBudget: categoryForAccountType(input.accountType) === "COMPTES_BANCAIRES",
+        includeInBudget: inclusDansBudgetParDefaut(input.accountType, owner.type),
       },
     });
 

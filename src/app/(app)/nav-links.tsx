@@ -24,7 +24,8 @@ export function NavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+            aria-current={isActive ? "page" : undefined}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
               isActive
                 ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:bg-muted hover:text-foreground"

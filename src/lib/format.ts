@@ -20,6 +20,13 @@ export function formatDate(value: Date | string): string {
 
 export type Freshness = "vert" | "orange" | "rouge";
 
+// Pastille de fraîcheur, partagée par les listes de comptes, biens et valorisations.
+export const FRESHNESS_DOT: Record<Freshness, string> = {
+  vert: "bg-positif",
+  orange: "bg-alerte",
+  rouge: "bg-negatif",
+};
+
 // Seuils de fraîcheur de valorisation manuelle — spec §6.2
 export function freshnessOf(lastValuedAt: Date | string | null): Freshness {
   if (!lastValuedAt) return "rouge";

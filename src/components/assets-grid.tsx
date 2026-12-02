@@ -1,16 +1,12 @@
 "use client";
 
+import { FRESHNESS_DOT } from "@/lib/format";
+
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Amount } from "@/components/amount";
 import { ASSET_CATEGORIES, ASSET_CATEGORY_LABELS, type AssetCategory } from "@/lib/account-labels";
 import type { AssetItem } from "@/lib/data/assets";
-
-const FRESHNESS_DOT: Record<string, string> = {
-  vert: "bg-green-500",
-  orange: "bg-orange-500",
-  rouge: "bg-red-500",
-};
 
 const CATEGORY_ICON: Record<AssetCategory, ReactNode> = {
   COMPTES_BANCAIRES: (
@@ -176,7 +172,7 @@ export function AssetsGrid({ items }: { items: AssetItem[] }) {
                 <Amount value={item.value} />
               </div>
               {item.changePct !== null && (
-                <div className={`text-xs ${item.changePct >= 0 ? "text-green-600" : "text-red-600"}`}>
+                <div className={`text-xs ${item.changePct >= 0 ? "text-positif" : "text-negatif"}`}>
                   {item.changePct >= 0 ? "+" : ""}
                   {item.changePct.toFixed(2)} %{" "}
                   {item.category === "CRYPTOMONNAIES" || item.category === "INVESTISSEMENTS"

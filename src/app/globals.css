@@ -48,6 +48,9 @@
   --border: rgba(22, 22, 29, 0.11);
   --input: rgba(22, 22, 29, 0.18);
   --ring: #5b4bd6;
+  --positif: #15803d;
+  --negatif: #c81e1e;
+  --alerte: #b45309;
 
   --destructive: #dc2626;
   --destructive-foreground: #ffffff;
@@ -74,6 +77,10 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-destructive: var(--destructive);
+  /* Sens des montants (gains/pertes) et des alertes, lisibles en clair comme en sombre. */
+  --color-positif: var(--positif);
+  --color-negatif: var(--negatif);
+  --color-alerte: var(--alerte);
   --color-destructive-foreground: var(--destructive-foreground);
   --radius-card: var(--radius);
   --font-sans: var(--font-plex-sans);
@@ -111,6 +118,9 @@
     --border: rgba(236, 236, 241, 0.11);
     --input: rgba(236, 236, 241, 0.18);
     --ring: #9d90ff;
+    --positif: #4ade80;
+    --negatif: #f87171;
+    --alerte: #fbbf24;
 
     --destructive: #f87171;
     --destructive-foreground: #2a0b0b;
@@ -143,6 +153,9 @@
   --border: rgba(236, 236, 241, 0.11);
   --input: rgba(236, 236, 241, 0.18);
   --ring: #9d90ff;
+  --positif: #4ade80;
+  --negatif: #f87171;
+  --alerte: #fbbf24;
 
   --destructive: #f87171;
   --destructive-foreground: #2a0b0b;

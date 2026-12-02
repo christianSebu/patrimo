@@ -1,14 +1,8 @@
 import Link from "next/link";
 import { listAccountsByOwner } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/account-labels";
-import { formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
 import { Amount } from "@/components/amount";
-
-const FRESHNESS_DOT: Record<string, string> = {
-  vert: "bg-green-500",
-  orange: "bg-orange-500",
-  rouge: "bg-red-500",
-};
 
 export default async function ComptesPage() {
   const owners = await listAccountsByOwner();

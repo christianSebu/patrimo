@@ -253,7 +253,7 @@ export default async function CreditDetailPage({
         {simulation && (
           <div className="rounded-card border border-border bg-muted p-3 text-sm">
             {typeof simulation === "string" ? (
-              <p className="text-red-600">{simulation}</p>
+              <p className="text-negatif">{simulation}</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div>
@@ -285,7 +285,7 @@ export default async function CreditDetailPage({
                   <div className="text-xs text-muted-foreground">
                     {simulation.interestSaved >= 0 ? "Économie" : "Surcoût"}
                   </div>
-                  <div className={`tabular-nums ${simulation.interestSaved >= 0 ? "text-green-600" : "text-red-600"}`}>
+                  <div className={`tabular-nums ${simulation.interestSaved >= 0 ? "text-positif" : "text-negatif"}`}>
                     <Amount value={Math.abs(simulation.interestSaved)} />
                   </div>
                 </div>
