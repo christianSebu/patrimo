@@ -31,6 +31,8 @@ export async function GET(request: Request) {
   const transactions = await prisma.transaction.findMany({
     where: {
       account: { partageLocatis: true },
+      // Remplacées (nouvel id) à chaque synchro : l'appli de gestion locative ne rattache que du définitif.
+      enAttente: false,
       ...(sinceDate ? { bookingDate: { gte: sinceDate } } : {}),
     },
     select: {

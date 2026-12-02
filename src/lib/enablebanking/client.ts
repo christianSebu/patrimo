@@ -124,6 +124,8 @@ export async function getAccountBalances(
 
 export type EbTransaction = {
   transaction_id?: string;
+  // BOOK comptabilisée ; PDNG/HOLD/SCHD pas encore ; CNCL/RJCT annulée ou rejetée ; OTHR inconnu.
+  status?: string;
   booking_date?: string;
   transaction_date?: string;
   transaction_amount: { amount: string; currency: string };

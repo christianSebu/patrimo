@@ -315,6 +315,9 @@ model Transaction {
   categoryId         String?
   category           Category? @relation(fields: [categoryId], references: [id])
   isInternalTransfer Boolean   @default(false)
+  // Opération pas encore comptabilisée (statut PDNG/HOLD/SCHD) : supprimée et
+  // réimportée à chaque synchro, jusqu'à sa version comptabilisée.
+  enAttente          Boolean   @default(false)
   createdAt          DateTime  @default(now())
 
   @@unique([accountId, externalId])

@@ -33,6 +33,11 @@ function matchTransaction(
   return null;
 }
 
+// Statut Enable Banking : PDNG/HOLD/SCHD pas encore comptabilisée ;
+// CNCL/RJCT annulée ou rejetée, ignorée (sinon elle restait en dépense).
+const STATUTS_EN_ATTENTE = new Set(["PDNG", "HOLD", "SCHD"]);
+const STATUTS_IGNORES = new Set(["CNCL", "RJCT"]);
+
 function mapEbTransaction(accountId: string, t: EbTransaction) {
   const dateStr = t.booking_date ?? t.transaction_date;
   const date = dateStr ? new Date(dateStr) : new Date();
@@ -55,6 +60,7 @@ function mapEbTransaction(accountId: string, t: EbTransaction) {
     currency: t.transaction_amount.currency,
     label,
     counterparty,
+    enAttente: STATUTS_EN_ATTENTE.has(t.status ?? ""),
   };
 }
 
@@ -65,36 +71,77 @@ export function cleRepli(date: Date, montant: number | Prisma.Decimal, libelle: 
   return `${date.toISOString()}|${new Prisma.Decimal(montant).toFixed(2)}|${libelle}`;
 }
 
+type CleTransaction = { externalId?: string | null; bookingDate: Date; amount: number | Prisma.Decimal; label: string };
+
+// Transactions reçues absentes de la base : par externalId quand la banque en
+// fournit un, sinon par clé de repli *comptée* (aucune de nos banques n'envoie
+// d'id). Comptée et non simple ensemble : deux achats identiques le même jour
+// sont deux transactions — fréquent sur une carte à débit différé, où tout
+// est daté du relevé (l'ensemble en perdait ~80 €/mois sur la carte CM).
+export function aInserer<T extends CleTransaction>(recues: T[], existantes: CleTransaction[]): T[] {
+  const ids = new Set(existantes.map((e) => e.externalId).filter(Boolean));
+  const restantes = new Map<string, number>();
+  for (const e of existantes) {
+    if (e.externalId) continue;
+    const cle = cleRepli(e.bookingDate, e.amount, e.label);
+    restantes.set(cle, (restantes.get(cle) ?? 0) + 1);
+  }
+  return recues.filter((t) => {
+    if (t.externalId) {
+      if (ids.has(t.externalId)) return false;
+      ids.add(t.externalId);
+      return true;
+    }
+    const cle = cleRepli(t.bookingDate, t.amount, t.label);
+    const deja = restantes.get(cle) ?? 0;
+    if (deja > 0) restantes.set(cle, deja - 1);
+    return deja === 0;
+  });
+}
+
 // §L7/L9 — récupère les transactions Enable Banking d'un compte API_SYNC,
-// les insère (déduplication par externalId) puis les catégorise via les
-// règles. Suit la pagination continuation_key, plafonnée par sécurité.
+// insère les nouvelles puis les catégorise via les règles. Suit la
+// pagination continuation_key, plafonnée par sécurité.
 //
-// date_from explicite à 1 an en arrière sur chaque sync (pas seulement le
-// premier) : sans lui, Enable Banking applique sa propre fenêtre par défaut
-// (constaté à 6 mois environ) — la déduplication par externalId (ou par
-// date+montant+libellé en repli) rend ce ré-appel plus large sans risque de
-// doublon, juste un peu plus de pages à parcourir.
+// date_from explicite à 1 an : sans lui, Enable Banking applique sa propre
+// fenêtre (constaté à 6 mois environ). BoursoBank et Crédit Agricole refusent
+// au-delà de 90 jours hors authentification récente (422
+// WRONG_TRANSACTIONS_PERIOD — synchro muette du 21/09 au 02/12) : repli à 89.
 const HISTORY_DEPTH_DAYS = 365;
+const PROFONDEUR_REPLI_JOURS = 89;
+
+async function recupererTransactions(externalAccountId: string, jours: number) {
+  const dateFrom = new Date(Date.now() - jours * 86_400_000).toISOString().slice(0, 10);
+  const all: EbTransaction[] = [];
+  let continuationKey: string | undefined;
+  for (let page = 0; page < 20; page++) {
+    const { transactions, continuation_key } = await getAccountTransactions(externalAccountId, { continuationKey, dateFrom });
+    all.push(...transactions);
+    if (!continuation_key) break;
+    continuationKey = continuation_key;
+  }
+  return all;
+}
 
 export async function syncTransactionsForAccount(accountId: string) {
   const account = await prisma.account.findUniqueOrThrow({ where: { id: accountId } });
   if (account.feedMode !== "API_SYNC" || !account.externalAccountId) {
     throw new Error("Ce compte n'est pas synchronisé via une connexion bancaire.");
   }
+  const uid = account.externalAccountId;
 
-  const dateFrom = new Date(Date.now() - HISTORY_DEPTH_DAYS * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const all = await recupererTransactions(uid, HISTORY_DEPTH_DAYS).catch((error: unknown) =>
+    String(error).includes("WRONG_TRANSACTIONS_PERIOD")
+      ? recupererTransactions(uid, PROFONDEUR_REPLI_JOURS)
+      : Promise.reject(error)
+  );
+  const recues = all.filter((t) => !STATUTS_IGNORES.has(t.status ?? "")).map((t) => mapEbTransaction(accountId, t));
 
-  const all: EbTransaction[] = [];
-  let continuationKey: string | undefined;
-  for (let page = 0; page < 20; page++) {
-    const { transactions, continuation_key } = await getAccountTransactions(account.externalAccountId, {
-      continuationKey,
-      dateFrom,
-    });
-    all.push(...transactions);
-    if (!continuation_key) break;
-    continuationKey = continuation_key;
-  }
+  // Les opérations en attente sont remplacées par celles que la banque
+  // renvoie aujourd'hui : la carte à débit différé CM date un achat du jour
+  // où il est fait, puis le comptabilise à la date du relevé — gardé, il
+  // comptait deux fois. Supprimées seulement après une lecture réussie.
+  await prisma.transaction.deleteMany({ where: { accountId, enAttente: true } });
 
   // Transactions déjà en base chargées une seule fois (issue #17) : une
   // requête par transaction reçue, sur 1 an de fenêtre, approchait la limite
@@ -107,29 +154,8 @@ export async function syncTransactionsForAccount(accountId: string) {
       select: { externalId: true, bookingDate: true, amount: true, label: true },
     }),
   ]);
-  const idsConnus = new Set(existantes.map((e) => e.externalId).filter((id) => id !== null));
-  // Certaines banques (constaté sur Crédit Mutuel via Enable Banking) ne
-  // fournissent pas de transaction_id : clé de repli date + montant +
-  // libellé. Imparfaite (deux vraies transactions identiques le même jour
-  // seraient fusionnées), mais bien moins mauvaise que dupliquer à chaque
-  // sync, la fenêtre renvoyée par l'API recouvrant les jours déjà vus.
-  const clesSansId = new Set(
-    existantes.filter((e) => e.externalId === null).map((e) => cleRepli(e.bookingDate, e.amount, e.label))
-  );
-
   let created = 0;
-  for (const t of all) {
-    const mapped = mapEbTransaction(accountId, t);
-
-    if (mapped.externalId) {
-      if (idsConnus.has(mapped.externalId)) continue;
-      idsConnus.add(mapped.externalId);
-    } else {
-      const cle = cleRepli(mapped.bookingDate, mapped.amount, mapped.label);
-      if (clesSansId.has(cle)) continue;
-      clesSansId.add(cle);
-    }
-
+  for (const mapped of aInserer(recues, existantes)) {
     const categoryId = matchTransaction(rules, mapped);
     await prisma.transaction.create({ data: { ...mapped, categoryId: categoryId ?? undefined } });
     created++;

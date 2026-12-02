@@ -1,7 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma } from "@/generated/prisma/client";
-import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant } from "./transactions";
+import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant, aInserer } from "./transactions";
+
+test("aInserer : deux achats identiques le même jour restent deux transactions", () => {
+  const uber = { bookingDate: new Date("2026-11-30"), amount: -20.26, label: "UBER EATS" };
+  const enBase = { ...uber, externalId: null, amount: new Prisma.Decimal("-20.26") };
+  assert.equal(aInserer([uber, { ...uber }], []).length, 2);
+  assert.equal(aInserer([uber, { ...uber }], [enBase]).length, 1); // fusionné autrefois : seul le manquant revient
+  assert.equal(aInserer([uber, { ...uber }], [enBase, enBase]).length, 0);
+});
+
+test("aInserer : par externalId quand la banque en fournit un", () => {
+  const t = { externalId: "a", bookingDate: new Date("2026-11-30"), amount: -5, label: "X" };
+  assert.deepEqual(aInserer([t, { ...t, externalId: "b" }, { ...t, externalId: "b" }], [t]), [{ ...t, externalId: "b" }]);
+});
 
 const regle = (libelle: string) => new RegExp(motifDepuisLibelle(libelle), "i");
 
