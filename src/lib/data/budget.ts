@@ -1,6 +1,27 @@
 import { prisma } from "@/lib/db";
 import { resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
-import { agregerBudget, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS, type AgregatBudget, type Periode } from "@/lib/budget-calcul";
+import {
+  agregerBudget,
+  dateBudgetaire,
+  MARGE_SALAIRE_ANTICIPE_MS,
+  type AgregatBudget,
+  type Periode,
+  type TransactionBudget,
+} from "@/lib/budget-calcul";
+
+// Une transaction comptée dans la période, pour le détail de chaque groupe.
+// `date` est la date réelle (le budget, lui, compte un salaire du 25 au 31 le mois suivant).
+export type DetailBudget = {
+  id: string;
+  date: Date;
+  libelle: string;
+  compte: string;
+  montant: number;
+  enAttente: boolean;
+  categoryId: string;
+  categorie: string;
+  type: TransactionBudget["type"];
+};
 
 export type BudgetAccountSummary = {
   id: string;
@@ -14,6 +35,8 @@ export type BudgetOverview = {
   precedent: AgregatBudget;
   // Transactions de la période ignorées faute de catégorie (issue #25).
   nonCategorisees: { nombre: number; montant: number };
+  details: DetailBudget[]; // période actuelle, plus récentes d'abord
+  misesDeCote: number; // transactions de la période mises de côté, donc non comptées
   // Plafonds du mois (#27) — seulement en vue « mois ».
   plafonds: Map<string, number>;
   revenuAttendu: number | null;
@@ -54,8 +77,12 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
     excludedAccounts,
   };
   const accountIds = includedAccounts.map((a) => a.id);
-  if (accountIds.length === 0) return { ...base, actuel: vide, precedent: vide, nonCategorisees: { nombre: 0, montant: 0 } };
+  if (accountIds.length === 0)
+    return { ...base, actuel: vide, precedent: vide, nonCategorisees: { nombre: 0, montant: 0 }, details: [], misesDeCote: 0 };
 
+  const misesDeCote = prisma.transaction.count({
+    where: { accountId: { in: accountIds }, miseDeCote: true, bookingDate: { gte: periode.debut, lt: periode.fin } },
+  });
   // Une seule requête pour la période et la précédente, réparties en mémoire
   // selon leur date budgétaire (salaire du 25 au 31 → mois suivant).
   const brutes = await prisma.transaction.findMany({
@@ -65,10 +92,19 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
       miseDeCote: false,
       bookingDate: { gte: new Date(periode.precedente.debut.getTime() - MARGE_SALAIRE_ANTICIPE_MS), lt: periode.fin },
     },
-    select: { amount: true, bookingDate: true, categoryId: true, category: { select: { name: true, type: true } } },
+    select: {
+      id: true,
+      label: true,
+      enAttente: true,
+      account: { select: { label: true } },
+      amount: true,
+      bookingDate: true,
+      categoryId: true,
+      category: { select: { name: true, type: true } },
+    },
   });
   const transactions = brutes
-    .map((t) => ({ ...t, bookingDate: dateBudgetaire(t.bookingDate, t.category?.name) }))
+    .map((t) => ({ ...t, dateReelle: t.bookingDate, bookingDate: dateBudgetaire(t.bookingDate, t.category?.name) }))
     .filter((t) => t.bookingDate.getTime() >= periode.precedente.debut.getTime() && t.bookingDate.getTime() < periode.fin.getTime());
 
   const dansPeriode = transactions.filter((t) => t.bookingDate.getTime() >= periode.debut.getTime());
@@ -88,6 +124,21 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
       nombre: sansCategorie.length,
       montant: Math.round(sansCategorie.reduce((s, t) => s + Math.abs(Number(t.amount)), 0) * 100) / 100,
     },
+    details: dansPeriode
+      .filter((t) => t.category)
+      .map((t) => ({
+        id: t.id,
+        date: t.dateReelle,
+        libelle: t.label,
+        compte: t.account.label,
+        montant: Number(t.amount),
+        enAttente: t.enAttente,
+        categoryId: t.categoryId!,
+        categorie: t.category!.name,
+        type: t.category!.type,
+      }))
+      .sort((a, b) => b.date.getTime() - a.date.getTime()),
+    misesDeCote: await misesDeCote,
   };
 }
 

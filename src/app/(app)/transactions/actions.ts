@@ -3,25 +3,13 @@
 import { exigerSession } from "@/lib/exiger-session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { syncTransactionsForAccount, categorizeTransaction, recategorizeUncategorized, mettreDeCote } from "@/lib/data/transactions";
+import { categorizeTransaction, recategorizeUncategorized, mettreDeCote } from "@/lib/data/transactions";
 
 export async function mettreDeCoteAction(transactionId: string, miseDeCote: boolean) {
   await exigerSession();
   await mettreDeCote(transactionId, miseDeCote);
   revalidatePath("/transactions");
-}
-
-export async function syncTransactionsAction(accountId: string) {
-  await exigerSession();
-  try {
-    await syncTransactionsForAccount(accountId);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : "Erreur inconnue lors de la synchronisation.";
-    revalidatePath("/transactions");
-    redirect(`/transactions?syncError=${encodeURIComponent(message)}`);
-  }
-  revalidatePath("/transactions");
-  revalidatePath("/comptes");
+  revalidatePath("/budget");
 }
 
 export async function categorizeTransactionAction(transactionId: string, formData: FormData) {

@@ -20,6 +20,7 @@ import {
   removeCashPosition,
 } from "@/lib/data/accounts";
 import { startConnection } from "@/lib/data/connections";
+import { synchroniserCompteBancaire } from "@/lib/data/sync";
 import { validateAddressForChain } from "@/lib/wallet/client";
 import { getBaseUrl } from "@/lib/base-url";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
@@ -142,6 +143,20 @@ export async function refreshCryptoBalanceAction(accountId: string) {
     const message = error instanceof Error ? error.message : "Erreur inconnue lors du rafraîchissement.";
     revalidatePath(`/comptes/${accountId}`);
     redirect(`/comptes/${accountId}?walletError=${encodeURIComponent(message)}`);
+  }
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
+  redirect(`/comptes/${accountId}`);
+}
+
+export async function synchroniserCompteAction(accountId: string) {
+  await exigerSession();
+  try {
+    await synchroniserCompteBancaire(accountId);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Erreur inconnue lors de la synchronisation.";
+    revalidatePath(`/comptes/${accountId}`);
+    redirect(`/comptes/${accountId}?syncError=${encodeURIComponent(message)}`);
   }
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);

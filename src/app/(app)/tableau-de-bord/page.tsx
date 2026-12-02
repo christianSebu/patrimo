@@ -310,9 +310,9 @@ export default async function Home({
 
         {health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null ? (
           <p className="text-sm text-muted-foreground">
-            Pas encore assez de transactions catégorisées — synchronise et catégorise depuis{" "}
+            Pas encore assez de transactions catégorisées — catégorise-les depuis{" "}
             <Link href="/transactions" className="underline">
-              /transactions
+              Transactions
             </Link>
             .
           </p>

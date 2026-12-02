@@ -275,6 +275,7 @@ export type TransactionFilters = {
   accountId?: string;
   categoryId?: string;
   uncategorizedOnly?: boolean;
+  miseDeCoteOnly?: boolean;
 };
 
 export async function listTransactions(filters: TransactionFilters = {}) {
@@ -283,6 +284,7 @@ export async function listTransactions(filters: TransactionFilters = {}) {
       ...(filters.accountId ? { accountId: filters.accountId } : {}),
       ...(filters.categoryId ? { categoryId: filters.categoryId } : {}),
       ...(filters.uncategorizedOnly ? { categoryId: null, isInternalTransfer: false } : {}),
+      ...(filters.miseDeCoteOnly ? { miseDeCote: true } : {}),
     },
     include: { account: true, category: true },
     orderBy: { bookingDate: "desc" },

@@ -13,6 +13,7 @@ import {
   mergeAccountAction,
   refreshCryptoBalanceAction,
   reconnectAccountAction,
+  synchroniserCompteAction,
   addPositionAction,
   deletePositionAction,
   updatePositionQuantityAction,
@@ -26,10 +27,10 @@ export default async function CompteDetailPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ walletError?: string; positionError?: string }>;
+  searchParams: Promise<{ walletError?: string; positionError?: string; syncError?: string }>;
 }) {
   const { id } = await params;
-  const { walletError, positionError } = await searchParams;
+  const { walletError, positionError, syncError } = await searchParams;
   const [account, owners] = await Promise.all([getAccountDetail(id), listOwners()]);
 
   if (!account) notFound();
@@ -109,18 +110,36 @@ export default async function CompteDetailPage({
       </div>
 
       {account.feedMode === "API_SYNC" && !isCrypto && (
-        <form
-          action={async () => {
-            "use server";
-            await reconnectAccountAction(account.id);
-          }}
-        >
-          <BoutonEnvoi
-            className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            ↻ Reconnecter cette banque
-          </BoutonEnvoi>
-        </form>
+        <div className="space-y-2">
+          <div className="flex flex-wrap gap-2">
+            <form action={synchroniserCompteAction.bind(null, account.id)}>
+              <BoutonEnvoi
+                title="Met à jour le solde et récupère les nouvelles transactions (fait automatiquement chaque matin)"
+                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              >
+                Synchroniser
+              </BoutonEnvoi>
+            </form>
+            <form
+              action={async () => {
+                "use server";
+                await reconnectAccountAction(account.id);
+              }}
+            >
+              <BoutonEnvoi
+                title="Relance le consentement chez la banque — renouvelle un consentement qui expire"
+                className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                ↻ Reconnecter cette banque
+              </BoutonEnvoi>
+            </form>
+          </div>
+          {syncError && (
+            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+              Échec de la synchronisation : {syncError}
+            </p>
+          )}
+        </div>
       )}
 
       {isCrypto && (

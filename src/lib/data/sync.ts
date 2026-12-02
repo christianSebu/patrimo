@@ -35,6 +35,18 @@ async function syncBankAccountBalance(accountId: string, externalAccountId: stri
   ]);
 }
 
+// Solde puis transactions d'un compte connecté — synchro quotidienne et
+// bouton « Synchroniser » de la fiche compte.
+export async function synchroniserCompteBancaire(accountId: string) {
+  const { externalAccountId } = await prisma.account.findUniqueOrThrow({
+    where: { id: accountId },
+    select: { externalAccountId: true },
+  });
+  if (!externalAccountId) throw new Error("Ce compte n'est pas synchronisé via une connexion bancaire.");
+  await syncBankAccountBalance(accountId, externalAccountId);
+  return syncTransactionsForAccount(accountId);
+}
+
 // §L7/L8 — synchro quotidienne (cron Vercel) : statuts de consentement
 // d'abord (§5.4 — une connexion EXPIRED ne doit plus être synchronisée,
 // inutile de tenter un appel voué à l'échec), puis soldes + transactions
@@ -70,8 +82,7 @@ export async function runDailySync(): Promise<DailySyncReport> {
 
   for (const account of bankAccounts) {
     try {
-      await syncBankAccountBalance(account.id, account.externalAccountId!);
-      const { statuts } = await syncTransactionsForAccount(account.id);
+      const { statuts } = await synchroniserCompteBancaire(account.id);
       results.push({ accountId: account.id, label: account.label, status: "ok", detail: statuts });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Erreur inconnue.";

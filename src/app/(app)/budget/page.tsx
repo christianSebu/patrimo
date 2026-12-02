@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { getBudgetOverview } from "@/lib/data/budget";
+import { getBudgetOverview, type DetailBudget } from "@/lib/data/budget";
 import type { OwnerFilter } from "@/lib/data/dashboard";
 import { Amount } from "@/components/amount";
+import { formatDate } from "@/lib/format";
 import {
   periodeBudget,
   moisVersParam,
@@ -13,6 +14,7 @@ import {
   type TypePeriode,
 } from "@/lib/budget-calcul";
 import { enregistrerPlafondsAction, copierMoisPrecedentAction } from "./actions";
+import { mettreDeCoteAction } from "../transactions/actions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
@@ -37,6 +39,83 @@ function Ecart({ actuel, precedent, inverse = false }: { actuel: number; precede
       <Amount value={e.montant} />
       {e.pourcent !== null && ` (${e.pourcent > 0 ? "+" : ""}${e.pourcent} %)`} vs période précédente
     </span>
+  );
+}
+
+// Contenu d'un groupe (catégorie) : les transactions comptées sur la période.
+function Detail({ lignes }: { lignes: DetailBudget[] }) {
+  if (lignes.length === 0) return <p className="mt-2 text-xs text-muted-foreground">Aucune transaction sur la période.</p>;
+  return (
+    <ul className="mt-2 divide-y divide-border rounded-lg border border-border text-xs">
+      {lignes.map((t) => (
+        <li key={t.id} className="flex items-center justify-between gap-3 px-3 py-1.5">
+          <span className="min-w-0 flex-1 truncate">
+            <span className="text-muted-foreground">{formatDate(t.date)} · </span>
+            {t.libelle}
+            <span className="text-muted-foreground">
+              {" "}
+              · {t.compte}
+              {t.enAttente && " · en attente"}
+            </span>
+          </span>
+          <span className={`shrink-0 tabular-nums ${t.montant > 0 ? "text-positif" : ""}`}>
+            <Amount value={t.montant} />
+          </span>
+          <form action={mettreDeCoteAction.bind(null, t.id, true)} className="shrink-0">
+            <BoutonEnvoi
+              title="Ne plus compter cette transaction dans le budget, la santé financière, les récurrents et la projection"
+              className="rounded border border-input px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+            >
+              Mettre de côté
+            </BoutonEnvoi>
+          </form>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const resumeGroupe = "cursor-pointer list-none [&::-webkit-details-marker]:hidden";
+
+function Chevron() {
+  return (
+    <span aria-hidden className="mr-1 inline-block text-muted-foreground transition-transform group-open:rotate-90">
+      ›
+    </span>
+  );
+}
+
+type Groupe = { categoryId: string; categoryName: string; value: number };
+
+// Revenus ou épargne par catégorie, dépliables comme les dépenses.
+function SectionGroupes({ titre, groupes, couleur, lignes }: { titre: string; groupes: Groupe[]; couleur: string; lignes: DetailBudget[] }) {
+  if (groupes.length === 0) return null;
+  const max = Math.max(...groupes.map((g) => g.value), 1);
+  return (
+    <div className="space-y-2">
+      <h2 className="text-sm font-medium text-muted-foreground">{titre}</h2>
+      <div className="space-y-3">
+        {groupes.map((row) => (
+          <details key={row.categoryId} className="group">
+            <summary className={resumeGroupe}>
+              <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                <span className="truncate text-muted-foreground">
+                  <Chevron />
+                  {row.categoryName}
+                </span>
+                <span className="shrink-0 tabular-nums">
+                  <Amount value={row.value} />
+                </span>
+              </div>
+              <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                <div className={`h-full rounded-full ${couleur}`} style={{ width: `${Math.max((row.value / max) * 100, 2)}%` }} />
+              </div>
+            </summary>
+            <Detail lignes={lignes.filter((t) => t.categoryId === row.categoryId)} />
+          </details>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -82,6 +161,19 @@ export default async function BudgetPage({
       .map((id) => ({ categoryId: id, categoryName: nomsCategories.get(id) ?? "Catégorie", value: 0 })),
   ];
   const maxCategoryValue = Math.max(...lignes.map((c) => c.value), 1);
+  // Revenus et épargne par catégorie (un versement d'épargne sort du compte :
+  // montants négatifs, total positif comme sur la carte « Épargné et investi »).
+  const detailsDe = (type: DetailBudget["type"]) => overview.details.filter((t) => t.type === type);
+  const grouper = (type: DetailBudget["type"], signe: 1 | -1): Groupe[] =>
+    [
+      ...detailsDe(type)
+        .reduce(
+          (m, t) =>
+            m.set(t.categoryId, { categoryId: t.categoryId, categoryName: t.categorie, value: (m.get(t.categoryId)?.value ?? 0) + signe * t.montant }),
+          new Map<string, Groupe>()
+        )
+        .values(),
+    ].sort((a, b) => b.value - a.value);
   const totalPlafonds = [...plafonds.values()].reduce((s, v) => s + v, 0);
 
   const enregistrer = enregistrerPlafondsAction.bind(null, filter, moisParam);
@@ -157,6 +249,13 @@ export default async function BudgetPage({
         </Link>
       )}
 
+      {overview.misesDeCote > 0 && (
+        <Link href="/transactions?deCote=1" className="block text-xs text-muted-foreground hover:text-foreground hover:underline">
+          {overview.misesDeCote} transaction{overview.misesDeCote > 1 ? "s" : ""} mise{overview.misesDeCote > 1 ? "s" : ""} de côté sur
+          cette période, non comptée{overview.misesDeCote > 1 ? "s" : ""} — les voir ou les réintégrer →
+        </Link>
+      )}
+
       {vide ? (
         <p className="rounded-card border border-border bg-card p-4 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
           Aucune transaction catégorisée sur cette période pour les comptes de la vie courante.
@@ -215,6 +314,8 @@ export default async function BudgetPage({
         </div>
       )}
 
+      <SectionGroupes titre="Revenus par catégorie" groupes={grouper("REVENU", 1)} couleur="bg-positif" lignes={detailsDe("REVENU")} />
+
       {lignes.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Dépenses par catégorie</h2>
@@ -229,46 +330,54 @@ export default async function BudgetPage({
                 : Math.max((row.value / maxCategoryValue) * 100, 2);
               const avant = precedentParCategorie.get(row.categoryId) ?? 0;
               return (
-                <div key={row.categoryId}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-muted-foreground">{row.categoryName}</span>
-                    <span className="shrink-0 tabular-nums">
-                      <Amount value={row.value} />
-                      {plafond !== undefined && (
-                        <span className="text-muted-foreground">
-                          {" "}
-                          / <Amount value={plafond} />
-                        </span>
-                      )}
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div className={`h-full rounded-full ${couleur}`} style={{ width: `${largeur}%` }} />
-                  </div>
-                  <div className="mt-0.5 flex justify-between gap-3 text-xs">
-                    <span className="text-muted-foreground">
-                      {avant > 0 || row.value > 0 ? <Ecart actuel={row.value} precedent={avant} inverse /> : null}
-                    </span>
-                    {etat && (
-                      <span className={etat.etat === "depasse" ? "text-negatif" : etat.etat === "alerte" ? "text-alerte" : "text-muted-foreground"}>
-                        {etat.etat === "depasse" ? (
-                          <>
-                            dépassé de <Amount value={-etat.reste} />
-                          </>
-                        ) : (
-                          <>
-                            reste <Amount value={etat.reste} />
-                          </>
+                <details key={row.categoryId} className="group">
+                  <summary className={resumeGroupe}>
+                    <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+                      <span className="truncate text-muted-foreground">
+                        <Chevron />
+                        {row.categoryName}
+                      </span>
+                      <span className="shrink-0 tabular-nums">
+                        <Amount value={row.value} />
+                        {plafond !== undefined && (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            / <Amount value={plafond} />
+                          </span>
                         )}
                       </span>
-                    )}
-                  </div>
-                </div>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+                      <div className={`h-full rounded-full ${couleur}`} style={{ width: `${largeur}%` }} />
+                    </div>
+                    <div className="mt-0.5 flex justify-between gap-3 text-xs">
+                      <span className="text-muted-foreground">
+                        {avant > 0 || row.value > 0 ? <Ecart actuel={row.value} precedent={avant} inverse /> : null}
+                      </span>
+                      {etat && (
+                        <span className={etat.etat === "depasse" ? "text-negatif" : etat.etat === "alerte" ? "text-alerte" : "text-muted-foreground"}>
+                          {etat.etat === "depasse" ? (
+                            <>
+                              dépassé de <Amount value={-etat.reste} />
+                            </>
+                          ) : (
+                            <>
+                              reste <Amount value={etat.reste} />
+                            </>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                  </summary>
+                  <Detail lignes={overview.details.filter((t) => t.type === "DEPENSE" && t.categoryId === row.categoryId)} />
+                </details>
               );
             })}
           </div>
         </div>
       )}
+
+      <SectionGroupes titre="Épargné et investi par catégorie" groupes={grouper("EPARGNE", -1)} couleur="bg-primary" lignes={detailsDe("EPARGNE")} />
 
       {typePeriode === "mois" && (
         <details className="rounded-card border border-border bg-card shadow-[var(--shadow-card)]">

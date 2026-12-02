@@ -7,9 +7,8 @@ import {
 } from "@/lib/data/transactions";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
-import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction, mettreDeCoteAction } from "./actions";
+import { categorizeTransactionAction, recategorizeAction, mettreDeCoteAction } from "./actions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
-import { reconnectAccountAction } from "../comptes/actions";
 
 const GROUPES_CATEGORIES = [
   ["REVENU", "Revenus"],
@@ -40,7 +39,7 @@ export default async function TransactionsPage({
     accountId?: string;
     categoryId?: string;
     uncategorized?: string;
-    syncError?: string;
+    deCote?: string;
     recategorized?: string;
   }>;
 }) {
@@ -49,6 +48,7 @@ export default async function TransactionsPage({
     accountId: sp.accountId || undefined,
     categoryId: sp.categoryId || undefined,
     uncategorizedOnly: sp.uncategorized === "1",
+    miseDeCoteOnly: sp.deCote === "1",
   };
 
   const [transactions, apiAccounts, categories, groupes] = await Promise.all([
@@ -67,12 +67,6 @@ export default async function TransactionsPage({
           virements entre tes propres comptes sont détectés et exclus des revenus/dépenses.
         </p>
       </div>
-
-      {sp.syncError && (
-        <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-          Échec de la synchronisation : {sp.syncError}
-        </p>
-      )}
 
       {sp.recategorized !== undefined && (
         <p className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
@@ -133,40 +127,6 @@ export default async function TransactionsPage({
         </details>
       )}
 
-      {apiAccounts.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          {apiAccounts.map((account) => (
-            <div key={account.id} className="flex items-center gap-1 rounded-lg border border-input">
-              <form
-                action={async () => {
-                  "use server";
-                  await syncTransactionsAction(account.id);
-                }}
-              >
-                <BoutonEnvoi
-                  className="rounded-l-lg px-3 py-1.5 text-xs transition-colors hover:bg-muted"
-                >
-                  Synchroniser {account.label}
-                </BoutonEnvoi>
-              </form>
-              <form
-                action={async () => {
-                  "use server";
-                  await reconnectAccountAction(account.id);
-                }}
-              >
-                <BoutonEnvoi
-                  title="Relance le consentement chez la banque — répare un compte connecté avant l'ajout de la resynchro, ou renouvelle un consentement expirant"
-                  className="rounded-r-lg border-l border-input px-2 py-1.5 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                >
-                  ↻ Reconnecter
-                </BoutonEnvoi>
-              </form>
-            </div>
-          ))}
-        </div>
-      )}
-
       <form method="GET" className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">Compte</label>
@@ -197,6 +157,10 @@ export default async function TransactionsPage({
         <label className="flex items-center gap-1.5 pb-1.5 text-sm">
           <input type="checkbox" name="uncategorized" value="1" defaultChecked={sp.uncategorized === "1"} />
           Non catégorisées uniquement
+        </label>
+        <label className="flex items-center gap-1.5 pb-1.5 text-sm">
+          <input type="checkbox" name="deCote" value="1" defaultChecked={sp.deCote === "1"} />
+          Mises de côté uniquement
         </label>
         <BoutonEnvoi
           className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
