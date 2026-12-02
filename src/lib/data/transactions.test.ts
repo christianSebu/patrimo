@@ -29,7 +29,11 @@ test("clé commerçant : mêmes mots stables = même groupe", () => {
   assert.notEqual(cleCommercant("MAGASIN U PSC 1203 RUNGIS"), cleCommercant("AMAZON PAYMENTS PARIS 1203"));
 });
 
-const tx = (id: string, accountId: string, amount: number, jour: string) => ({ id, accountId, amount, bookingDate: new Date(jour) });
+const tx = (id: string, accountId: string, amount: number, jour: string, ownerId = "perso") => ({ id, accountId, ownerId, amount, bookingDate: new Date(jour) });
+
+test("salaire EURL → compte perso : pas un virement interne (détenteurs différents)", () => {
+  assert.deepEqual(apparierVirements([tx("a", "ACME", -4000, "2026-11-30", "eurl"), tx("b", "CM", 4000, "2026-11-30", "perso")]), []);
+});
 
 test("virement interne : montants opposés, comptes différents, ≤ 3 jours", () => {
   assert.deepEqual(apparierVirements([tx("a", "CM", -500, "2026-11-01"), tx("b", "BOURSO", 500, "2026-11-03")]), [["a", "b"]]);

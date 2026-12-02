@@ -11,6 +11,28 @@ import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { reconnectAccountAction } from "../comptes/actions";
 
+const GROUPES_CATEGORIES = [
+  ["REVENU", "Revenus"],
+  ["DEPENSE", "Dépenses"],
+  ["EPARGNE", "Épargne"],
+  ["TRANSFERT", "Transferts"],
+] as const;
+
+// Catégories regroupées par type dans les listes déroulantes (plus lisible que 22 entrées à plat).
+function OptionsCategories({ categories }: { categories: { id: string; name: string; type: string }[] }) {
+  return GROUPES_CATEGORIES.map(([type, libelle]) => (
+    <optgroup key={type} label={libelle}>
+      {categories
+        .filter((c) => c.type === type)
+        .map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.name}
+          </option>
+        ))}
+    </optgroup>
+  ));
+}
+
 export default async function TransactionsPage({
   searchParams,
 }: {
@@ -99,11 +121,7 @@ export default async function TransactionsPage({
                     <option value="" disabled>
                       Choisir…
                     </option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
+                    <OptionsCategories categories={categories} />
                   </select>
                   <BoutonEnvoi className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted">
                     OK
@@ -173,11 +191,7 @@ export default async function TransactionsPage({
             className="rounded-lg border border-input bg-transparent px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
           >
             <option value="">Toutes</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.name}
-              </option>
-            ))}
+            <OptionsCategories categories={categories} />
           </select>
         </div>
         <label className="flex items-center gap-1.5 pb-1.5 text-sm">
@@ -223,11 +237,7 @@ export default async function TransactionsPage({
                     <option value="" disabled>
                       Non catégorisé
                     </option>
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
+                    <OptionsCategories categories={categories} />
                   </select>
                   <label className="flex items-center gap-1 text-[11px] text-muted-foreground" title="Créer une règle à partir de ce libellé">
                     <input type="checkbox" name="createRule" defaultChecked />

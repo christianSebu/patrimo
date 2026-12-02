@@ -100,6 +100,21 @@ export async function startConnection(institutionDbId: string, ownerId: string, 
 // Réconciliation par IBAN (§5.4) — le seul identifiant stable entre deux
 // connexions. L'IBAN étant chiffré en base, la comparaison se fait en
 // mémoire après déchiffrement (volumes personnels, quelques comptes).
+// Rattachement d'un compte renvoyé par la banque à un compte Patrimo existant :
+// d'abord par l'identifiant bancaire déjà connu, sinon par IBAN — jamais pour
+// une carte, qui partage l'IBAN de son compte courant (Crédit Mutuel) — et
+// jamais deux comptes bancaires sur le même compte Patrimo dans une session :
+// sinon carte et compte courant écrasaient tour à tour le même compte.
+export function choisirCompteExistant<T extends { id: string }>(
+  parUid: T | null,
+  parIban: T | null,
+  estCarte: boolean,
+  dejaLies: Set<string>
+): T | null {
+  const candidat = parUid ?? (estCarte ? null : parIban);
+  return candidat && !dejaLies.has(candidat.id) ? candidat : null;
+}
+
 async function findAccountByIban(iban: string) {
   const candidates = await prisma.account.findMany({ where: { iban: { not: null } } });
   for (const account of candidates) {
@@ -125,6 +140,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
   });
 
   const createdOrLinked: { accountId: string; isNew: boolean }[] = [];
+  const dejaLies = new Set<string>();
   const owner = await prisma.owner.findUniqueOrThrow({ where: { id: ownerId }, select: { type: true } });
 
   for (const ebAccount of session.accounts) {
@@ -138,13 +154,17 @@ export async function completeConnection(connectionId: string, ownerId: string, 
     const balances = await getAccountBalances(ebAccount.uid).catch(() => ({ balances: [] }));
     const balance = balances.balances[0]?.balance_amount.amount;
 
-    const existing = iban ? await findAccountByIban(iban) : null;
+    const estCarte = ebAccount.cash_account_type === "CARD";
+    const parUid = await prisma.account.findFirst({ where: { externalAccountId: ebAccount.uid } });
+    const parIban = !parUid && iban ? await findAccountByIban(iban) : null;
+    const existing = choisirCompteExistant(parUid, parIban, estCarte, dejaLies);
 
     if (existing) {
       await prisma.account.update({
         where: { id: existing.id },
         data: { connectionId: connection.id, feedMode: "API_SYNC", isActive: true, externalAccountId: ebAccount.uid },
       });
+      dejaLies.add(existing.id);
       createdOrLinked.push({ accountId: existing.id, isNew: false });
     } else {
       const account = await prisma.account.create({
@@ -152,7 +172,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
           ownerId,
           institutionId: connection.institutionId,
           connectionId: connection.id,
-          label,
+          label: estCarte && !/carte/i.test(label) ? `Carte ${label}` : label,
           iban: iban ? encrypt(iban) : null,
           externalAccountId: ebAccount.uid,
           accountType: "COMPTE_COURANT",
@@ -174,6 +194,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
           },
         });
       }
+      dejaLies.add(account.id);
       createdOrLinked.push({ accountId: account.id, isNew: true });
     }
   }

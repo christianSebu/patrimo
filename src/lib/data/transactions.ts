@@ -140,9 +140,10 @@ export async function syncTransactionsForAccount(accountId: string) {
 }
 
 // §7.4 point 3 — appariement montant opposé (±0,01€) ±3 jours entre deux
-// comptes différents. Mono-utilisateur : tous les comptes de la base sont
-// "nous", pas besoin de vérifier la propriété commune.
-type CandidatVirement = { id: string; accountId: string; amount: number | Prisma.Decimal; bookingDate: Date };
+// comptes différents d'un MÊME détenteur. Entre détenteurs (EURL → compte
+// perso), ce n'est pas un virement interne : c'est un salaire ou un
+// dividende pour l'un, une charge pour l'autre — l'apparier l'excluait du budget.
+type CandidatVirement = { id: string; accountId: string; ownerId: string; amount: number | Prisma.Decimal; bookingDate: Date };
 
 export function apparierVirements(candidates: CandidatVirement[]): [string, string][] {
   const paires: [string, string][] = [];
@@ -152,7 +153,7 @@ export function apparierVirements(candidates: CandidatVirement[]): [string, stri
     if (used.has(a.id)) continue;
     for (let j = i + 1; j < candidates.length; j++) {
       const b = candidates[j];
-      if (used.has(b.id) || b.accountId === a.accountId) continue;
+      if (used.has(b.id) || b.accountId === a.accountId || b.ownerId !== a.ownerId) continue;
       if (Math.abs(Number(a.amount) + Number(b.amount)) > 0.01) continue;
       const daysApart = Math.abs(a.bookingDate.getTime() - b.bookingDate.getTime()) / 86_400_000;
       if (daysApart > 3) continue;
@@ -179,10 +180,10 @@ export async function detectInternalTransfers() {
       isInternalTransfer: false,
       bookingDate: { gte: new Date(Date.now() - FENETRE_VIREMENTS_JOURS * 86_400_000) },
     },
-    select: { id: true, accountId: true, amount: true, bookingDate: true },
+    select: { id: true, accountId: true, amount: true, bookingDate: true, account: { select: { ownerId: true } } },
   });
 
-  const paires = apparierVirements(candidates);
+  const paires = apparierVirements(candidates.map((c) => ({ ...c, ownerId: c.account.ownerId })));
   for (const ids of paires) {
     await prisma.transaction.updateMany({ where: { id: { in: ids } }, data: { isInternalTransfer: true } });
     // Une catégorie déjà présente (souvent corrigée à la main) n'est jamais
