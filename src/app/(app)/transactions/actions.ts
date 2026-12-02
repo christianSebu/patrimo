@@ -3,7 +3,13 @@
 import { exigerSession } from "@/lib/exiger-session";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { syncTransactionsForAccount, categorizeTransaction, recategorizeUncategorized } from "@/lib/data/transactions";
+import { syncTransactionsForAccount, categorizeTransaction, recategorizeUncategorized, mettreDeCote } from "@/lib/data/transactions";
+
+export async function mettreDeCoteAction(transactionId: string, miseDeCote: boolean) {
+  await exigerSession();
+  await mettreDeCote(transactionId, miseDeCote);
+  revalidatePath("/transactions");
+}
 
 export async function syncTransactionsAction(accountId: string) {
   await exigerSession();

@@ -14,6 +14,7 @@ export async function listRecurrents(filter: OwnerFilter): Promise<{ actifs: Rec
         account: { isActive: true, ...(ownerIds ? { ownerId: { in: ownerIds } } : {}) },
         amount: { lt: 0 },
         isInternalTransfer: false,
+        miseDeCote: false,
         bookingDate: { gte: new Date(Date.now() - 400 * 86_400_000) },
         NOT: { category: { type: "TRANSFERT" } },
       },

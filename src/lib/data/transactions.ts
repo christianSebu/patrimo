@@ -161,7 +161,17 @@ export async function syncTransactionsForAccount(accountId: string) {
   // Les opérations en attente sont remplacées par celles que la banque
   // renvoie aujourd'hui : la carte à débit différé CM date un achat du jour
   // où il est fait, puis le comptabilise à la date du relevé — gardé, il
-  // comptait deux fois. Supprimées seulement après une lecture réussie.
+  // comptait deux fois. Supprimées seulement après une lecture réussie ; la
+  // catégorie et la mise de côté réglées à la main suivent l'opération qui
+  // revient avec la même clé (encore en attente, ou comptabilisée le même jour).
+  const reglagesEnAttente = new Map(
+    (
+      await prisma.transaction.findMany({
+        where: { accountId, enAttente: true },
+        select: { bookingDate: true, amount: true, label: true, categoryId: true, miseDeCote: true },
+      })
+    ).map((t) => [cleRepli(t.bookingDate, t.amount, t.label), { categoryId: t.categoryId, miseDeCote: t.miseDeCote }])
+  );
   await prisma.transaction.deleteMany({ where: { accountId, enAttente: true } });
 
   // Transactions déjà en base chargées une seule fois (issue #17) : une
@@ -177,8 +187,11 @@ export async function syncTransactionsForAccount(accountId: string) {
   ]);
   let created = 0;
   for (const mapped of aInserer(recues, existantes)) {
-    const categoryId = matchTransaction(rules, mapped);
-    await prisma.transaction.create({ data: { ...mapped, categoryId: categoryId ?? undefined } });
+    const reglage = reglagesEnAttente.get(cleRepli(mapped.bookingDate, mapped.amount, mapped.label));
+    const categoryId = reglage?.categoryId ?? matchTransaction(rules, mapped);
+    await prisma.transaction.create({
+      data: { ...mapped, categoryId: categoryId ?? undefined, miseDeCote: reglage?.miseDeCote ?? false },
+    });
     created++;
   }
 
@@ -252,6 +265,10 @@ export async function listAccountsWithApiSync() {
 
 export async function listCategoriesFlat() {
   return prisma.category.findMany({ orderBy: [{ type: "asc" }, { name: "asc" }] });
+}
+
+export async function mettreDeCote(transactionId: string, miseDeCote: boolean) {
+  await prisma.transaction.update({ where: { id: transactionId }, data: { miseDeCote } });
 }
 
 export type TransactionFilters = {

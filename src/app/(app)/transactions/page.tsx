@@ -7,7 +7,7 @@ import {
 } from "@/lib/data/transactions";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
-import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction } from "./actions";
+import { syncTransactionsAction, categorizeTransactionAction, recategorizeAction, mettreDeCoteAction } from "./actions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { reconnectAccountAction } from "../comptes/actions";
 
@@ -213,13 +213,15 @@ export default async function TransactionsPage({
             const boundCategorize = categorizeTransactionAction.bind(null, t.id);
             const amount = Number(t.amount);
             return (
-              <div key={t.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+              <div key={t.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-3 ${t.miseDeCote ? "opacity-60" : ""}`}>
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium">{t.label}</div>
                   <div className="text-xs text-muted-foreground">
                     {formatDate(t.bookingDate)} · {t.account.label}
                     {t.counterparty && ` · ${t.counterparty}`}
                     {t.isInternalTransfer && " · virement interne"}
+                    {t.enAttente && " · en attente"}
+                    {t.miseDeCote && " · mise de côté, hors analyses"}
                   </div>
                 </div>
                 <div
@@ -247,6 +249,18 @@ export default async function TransactionsPage({
                     className="rounded-lg border border-input px-2 py-1 text-xs transition-colors hover:bg-muted"
                   >
                     OK
+                  </BoutonEnvoi>
+                </form>
+                <form action={mettreDeCoteAction.bind(null, t.id, !t.miseDeCote)} className="shrink-0">
+                  <BoutonEnvoi
+                    title={
+                      t.miseDeCote
+                        ? "Compter à nouveau cette transaction dans le budget et les analyses"
+                        : "Ne plus compter cette transaction dans le budget, la santé financière, les récurrents et la projection"
+                    }
+                    className="rounded-lg border border-input px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                  >
+                    {t.miseDeCote ? "Réintégrer" : "Mettre de côté"}
                   </BoutonEnvoi>
                 </form>
               </div>

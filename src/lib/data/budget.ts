@@ -62,6 +62,7 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
     where: {
       accountId: { in: accountIds },
       isInternalTransfer: false,
+      miseDeCote: false,
       bookingDate: { gte: new Date(periode.precedente.debut.getTime() - MARGE_SALAIRE_ANTICIPE_MS), lt: periode.fin },
     },
     select: { amount: true, bookingDate: true, categoryId: true, category: { select: { name: true, type: true } } },

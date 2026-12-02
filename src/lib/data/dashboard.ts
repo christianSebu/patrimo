@@ -239,6 +239,7 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
       where: {
         accountId: { in: accountIds },
         isInternalTransfer: false,
+        miseDeCote: false,
         bookingDate: { gte: new Date(threeMonthsAgoStart.getTime() - MARGE_SALAIRE_ANTICIPE_MS) },
       },
       select: { amount: true, bookingDate: true, categoryId: true, category: { select: { type: true, name: true } } },
@@ -388,6 +389,7 @@ export async function getPerformancePlacements(filter: OwnerFilter): Promise<Per
     prisma.transaction.aggregate({
       where: {
         account: ownerWhere,
+        miseDeCote: false,
         category: { name: "Dividendes" },
         bookingDate: { gte: new Date(Date.UTC(annee, 0, 1)), lt: new Date(Date.UTC(annee + 1, 0, 1)) },
       },

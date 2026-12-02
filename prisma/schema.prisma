@@ -318,6 +318,9 @@ model Transaction {
   // Opération pas encore comptabilisée (statut PDNG/HOLD/SCHD) : supprimée et
   // réimportée à chaque synchro, jusqu'à sa version comptabilisée.
   enAttente          Boolean   @default(false)
+  // Mise de côté par l'utilisateur (dépense avancée puis remboursée…) :
+  // ignorée par le budget, la santé financière, les récurrents et la projection.
+  miseDeCote         Boolean   @default(false)
   createdAt          DateTime  @default(now())
 
   @@unique([accountId, externalId])
