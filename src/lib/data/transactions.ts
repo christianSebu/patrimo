@@ -38,9 +38,16 @@ function matchTransaction(
 const STATUTS_EN_ATTENTE = new Set(["PDNG", "HOLD", "SCHD"]);
 const STATUTS_IGNORES = new Set(["CNCL", "RJCT"]);
 
-function mapEbTransaction(accountId: string, t: EbTransaction) {
+// `banqueDateLaCompta` : la réponse contient au moins une date de
+// comptabilisation — chez une telle banque, une opération sans en avoir une
+// n'est pas encore comptabilisée (achats de la carte à débit différé CM
+// avant le relevé, virements instantanés du jour).
+export function mapEbTransaction(accountId: string, t: EbTransaction, banqueDateLaCompta: boolean) {
   const dateStr = t.booking_date ?? t.transaction_date;
-  const date = dateStr ? new Date(dateStr) : new Date();
+  // Sans date : aujourd'hui à minuit UTC, comme la colonne @db.Date. Avec
+  // l'heure (ancien `new Date()`), la clé de repli changeait à chaque synchro
+  // et l'opération était réinsérée (virements CM en 5 exemplaires le 02/12).
+  const date = new Date(dateStr ?? new Date().toISOString().slice(0, 10));
   const isCredit = t.credit_debit_indicator === "CRDT";
   const rawAmount = Number(t.transaction_amount.amount);
   // Convention Patrimo : montant signé, positif = entrée, négatif = sortie
@@ -60,8 +67,19 @@ function mapEbTransaction(accountId: string, t: EbTransaction) {
     currency: t.transaction_amount.currency,
     label,
     counterparty,
-    enAttente: STATUTS_EN_ATTENTE.has(t.status ?? ""),
+    enAttente: STATUTS_EN_ATTENTE.has(t.status ?? "") || (banqueDateLaCompta && !t.booking_date),
   };
+}
+
+// Ce que la banque envoie vraiment (statut, date de comptabilisation),
+// rendu dans la réponse du cron : l'API de prod n'est pas lisible en local.
+export function resumeStatuts(transactions: EbTransaction[]): string {
+  const n = new Map<string, number>();
+  for (const t of transactions) {
+    const cle = `${t.status ?? "sans statut"}${t.booking_date ? "" : " sans date compta"}${t.transaction_date ? "" : " sans date d'opération"}`;
+    n.set(cle, (n.get(cle) ?? 0) + 1);
+  }
+  return [...n].map(([cle, nb]) => `${cle} : ${nb}`).join(" · ");
 }
 
 // Montant normalisé à 2 décimales : la colonne est un Decimal en base et un
@@ -135,7 +153,10 @@ export async function syncTransactionsForAccount(accountId: string) {
       ? recupererTransactions(uid, PROFONDEUR_REPLI_JOURS)
       : Promise.reject(error)
   );
-  const recues = all.filter((t) => !STATUTS_IGNORES.has(t.status ?? "")).map((t) => mapEbTransaction(accountId, t));
+  const banqueDateLaCompta = all.some((t) => t.booking_date);
+  const recues = all
+    .filter((t) => !STATUTS_IGNORES.has(t.status ?? ""))
+    .map((t) => mapEbTransaction(accountId, t, banqueDateLaCompta));
 
   // Les opérations en attente sont remplacées par celles que la banque
   // renvoie aujourd'hui : la carte à débit différé CM date un achat du jour
@@ -162,7 +183,7 @@ export async function syncTransactionsForAccount(accountId: string) {
   }
 
   const transfersMatched = await detectInternalTransfers();
-  return { fetched: all.length, created, transfersMatched };
+  return { fetched: all.length, created, transfersMatched, statuts: resumeStatuts(all) };
 }
 
 // §7.4 point 3 — appariement montant opposé (±0,01€) ±3 jours entre deux

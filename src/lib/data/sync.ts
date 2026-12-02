@@ -71,8 +71,8 @@ export async function runDailySync(): Promise<DailySyncReport> {
   for (const account of bankAccounts) {
     try {
       await syncBankAccountBalance(account.id, account.externalAccountId!);
-      await syncTransactionsForAccount(account.id);
-      results.push({ accountId: account.id, label: account.label, status: "ok" });
+      const { statuts } = await syncTransactionsForAccount(account.id);
+      results.push({ accountId: account.id, label: account.label, status: "ok", detail: statuts });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Erreur inconnue.";
       // Loggé explicitement (pas seulement renvoyé dans le JSON de la

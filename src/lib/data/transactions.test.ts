@@ -1,7 +1,30 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma } from "@/generated/prisma/client";
-import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant, aInserer } from "./transactions";
+import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant, aInserer, mapEbTransaction, resumeStatuts } from "./transactions";
+import type { EbTransaction } from "@/lib/enablebanking/client";
+
+const eb = (champs: Partial<EbTransaction>): EbTransaction => ({
+  transaction_amount: { amount: "1078", currency: "EUR" },
+  credit_debit_indicator: "DBIT",
+  remittance_information: ["VIR INST COMPTE GESTION IMMOBIL"],
+  ...champs,
+});
+
+test("opération sans date : datée d'aujourd'hui à minuit (clé stable d'une synchro à l'autre) et en attente", () => {
+  const m = mapEbTransaction("a", eb({ status: "BOOK" }), true);
+  assert.equal(m.bookingDate.toISOString(), `${new Date().toISOString().slice(0, 10)}T00:00:00.000Z`);
+  assert.equal(m.enAttente, true);
+});
+
+test("en attente : statut d'attente, ou pas de date de comptabilisation chez une banque qui en donne", () => {
+  assert.equal(mapEbTransaction("a", eb({ status: "BOOK", booking_date: "2026-11-30" }), true).enAttente, false);
+  assert.equal(mapEbTransaction("a", eb({ status: "PDNG", booking_date: "2026-11-30" }), true).enAttente, true);
+  assert.equal(mapEbTransaction("a", eb({ status: "OTHR", transaction_date: "2026-11-20" }), true).enAttente, true);
+  // banque qui ne donne jamais de date de comptabilisation : rien n'est mis en attente pour autant
+  assert.equal(mapEbTransaction("a", eb({ status: "BOOK", transaction_date: "2026-11-20" }), false).enAttente, false);
+  assert.equal(resumeStatuts([eb({ status: "BOOK", booking_date: "x", transaction_date: "y" }), eb({ status: "OTHR", transaction_date: "y" })]), "BOOK : 1 · OTHR sans date compta : 1");
+});
 
 test("aInserer : deux achats identiques le même jour restent deux transactions", () => {
   const uber = { bookingDate: new Date("2026-11-30"), amount: -20.26, label: "UBER EATS" };
