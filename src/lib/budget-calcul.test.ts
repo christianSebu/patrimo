@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agregerBudget, debutDuMois, periodeBudget, tauxEpargne, ecart, etatPlafond } from "./budget-calcul";
+import { agregerBudget, debutDuMois, periodeBudget, tauxEpargne, ecart, etatPlafond, dateBudgetaire } from "./budget-calcul";
 import { inclusDansBudgetParDefaut, estEpargneDePrecaution } from "./account-labels";
 
 type Type = "REVENU" | "DEPENSE" | "EPARGNE" | "TRANSFERT";
@@ -73,4 +73,13 @@ test("#29 : épargne de précaution = comptes courants et livrets, pas PEA ni cr
   assert.equal(estEpargneDePrecaution("PEA"), false);
   assert.equal(estEpargneDePrecaution("CRYPTO"), false);
   assert.equal(estEpargneDePrecaution("PEL"), false);
+});
+
+test("salaire versé du 25 au 31 : compte dans le budget du mois suivant", () => {
+  assert.equal(iso(dateBudgetaire(new Date("2026-11-30"), "Salaire")), "2026-12-01");
+  assert.equal(iso(dateBudgetaire(new Date("2026-11-25"), "Salaire")), "2026-12-01");
+  assert.equal(iso(dateBudgetaire(new Date("2026-12-28"), "Salaire")), "2027-01-01");
+  // Avant le 25, ou une autre catégorie : date réelle.
+  assert.equal(iso(dateBudgetaire(new Date("2026-11-24"), "Salaire")), "2026-11-24");
+  assert.equal(iso(dateBudgetaire(new Date("2026-11-30"), "Revenus fonciers")), "2026-11-30");
 });

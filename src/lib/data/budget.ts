@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
-import { agregerBudget, type AgregatBudget, type Periode } from "@/lib/budget-calcul";
+import { agregerBudget, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS, type AgregatBudget, type Periode } from "@/lib/budget-calcul";
 
 export type BudgetAccountSummary = {
   id: string;
@@ -56,15 +56,19 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
   const accountIds = includedAccounts.map((a) => a.id);
   if (accountIds.length === 0) return { ...base, actuel: vide, precedent: vide, nonCategorisees: { nombre: 0, montant: 0 } };
 
-  // Une seule requête pour la période et la précédente, réparties en mémoire.
-  const transactions = await prisma.transaction.findMany({
+  // Une seule requête pour la période et la précédente, réparties en mémoire
+  // selon leur date budgétaire (salaire du 25 au 31 → mois suivant).
+  const brutes = await prisma.transaction.findMany({
     where: {
       accountId: { in: accountIds },
       isInternalTransfer: false,
-      bookingDate: { gte: periode.precedente.debut, lt: periode.fin },
+      bookingDate: { gte: new Date(periode.precedente.debut.getTime() - MARGE_SALAIRE_ANTICIPE_MS), lt: periode.fin },
     },
     select: { amount: true, bookingDate: true, categoryId: true, category: { select: { name: true, type: true } } },
   });
+  const transactions = brutes
+    .map((t) => ({ ...t, bookingDate: dateBudgetaire(t.bookingDate, t.category?.name) }))
+    .filter((t) => t.bookingDate.getTime() >= periode.precedente.debut.getTime() && t.bookingDate.getTime() < periode.fin.getTime());
 
   const dansPeriode = transactions.filter((t) => t.bookingDate.getTime() >= periode.debut.getTime());
   const versBudget = (ts: typeof transactions) =>

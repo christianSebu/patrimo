@@ -18,6 +18,17 @@ test("règle apprise : caractères spéciaux échappés, prélèvement récurren
   assert.ok(regle("PRLV SEPA KEYYO PRELEVEMENT KEYYO DU 05/11").test("PRLV SEPA KEYYO PRELEVEMENT KEYYO DU 05/12"));
 });
 
+test("règle apprise : les noms de mois sont ignorés comme les dates", () => {
+  const salaire = regle("VIR INST ACME CONSEIL REMUNERATION JUILLET 2026.");
+  assert.ok(salaire.test("VIR INST ACME CONSEIL REMUNERATION DECEMBRE 2026"));
+  assert.ok(salaire.test("VIR INST ACME CONSEIL REMUNERATION AOÛT 2026"));
+  // Mois au milieu du libellé, suivi d'autres mots stables.
+  const loyer = regle("VIR INST LOYER OCTOBRE 2026 VH1234567ABCD01 ACME CONSEIL");
+  assert.ok(loyer.test("VIR INST LOYER NOVEMBRE 2026 VH6300000000001 ACME CONSEIL"));
+  assert.ok(!loyer.test("VIR INST LOYER NOVEMBRE 2026 AUTRE SOCIETE"));
+  assert.equal(cleCommercant("REMUNERATION JUILLET 2026"), cleCommercant("REMUNERATION Décembre 2026"));
+});
+
 test("libellé sans mot distinctif : repli sur le libellé exact", () => {
   const r = regle("PAIEMENT CB 1203 PARIS");
   assert.ok(r.test("PAIEMENT CB 1203 PARIS"));

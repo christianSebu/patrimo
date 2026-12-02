@@ -228,10 +228,21 @@ export async function listTransactions(filters: TransactionFilters = {}) {
 
 const echapperRegex = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// Noms de mois : changent d'un libellé à l'autre (« REMUNERATION JUILLET »,
+// « LOYER OCTOBRE ») comme une date — une règle apprise sur l'un ne valait
+// sinon que pour ce mois-là.
+const MOIS = [
+  "JANVIER", "FEVRIER", "FÉVRIER", "MARS", "AVRIL", "MAI", "JUIN", "JUILLET",
+  "AOUT", "AOÛT", "SEPTEMBRE", "OCTOBRE", "NOVEMBRE", "DECEMBRE", "DÉCEMBRE",
+];
+const estMois = (mot: string) => MOIS.includes(mot.toUpperCase().replace(/[.,;:]$/, ""));
+// Ce qui peut s'intercaler entre deux mots stables : un mot à chiffres ou un mois.
+const MOT_VARIABLE = `(?:\\S*\\d\\S*|(?:${MOIS.join("|")})[.,;:]?)`;
+
 // Mots du libellé qui ne bougent pas d'un mois à l'autre : tout mot contenant
-// un chiffre (date, n° de carte, référence, montant) est retiré.
+// un chiffre (date, n° de carte, référence, montant) ou un nom de mois est retiré.
 function motsStables(label: string): string[] {
-  return label.split(/\s+/).filter((m) => m && !/\d/.test(m));
+  return label.split(/\s+/).filter((m) => m && !/\d/.test(m) && !estMois(m));
 }
 
 // Mots trop génériques pour identifier un commerçant à eux seuls : une règle
@@ -255,7 +266,7 @@ export function motifDepuisLibelle(label: string): string {
   const mots = motsStables(label);
   const distinctifs = mots.filter((m) => m.length >= 3 && !MOTS_GENERIQUES.has(m.toUpperCase()));
   if (distinctifs.length === 0) return echapperRegex(label);
-  return mots.map(echapperRegex).join("\\s+(?:\\S*\\d\\S*\\s+)*");
+  return mots.map(echapperRegex).join(`\\s+(?:${MOT_VARIABLE}\\s+)*`);
 }
 
 // Transactions non catégorisées (hors virements internes) regroupées par

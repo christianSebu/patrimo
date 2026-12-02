@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { isLiquidAccountType, estEpargneDePrecaution } from "@/lib/account-labels";
-import { agregerBudget, debutDuMois } from "@/lib/budget-calcul";
+import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
 
 function round2(n: number): number {
@@ -230,14 +230,20 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
   const thisMonthStart = debutDuMois(now);
   const threeMonthsAgoStart = addMonths(thisMonthStart, -3);
 
-  const transactions = await prisma.transaction.findMany({
-    where: {
-      accountId: { in: accountIds },
-      isInternalTransfer: false,
-      bookingDate: { gte: threeMonthsAgoStart },
-    },
-    select: { amount: true, bookingDate: true, categoryId: true, category: { select: { type: true, name: true } } },
-  });
+  // Date budgétaire, comme la page Budget : un salaire du 25 au 31 compte le mois suivant.
+  const finMois = addMonths(thisMonthStart, 1);
+  const transactions = (
+    await prisma.transaction.findMany({
+      where: {
+        accountId: { in: accountIds },
+        isInternalTransfer: false,
+        bookingDate: { gte: new Date(threeMonthsAgoStart.getTime() - MARGE_SALAIRE_ANTICIPE_MS) },
+      },
+      select: { amount: true, bookingDate: true, categoryId: true, category: { select: { type: true, name: true } } },
+    })
+  )
+    .map((t) => ({ ...t, bookingDate: dateBudgetaire(t.bookingDate, t.category?.name) }))
+    .filter((t) => t.bookingDate.getTime() >= threeMonthsAgoStart.getTime() && t.bookingDate.getTime() < finMois.getTime());
   const nonCategorisees = transactions.filter((t) => !t.category).length;
   if (transactions.length === nonCategorisees) return { ...empty, nonCategorisees };
 

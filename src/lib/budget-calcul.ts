@@ -30,6 +30,22 @@ export function debutDuMois(d: Date): Date {
 
 const ajouterMois = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));
 
+// Un salaire versé à partir du 25 paie le mois suivant (« REMUNERATION
+// DECEMBRE » versée le 30/11) : il compte dans le budget de ce mois-là.
+// shortcut: repéré par le nom de catégorie « Salaire », à revoir si elle est renommée.
+export const CATEGORIE_SALAIRE = "Salaire";
+export const JOUR_SALAIRE_ANTICIPE = 25;
+
+// Date à laquelle une transaction compte dans le budget (sa date de valeur,
+// sauf salaire anticipé : 1er du mois suivant).
+export function dateBudgetaire(bookingDate: Date, categorie: string | null | undefined): Date {
+  if (categorie !== CATEGORIE_SALAIRE || bookingDate.getUTCDate() < JOUR_SALAIRE_ANTICIPE) return bookingDate;
+  return new Date(Date.UTC(bookingDate.getUTCFullYear(), bookingDate.getUTCMonth() + 1, 1));
+}
+
+// Marge à ajouter avant le début d'une période pour récupérer les salaires anticipés.
+export const MARGE_SALAIRE_ANTICIPE_MS = 7 * 86_400_000;
+
 export const TYPES_PERIODE = ["mois", "3mois", "annee"] as const;
 export type TypePeriode = (typeof TYPES_PERIODE)[number];
 
