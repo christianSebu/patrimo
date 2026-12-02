@@ -15,11 +15,14 @@ async function loadRulesOrdered() {
 
 // Teste le motif contre le libellé ET le tiers : certaines transactions ont
 // un libellé générique côté banque ("CB ***1234") mais un tiers exploitable.
-function matchTransaction(
-  rules: { pattern: string; categoryId: string }[],
-  transaction: { label: string; counterparty?: string | null }
+// Une règle à montant max ne vaut que jusqu'à ce montant (valeur absolue) :
+// au-delà, la règle suivante s'applique.
+export function matchTransaction(
+  rules: { pattern: string; categoryId: string; montantMax?: Prisma.Decimal | number | null }[],
+  transaction: { label: string; counterparty?: string | null; amount: Prisma.Decimal | number }
 ): string | null {
   for (const rule of rules) {
+    if (rule.montantMax != null && Math.abs(Number(transaction.amount)) > Number(rule.montantMax)) continue;
     try {
       const regex = new RegExp(rule.pattern, "i");
       if (regex.test(transaction.label) || (transaction.counterparty && regex.test(transaction.counterparty))) {
@@ -395,7 +398,7 @@ export async function recategorizeUncategorized(): Promise<number> {
   const rules = await loadRulesOrdered();
   const pending = await prisma.transaction.findMany({
     where: { categoryId: null, isInternalTransfer: false },
-    select: { id: true, label: true, counterparty: true },
+    select: { id: true, label: true, counterparty: true, amount: true },
   });
 
   let matched = 0;

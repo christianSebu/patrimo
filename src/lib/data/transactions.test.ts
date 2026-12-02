@@ -1,8 +1,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { Prisma } from "@/generated/prisma/client";
-import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant, aInserer, mapEbTransaction, resumeStatuts } from "./transactions";
+import { cleRepli, apparierVirements, motifDepuisLibelle, cleCommercant, aInserer, mapEbTransaction, resumeStatuts, matchTransaction } from "./transactions";
 import type { EbTransaction } from "@/lib/enablebanking/client";
+
+test("règle à montant max : Uber Eats ≤ 35 € = plat, au-delà la règle suivante (courses)", () => {
+  const regles = [
+    { pattern: "UBER\\s*\\*?EATS", categoryId: "restaurants", montantMax: new Prisma.Decimal(35) },
+    { pattern: "UBER\\s*\\*?EATS", categoryId: "alimentation", montantMax: null },
+    { pattern: "UBER", categoryId: "transport" },
+  ];
+  assert.equal(matchTransaction(regles, { label: "UBER    EATS HELP.UBER.COM", amount: -20.26 }), "restaurants");
+  assert.equal(matchTransaction(regles, { label: "CARTE 07/10/26 UBER *EATS HELP.U CB*1111", amount: -35 }), "restaurants");
+  assert.equal(matchTransaction(regles, { label: "PAIEMENT CB 1310 HELP.UBER.COM UBER   *EATS CARTE 2222", amount: -67.2 }), "alimentation");
+  assert.equal(matchTransaction(regles, { label: "CARTE 30/10/26 UBER *TRIP CB*1111", amount: -8.2 }), "transport");
+});
 
 const eb = (champs: Partial<EbTransaction>): EbTransaction => ({
   transaction_amount: { amount: "1078", currency: "EUR" },

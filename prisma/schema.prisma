@@ -296,6 +296,9 @@ model CategorizationRule {
   // au sein d'une même source.
   priority   Int        @default(0)
   source     RuleSource
+  // Optionnel : ne s'applique qu'aux montants (en valeur absolue) inférieurs
+  // ou égaux — Uber Eats ≤ 35 € = plat livré, au-delà = courses.
+  montantMax Decimal?   @db.Decimal(18, 2)
   createdAt  DateTime   @default(now())
 
   @@index([source, priority])
