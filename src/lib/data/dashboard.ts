@@ -1,6 +1,6 @@
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
-import { isLiquidAccountType, estEpargneDePrecaution } from "@/lib/account-labels";
+import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import { performanceEnveloppe, type Performance } from "@/lib/performance";
 import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
@@ -38,7 +38,7 @@ function propertyValueAt(valuations: { valuationDate: Date; value: number }[], d
 // CRD d'un crédit à une date donnée — 0 si le prêt n'existait pas encore
 // (remainingCapitalAt renverrait sinon initialAmount, correct seulement
 // pour "avant la 1ère échéance mais prêt déjà débloqué").
-function loanRemainingAt(
+export function loanRemainingAt(
   loan: { startDate: Date; initialAmount: number; schedules: { dueDate: Date; remainingAfter: number }[] },
   date: Date
 ): number {
@@ -116,11 +116,12 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     if (isLiquidAccountType(account.accountType)) liquid += value;
     else locked += value;
 
-    if (account.holdings.length > 0) {
-      for (const h of account.holdings) {
-        byAssetClassMap.set(h.assetClass.bucket, (byAssetClassMap.get(h.assetClass.bucket) ?? 0) + Number(h.totalValue));
-      }
-    }
+    const repartition = repartirParClasse(
+      value,
+      account.holdings.map((h) => ({ bucket: h.assetClass.bucket, valeur: Number(h.totalValue) })),
+      bucketParDefaut(account.accountType)
+    );
+    for (const [bucket, part] of repartition) byAssetClassMap.set(bucket, (byAssetClassMap.get(bucket) ?? 0) + part);
   }
 
   for (const property of properties) {

@@ -108,6 +108,30 @@ export function defaultAssetClassNameFor(accountType: AccountType): string {
   }
 }
 
+// Classe (bucket) des AssetClass seedées par défaut, sans requête : sert à
+// classer un compte qui n'a aucune ligne exploitable.
+const BUCKET_PAR_NOM: Record<string, AssetBucket> = { Liquidités: "LIQUIDITES", Actions: "ACTIONS", Crypto: "CRYPTO", Autre: "AUTRE" };
+export function bucketParDefaut(accountType: AccountType): AssetBucket {
+  return BUCKET_PAR_NOM[defaultAssetClassNameFor(accountType)] ?? "AUTRE";
+}
+
+// Répartition d'un compte par classe d'actifs (camembert du tableau de bord) :
+// sa valeur — celle du patrimoine brut — au prorata de ses lignes. Les lignes
+// seules ne suffisent pas : celle d'un compte courant n'est pas mise à jour par
+// la synchro bancaire, et un compte créé par connexion n'en a aucune. Sans
+// ligne exploitable (aucune, ou total ≤ 0), tout va dans la classe par défaut.
+export function repartirParClasse(
+  valeur: number,
+  lignes: { bucket: AssetBucket; valeur: number }[],
+  parDefaut: AssetBucket
+): Map<AssetBucket, number> {
+  const total = lignes.reduce((s, l) => s + l.valeur, 0);
+  const repartition = new Map<AssetBucket, number>();
+  if (total <= 0) return repartition.set(parDefaut, valeur);
+  for (const l of lignes) repartition.set(l.bucket, (repartition.get(l.bucket) ?? 0) + (valeur * l.valeur) / total);
+  return repartition;
+}
+
 export const ASSET_BUCKET_LABELS: Record<AssetBucket, string> = {
   LIQUIDITES: "Liquidités",
   ACTIONS: "Actions",

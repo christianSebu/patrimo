@@ -67,6 +67,11 @@ export async function updateAccountAction(accountId: string, formData: FormData)
   const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
   const partageLocatis = formData.get("partageLocatis") === "on";
   const includeInBudget = formData.get("includeInBudget") === "on";
+  // Champ présent seulement sur les comptes d'investissement ; vide = non renseigné.
+  const fraisGestion = formData.has("fraisGestion") ? (parseOptionalNumber(formData.get("fraisGestion")) ?? null) : undefined;
+  if (fraisGestion != null && (fraisGestion < 0 || fraisGestion > 10)) {
+    throw new Error("Frais de gestion invalides (entre 0 et 10 %).");
+  }
 
   if (!ownerId || !label || !institutionName || !fiscalEnvelope) {
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
@@ -80,6 +85,7 @@ export async function updateAccountAction(accountId: string, formData: FormData)
     iban,
     partageLocatis,
     includeInBudget,
+    fraisGestion,
   });
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);

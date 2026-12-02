@@ -201,6 +201,9 @@ model Account {
   // automatique — mais initialisé selon le type de compte à la création
   // (voir categorizeAccountType) puis librement modifiable.
   includeInBudget Boolean @default(true)
+  // Frais de gestion annuels du contrat, en % (assurance-vie, PER…) — issue
+  // #34 : coût annuel, manque à gagner cumulé, rendement net de la projection.
+  fraisGestion   Decimal? @db.Decimal(6, 3)
 
   balanceSnapshots BalanceSnapshot[]
   transactions     Transaction[]
@@ -353,6 +356,10 @@ model Holding {
   // Prix de revient unitaire (PRU), saisi par l'utilisateur — sert au calcul
   // des plus/moins-values latentes (issue #33). null = inconnu.
   averageCost   Decimal?   @db.Decimal(18, 6)
+  // Frais annuels du support en % (frais courants d'un fonds, frais de gestion
+  // maximum d'un ETF), lus sur Boursorama avec le cours — déjà inclus dans le
+  // cours ; servent à la projection et à l'affichage (issue #34). null = inconnus.
+  fraisCourants Decimal?   @db.Decimal(6, 3)
   totalValue    Decimal    @db.Decimal(18, 2)
   valuationDate DateTime   @db.Date
   createdAt     DateTime   @default(now())
@@ -607,4 +614,11 @@ model LoanSchedule {
 
   @@unique([loanId, installmentNumber])
   @@index([loanId, dueDate])
+}
+
+// Commerçants marqués « ce n'est pas un abonnement » (issue #31) : clé
+// cleCommercant, masquée de la liste des dépenses récurrentes.
+model RecurrentIgnore {
+  cle       String   @id
+  createdAt DateTime @default(now())
 }

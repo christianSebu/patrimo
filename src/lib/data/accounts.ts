@@ -408,7 +408,8 @@ export async function refreshAccountPositions(accountId: string): Promise<Refres
       const totalValue = quantity * quote.price;
       await prisma.holding.update({
         where: { id: holding.id },
-        data: { unitValue: quote.price, totalValue, valuationDate },
+        // Frais absents de la page : la dernière valeur connue est gardée.
+        data: { unitValue: quote.price, totalValue, valuationDate, ...(quote.fraisCourants !== null && { fraisCourants: quote.fraisCourants }) },
       });
       updated++;
     } catch (error) {
@@ -448,6 +449,8 @@ export type UpdateManualAccountInput = {
   partageLocatis: boolean;
   // § module Budget — ce compte sert-il la vie de tous les jours ?
   includeInBudget: boolean;
+  // Frais de gestion annuels en % (issue #34) ; null = non renseignés.
+  fraisGestion?: number | null;
 };
 
 export async function updateAccount(id: string, input: UpdateManualAccountInput) {
@@ -461,6 +464,7 @@ export async function updateAccount(id: string, input: UpdateManualAccountInput)
       fiscalEnvelope: input.fiscalEnvelope,
       partageLocatis: input.partageLocatis,
       includeInBudget: input.includeInBudget,
+      ...(input.fraisGestion !== undefined && { fraisGestion: input.fraisGestion }),
       ...(input.iban ? { iban: encrypt(input.iban) } : {}),
     },
   });

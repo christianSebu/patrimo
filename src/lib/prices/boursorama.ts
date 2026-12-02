@@ -25,7 +25,26 @@ function extractQuoteHrefs(html: string): string[] {
   return [...new Set(hrefs)];
 }
 
-export type IsinQuote = { price: number; label: string };
+export type IsinQuote = { price: number; label: string; fraisCourants: number | null };
+
+// Frais annuels du support (%), lus sur la même page que le cours : « Frais
+// courant(s) dont frais de gestion 1,51 % » pour un fonds (chiffre réel),
+// sinon « Frais de gestion maximum 0,35 % » pour un ETF (maximum du
+// prospectus, souvent le taux appliqué). null si la page ne les donne pas.
+// Lu sur le texte de la page (balises retirées) : moins dépendant du markup.
+export function extraireFraisCourants(html: string): number | null {
+  const texte = html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;|&#160;/g, " ")
+    .replace(/\s+/g, " ");
+  const m =
+    texte.match(/Frais courants?(?: dont frais de gestion)? \*? ?(\d+(?:,\d+)?) ?%/i) ??
+    texte.match(/Frais de gestion maximum \*? ?(\d+(?:,\d+)?) ?%/i);
+  if (!m) return null;
+  const taux = parseFrenchNumber(m[1]);
+  return Number.isFinite(taux) && taux >= 0 && taux < 10 ? taux : null;
+}
 
 // Essaie chaque cotation trouvée pour l'ISIN jusqu'à en trouver une en EUR
 // (le titre de la page l'indique explicitement, ex. "... - EUR, Cours
@@ -57,7 +76,7 @@ export async function getEurQuoteForIsin(isin: string): Promise<IsinQuote> {
     const price = parseFrenchNumber(priceMatch[1]);
     if (!Number.isFinite(price) || price <= 0) continue;
 
-    return { price, label: title };
+    return { price, label: title, fraisCourants: extraireFraisCourants(quoteHtml) };
   }
 
   throw new Error(`Aucune cotation en EUR trouvée sur Boursorama pour l'ISIN ${isin}.`);

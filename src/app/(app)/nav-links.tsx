@@ -8,6 +8,8 @@ const NAV_ITEMS = [
   { href: "/actifs", label: "Actifs", icon: "◈", alsoActiveOn: ["/comptes", "/biens", "/autres-actifs"] },
   { href: "/credits", label: "Passif", icon: "▤" },
   { href: "/budget", label: "Budget", icon: "◔" },
+  { href: "/recurrents", label: "Récurrents", icon: "↻" },
+  { href: "/projection", label: "Projection", icon: "↗" },
   { href: "/valorisation", label: "Valorisation", icon: "◎" },
   { href: "/transactions", label: "Transactions", icon: "⇄" },
 ];

@@ -5,6 +5,7 @@ import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { performanceLigne, performanceEnveloppe } from "@/lib/performance";
+import { coutFrais, fraisPonderes } from "@/lib/projection";
 import {
   updateAccountAction,
   setAccountActiveAction,
@@ -37,6 +38,15 @@ export default async function CompteDetailPage({
   const boundMerge = mergeAccountAction.bind(null, account.id);
   const boundAddPosition = addPositionAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
+  // Coût des frais du contrat (#34), au rendement médian de la projection.
+  const fraisCompte =
+    account.fraisGestion !== null && Number(account.fraisGestion) > 0
+      ? (() => {
+          const valeur = Number(account.currentBalance);
+          const taux = Number(account.fraisGestion);
+          return { annuel: coutFrais(valeur, taux, 5, 1).annuel, dix: coutFrais(valeur, taux, 5, 10), vingt: coutFrais(valeur, taux, 5, 20) };
+        })()
+      : null;
   const perfEnveloppe = performanceEnveloppe(
     account.holdings
       .filter((h) => h.isin)
@@ -46,6 +56,12 @@ export default async function CompteDetailPage({
         averageCost: h.averageCost === null ? null : Number(h.averageCost),
       }))
   );
+  // Frais des fonds de l'enveloppe (lus sur Boursorama), pondérés par la valeur des lignes.
+  const lignesAvecFrais = account.holdings.filter((h) => h.isin && h.fraisCourants !== null);
+  const fraisFonds = lignesAvecFrais.length
+    ? fraisPonderes(lignesAvecFrais.map((h) => ({ valeur: Number(h.totalValue), fraisPct: Number(h.fraisCourants) })))
+    : null;
+  const coutFraisFonds = lignesAvecFrais.reduce((s, h) => s + (Number(h.totalValue) * Number(h.fraisCourants)) / 100, 0);
   const isCrypto = account.accountType === "CRYPTO";
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
   const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
@@ -157,6 +173,14 @@ export default async function CompteDetailPage({
             )}
           </div>
 
+          {fraisCompte && (
+            <p className="rounded-lg border border-alerte/40 bg-alerte/10 px-3 py-2 text-sm">
+              Frais de gestion {Number(account.fraisGestion)} %/an : ≈ <Amount value={fraisCompte.annuel} /> cette année,
+              soit un manque à gagner d&apos;environ <Amount value={fraisCompte.dix.cumule} /> sur 10 ans et{" "}
+              <Amount value={fraisCompte.vingt.cumule} /> sur 20 ans (rendement de 5 %/an supposé, sans nouveau versement).
+            </p>
+          )}
+
           {positionError && (
             <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
               {positionError}
@@ -185,6 +209,13 @@ export default async function CompteDetailPage({
                     {perfEnveloppe.lignesSansPru > 1 ? "s" : ""}
                   </span>
                 )}
+                {fraisFonds !== null && (
+                  <span className="text-xs text-muted-foreground" title="Frais courants des fonds, déjà inclus dans leurs cours">
+                    Frais des fonds {fraisFonds.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} % en moyenne (≈{" "}
+                    <Amount value={Math.round(coutFraisFonds * 100) / 100} />
+                    /an, déjà inclus dans les cours)
+                  </span>
+                )}
               </div>
             )}
             <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
@@ -196,6 +227,9 @@ export default async function CompteDetailPage({
                     <th className="px-4 py-2 text-right font-medium">Quantité</th>
                     <th className="px-4 py-2 text-right font-medium" title="Prix de revient unitaire">PRU</th>
                     <th className="px-4 py-2 text-right font-medium">Cours</th>
+                    <th className="px-4 py-2 text-right font-medium" title="Frais courants annuels du fonds ou de l'ETF, lus sur Boursorama">
+                      Frais
+                    </th>
                     <th className="px-4 py-2 text-right font-medium">Valeur totale</th>
                     <th className="px-4 py-2 text-right font-medium">+/- latente</th>
                     <th className="px-2 py-2" />
@@ -252,6 +286,11 @@ export default async function CompteDetailPage({
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
                           {holding.unitValue ? <Amount value={holding.unitValue.toString()} /> : "—"}
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-muted-foreground">
+                          {holding.fraisCourants === null
+                            ? "—"
+                            : `${Number(holding.fraisCourants).toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`}
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
                           <Amount value={holding.totalValue.toString()} />
@@ -454,6 +493,23 @@ export default async function CompteDetailPage({
               d&apos;en créer un doublon.
             </p>
           </div>
+        )}
+        {isInvestment && (
+          <label className="block space-y-1 rounded-card border border-border bg-card p-3">
+            <span className="text-sm">Frais de gestion annuels (%)</span>
+            <input
+              name="fraisGestion"
+              type="text"
+              inputMode="decimal"
+              placeholder="0,85"
+              defaultValue={account.fraisGestion?.toString() ?? ""}
+              className="block w-28 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            <span className="block text-xs text-muted-foreground">
+              Frais prélevés chaque année par le contrat (assurance-vie, PER…), hors frais des supports — voir la
+              brochure tarifaire. Vide = non renseignés.
+            </span>
+          </label>
         )}
         <label className="flex items-start gap-2 rounded-card border border-border bg-card p-3">
           <input
