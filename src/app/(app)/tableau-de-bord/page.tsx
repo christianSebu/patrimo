@@ -190,7 +190,7 @@ export default async function Home({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Patrimoine brut</div>
-          <div className="tabular-nums">
+          <div className="text-xl font-semibold tabular-nums">
             <Amount value={snapshot.grossWorth} />
           </div>
           <div className="mt-1 text-xs text-muted-foreground tabular-nums">
@@ -200,13 +200,13 @@ export default async function Home({
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Passif (crédits)</div>
-          <div className="tabular-nums">
+          <div className="text-xl font-semibold tabular-nums">
             <Amount value={snapshot.liabilities} />
           </div>
         </div>
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Part enveloppe avantagée</div>
-          <div className="tabular-nums">{snapshot.taxAdvantagedShare}%</div>
+          <div className="text-xl font-semibold tabular-nums">{snapshot.taxAdvantagedShare}%</div>
         </div>
       </div>
 
@@ -293,8 +293,8 @@ export default async function Home({
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Taux d&apos;endettement</div>
-              <div className="text-[11px] leading-snug text-muted-foreground">Mensualités des crédits ÷ revenus moyens des 3 derniers mois</div>
-              <div className="tabular-nums">
+              <div className="text-xs leading-snug text-muted-foreground">Mensualités des crédits ÷ revenus moyens des 3 derniers mois</div>
+              <div className="text-xl font-semibold tabular-nums">
                 {health.debtRatio === null ? (
                   <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
                 ) : (
@@ -304,8 +304,8 @@ export default async function Home({
             </div>
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Matelas de sécurité</div>
-              <div className="text-[11px] leading-snug text-muted-foreground">Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois</div>
-              <div className="tabular-nums">
+              <div className="text-xs leading-snug text-muted-foreground">Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois</div>
+              <div className="text-xl font-semibold tabular-nums">
                 {health.safetyCushionMonths === null ? (
                   <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
                 ) : (
@@ -315,9 +315,9 @@ export default async function Home({
             </div>
             <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Excédent du mois</div>
-              <div className="text-[11px] leading-snug text-muted-foreground">Revenus − dépenses du mois en cours, remboursements déduits</div>
+              <div className="text-xs leading-snug text-muted-foreground">Revenus − dépenses du mois en cours, remboursements déduits</div>
               <div
-                className={`tabular-nums ${
+                className={`text-xl font-semibold tabular-nums ${
                   health.netSavingsThisMonth !== null && health.netSavingsThisMonth < 0
                     ? "text-negatif"
                     : "text-positif"

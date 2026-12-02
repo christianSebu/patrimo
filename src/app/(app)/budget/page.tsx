@@ -165,7 +165,7 @@ export default async function BudgetPage({
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
             <div className="text-xs text-muted-foreground">Revenus</div>
-            <div className="tabular-nums text-positif">
+            <div className="text-xl font-semibold tabular-nums text-positif">
               <Amount value={actuel.revenus} />
             </div>
             {overview.revenuAttendu !== null && (
@@ -177,7 +177,7 @@ export default async function BudgetPage({
           </div>
           <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
             <div className="text-xs text-muted-foreground">Dépenses</div>
-            <div className="tabular-nums">
+            <div className="text-xl font-semibold tabular-nums">
               <Amount value={actuel.depenses} />
             </div>
             {totalPlafonds > 0 && (
@@ -192,7 +192,7 @@ export default async function BudgetPage({
             title="Taux d'épargne = versements catégorisés « Épargne » (livrets, PEA, assurance-vie, PER…) ÷ revenus"
           >
             <div className="text-xs text-muted-foreground">Épargné et investi</div>
-            <div className="tabular-nums">
+            <div className="text-xl font-semibold tabular-nums">
               <Amount value={actuel.epargne} />
             </div>
             <div className="text-xs text-muted-foreground">
@@ -205,7 +205,7 @@ export default async function BudgetPage({
             title="Excédent de trésorerie = revenus − dépenses (ce qui reste, épargné ou non). Taux d'épargne possible = excédent ÷ revenus"
           >
             <div className="text-xs text-muted-foreground">Excédent de trésorerie</div>
-            <div className={`tabular-nums ${excedent < 0 ? "text-negatif" : "text-positif"}`}>
+            <div className={`text-xl font-semibold tabular-nums ${excedent < 0 ? "text-negatif" : "text-positif"}`}>
               <Amount value={excedent} />
             </div>
             <div className="text-xs text-muted-foreground">

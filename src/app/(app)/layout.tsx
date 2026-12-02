@@ -37,7 +37,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card lg:flex">
           <Link href="/tableau-de-bord" className="border-b border-border px-5 pt-6 pb-4">
             <span className="block font-serif text-xl font-semibold tracking-tight">Patrimo</span>
-            <span className="block text-[10px] uppercase tracking-[0.14em] text-muted-foreground">Patrimoine</span>
+            <span className="block text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Patrimoine</span>
           </Link>
           <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">
             <NavLinks vertical />
@@ -57,7 +57,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <div className="min-w-0 flex-1">
           {/* Téléphone et tablette : logo et réglages sur la 1re ligne, menu défilant sur la 2e. */}
           <header className="mx-4 mt-4 mb-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-border bg-card px-4 py-3 shadow-[var(--shadow-card)] sm:mx-6 sm:mt-6 sm:px-6 lg:hidden">
-            <Link href="/tableau-de-bord" className="font-serif text-[17px] font-semibold">
+            <Link href="/tableau-de-bord" className="font-serif text-lg font-semibold">
               Patrimo
             </Link>
             <div className="flex items-center gap-3 text-sm text-muted-foreground">

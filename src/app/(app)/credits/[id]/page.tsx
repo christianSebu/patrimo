@@ -258,25 +258,25 @@ export default async function CreditDetailPage({
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <div>
                   <div className="text-xs text-muted-foreground">Échéances restantes</div>
-                  <div className="tabular-nums">
+                  <div className="text-xl font-semibold tabular-nums">
                     {simulation.currentRemainingCount} → {simulation.simulatedRemainingCount}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Fin du prêt</div>
-                  <div className="tabular-nums">
+                  <div className="text-xl font-semibold tabular-nums">
                     {formatDate(simulation.currentEndDate)} → {formatDate(simulation.simulatedEndDate)}
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Nouvelle mensualité</div>
-                  <div className="tabular-nums">
+                  <div className="text-xl font-semibold tabular-nums">
                     <Amount value={simulation.newMonthlyPayment} />
                   </div>
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground">Coût restant (intérêts + assurance)</div>
-                  <div className="tabular-nums">
+                  <div className="text-xl font-semibold tabular-nums">
                     <Amount value={simulation.currentTotalRemainingCost} /> →{" "}
                     <Amount value={simulation.simulatedTotalCost} />
                   </div>
@@ -285,14 +285,14 @@ export default async function CreditDetailPage({
                   <div className="text-xs text-muted-foreground">
                     {simulation.interestSaved >= 0 ? "Économie" : "Surcoût"}
                   </div>
-                  <div className={`tabular-nums ${simulation.interestSaved >= 0 ? "text-positif" : "text-negatif"}`}>
+                  <div className={`text-xl font-semibold tabular-nums ${simulation.interestSaved >= 0 ? "text-positif" : "text-negatif"}`}>
                     <Amount value={Math.abs(simulation.interestSaved)} />
                   </div>
                 </div>
                 {simulation.earlyRepaymentPenalty !== undefined && (
                   <div>
                     <div className="text-xs text-muted-foreground">IRA indicative (plafond légal)</div>
-                    <div className="tabular-nums">
+                    <div className="text-xl font-semibold tabular-nums">
                       <Amount value={simulation.earlyRepaymentPenalty} />
                     </div>
                   </div>

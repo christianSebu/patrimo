@@ -239,7 +239,7 @@ export default async function TransactionsPage({
                     </option>
                     <OptionsCategories categories={categories} />
                   </select>
-                  <label className="flex items-center gap-1 text-[11px] text-muted-foreground" title="Créer une règle à partir de ce libellé">
+                  <label className="flex items-center gap-1 text-xs text-muted-foreground" title="Créer une règle à partir de ce libellé">
                     <input type="checkbox" name="createRule" defaultChecked />
                     règle
                   </label>
