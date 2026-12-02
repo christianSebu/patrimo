@@ -3,6 +3,7 @@ import {
   getNetWorthSnapshot,
   getNetWorthVariation,
   getFinancialHealthIndicators,
+  getPerformancePlacements,
   getNetWorthHistory,
   type OwnerFilter,
 } from "@/lib/data/dashboard";
@@ -58,6 +59,7 @@ export default async function Home({
     health,
     connectionsNeedingAttention,
     history,
+    placements,
   ] = await Promise.all([
     getNetWorthSnapshot(filter),
     getNetWorthVariation(filter),
@@ -70,6 +72,7 @@ export default async function Home({
     getFinancialHealthIndicators(filter),
     listConnectionsNeedingAttention(),
     getNetWorthHistory(filter),
+    getPerformancePlacements(filter),
   ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
@@ -187,7 +190,7 @@ export default async function Home({
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Patrimoine brut</div>
           <div className="text-xl font-semibold tabular-nums">
@@ -207,6 +210,30 @@ export default async function Home({
         <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Part enveloppe avantagée</div>
           <div className="text-xl font-semibold tabular-nums">{snapshot.taxAdvantagedShare}%</div>
+        </div>
+        <div
+          className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]"
+          title="Plus/moins-value latente des positions dont le prix de revient (PRU) est renseigné sur la fiche du compte"
+        >
+          <div className="text-xs text-muted-foreground">Placements · +/- latente</div>
+          {placements.investi > 0 ? (
+            <div className={`text-xl font-semibold tabular-nums ${placements.plusValue < 0 ? "text-negatif" : "text-positif"}`}>
+              {placements.plusValue >= 0 ? "+" : ""}
+              <Amount value={placements.plusValue} />
+              {placements.pourcent !== null && (
+                <span className="ml-1 text-sm font-normal">
+                  ({placements.pourcent >= 0 ? "+" : ""}
+                  {placements.pourcent} %)
+                </span>
+              )}
+            </div>
+          ) : (
+            <div className="text-sm text-muted-foreground">PRU à renseigner sur les comptes</div>
+          )}
+          <div className="mt-1 text-xs text-muted-foreground tabular-nums">
+            Dividendes {placements.annee} <Amount value={placements.dividendesAnnee} />
+            {placements.lignesSansPru > 0 && ` · ${placements.lignesSansPru} ligne${placements.lignesSansPru > 1 ? "s" : ""} sans PRU`}
+          </div>
         </div>
       </div>
 

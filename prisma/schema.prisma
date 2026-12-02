@@ -350,6 +350,9 @@ model Holding {
   isin          String?
   quantity      Decimal?   @db.Decimal(18, 6)
   unitValue     Decimal?   @db.Decimal(18, 6)
+  // Prix de revient unitaire (PRU), saisi par l'utilisateur — sert au calcul
+  // des plus/moins-values latentes (issue #33). null = inconnu.
+  averageCost   Decimal?   @db.Decimal(18, 6)
   totalValue    Decimal    @db.Decimal(18, 2)
   valuationDate DateTime   @db.Date
   createdAt     DateTime   @default(now())

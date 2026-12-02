@@ -183,7 +183,7 @@ export async function addPositionAction(accountId: string, formData: FormData) {
   }
 
   try {
-    await addPositionToAccount({ accountId, isin, label, quantity });
+    await addPositionToAccount({ accountId, isin, label, quantity, averageCost: parseOptionalNumber(formData.get("averageCost")) ?? null });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Erreur inconnue lors de l'ajout de la position.";
     revalidatePath(`/comptes/${accountId}`);
@@ -201,7 +201,9 @@ export async function updatePositionQuantityAction(holdingId: string, formData: 
   if (quantity === undefined) {
     throw new Error("Quantité invalide.");
   }
-  const accountId = await updatePositionQuantity(holdingId, quantity);
+  // Champ PRU vide = PRU effacé ; champ absent du formulaire = inchangé.
+  const averageCost = formData.has("averageCost") ? (parseOptionalNumber(formData.get("averageCost")) ?? null) : undefined;
+  const accountId = await updatePositionQuantity(holdingId, quantity, averageCost);
   revalidatePath("/comptes");
   revalidatePath(`/comptes/${accountId}`);
   redirect(`/comptes/${accountId}`);

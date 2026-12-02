@@ -4,6 +4,7 @@ import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } f
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
+import { performanceLigne, performanceEnveloppe } from "@/lib/performance";
 import {
   updateAccountAction,
   setAccountActiveAction,
@@ -36,6 +37,15 @@ export default async function CompteDetailPage({
   const boundMerge = mergeAccountAction.bind(null, account.id);
   const boundAddPosition = addPositionAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
+  const perfEnveloppe = performanceEnveloppe(
+    account.holdings
+      .filter((h) => h.isin)
+      .map((h) => ({
+        quantity: h.quantity === null ? null : Number(h.quantity),
+        unitValue: h.unitValue === null ? null : Number(h.unitValue),
+        averageCost: h.averageCost === null ? null : Number(h.averageCost),
+      }))
+  );
   const isCrypto = account.accountType === "CRYPTO";
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
   const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
@@ -156,6 +166,27 @@ export default async function CompteDetailPage({
           {account.holdings.filter((h) => h.isin).length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucune position renseignée.</p>
           ) : (
+            <>
+            {/* Performance de l'enveloppe (issue #33) : seulement les lignes dont le PRU est connu. */}
+            {perfEnveloppe.investi > 0 && (
+              <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1 rounded-card border border-border bg-card px-4 py-3 text-sm shadow-[var(--shadow-card)]">
+                <span className="text-muted-foreground">
+                  Investi <Amount value={perfEnveloppe.investi} />
+                </span>
+                <span className={`font-semibold ${perfEnveloppe.plusValue < 0 ? "text-negatif" : "text-positif"}`}>
+                  {perfEnveloppe.plusValue >= 0 ? "+" : ""}
+                  <Amount value={perfEnveloppe.plusValue} />
+                  {perfEnveloppe.pourcent !== null && ` (${perfEnveloppe.pourcent >= 0 ? "+" : ""}${perfEnveloppe.pourcent} %)`}
+                </span>
+                <span className="text-xs text-muted-foreground">plus/moins-value latente</span>
+                {perfEnveloppe.lignesSansPru > 0 && (
+                  <span className="text-xs text-alerte">
+                    {perfEnveloppe.lignesSansPru} ligne{perfEnveloppe.lignesSansPru > 1 ? "s" : ""} sans PRU non comptée
+                    {perfEnveloppe.lignesSansPru > 1 ? "s" : ""}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
               <table className="w-full text-sm">
                 <thead>
@@ -163,34 +194,83 @@ export default async function CompteDetailPage({
                     <th className="px-4 py-2 text-left font-medium">Nom</th>
                     <th className="px-4 py-2 text-left font-medium">ISIN</th>
                     <th className="px-4 py-2 text-right font-medium">Quantité</th>
-                    <th className="px-4 py-2 text-right font-medium">Prix</th>
+                    <th className="px-4 py-2 text-right font-medium" title="Prix de revient unitaire">PRU</th>
+                    <th className="px-4 py-2 text-right font-medium">Cours</th>
                     <th className="px-4 py-2 text-right font-medium">Valeur totale</th>
+                    <th className="px-4 py-2 text-right font-medium">+/- latente</th>
                     <th className="px-2 py-2" />
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {account.holdings
                     .filter((h) => h.isin)
-                    .map((holding) => (
+                    .map((holding) => {
+                      const perf = performanceLigne({
+                        quantity: holding.quantity === null ? null : Number(holding.quantity),
+                        unitValue: holding.unitValue === null ? null : Number(holding.unitValue),
+                        averageCost: holding.averageCost === null ? null : Number(holding.averageCost),
+                      });
+                      const formId = `position-${holding.id}`;
+                      return (
                       <tr key={holding.id}>
                         <td className="max-w-40 truncate px-4 py-2.5 font-medium">{holding.label}</td>
                         <td className="px-4 py-2.5 text-muted-foreground">{holding.isin}</td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
-                          <form action={updatePositionQuantityAction.bind(null, holding.id)}>
+                          {/* Quantité et PRU dans deux cellules, un seul formulaire (attribut form). */}
+                          <form id={formId} action={updatePositionQuantityAction.bind(null, holding.id)} />
+                          <input
+                            form={formId}
+                            name="quantity"
+                            type="text"
+                            inputMode="decimal"
+                            aria-label={`Quantité de ${holding.label}`}
+                            defaultValue={holding.quantity?.toString() ?? ""}
+                            className="w-24 rounded-md border border-input bg-transparent px-1.5 py-0.5 text-right tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                          />
+                        </td>
+                        <td className="px-4 py-2.5 text-right tabular-nums">
+                          <div className="flex items-center justify-end gap-1">
                             <input
-                              name="quantity"
+                              form={formId}
+                              name="averageCost"
                               type="text"
                               inputMode="decimal"
-                              defaultValue={holding.quantity?.toString() ?? ""}
-                              className="w-20 rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-right tabular-nums transition-colors hover:border-input focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+                              placeholder="—"
+                              aria-label={`Prix de revient unitaire de ${holding.label}`}
+                              defaultValue={holding.averageCost?.toString() ?? ""}
+                              className="w-20 rounded-md border border-input bg-transparent px-1.5 py-0.5 text-right tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                             />
-                          </form>
+                            <button
+                              type="submit"
+                              form={formId}
+                              title="Enregistrer la quantité et le PRU"
+                              className="rounded-md border border-input px-1.5 py-0.5 text-xs transition-colors hover:bg-muted"
+                            >
+                              OK
+                            </button>
+                          </div>
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
                           {holding.unitValue ? <Amount value={holding.unitValue.toString()} /> : "—"}
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums">
                           <Amount value={holding.totalValue.toString()} />
+                        </td>
+                        <td className={`px-4 py-2.5 text-right tabular-nums ${perf ? (perf.plusValue < 0 ? "text-negatif" : "text-positif") : "text-muted-foreground"}`}>
+                          {perf ? (
+                            <>
+                              {perf.plusValue >= 0 ? "+" : ""}
+                              <Amount value={perf.plusValue} />
+                              {perf.pourcent !== null && (
+                                <span className="block text-xs">
+                                  {perf.pourcent >= 0 ? "+" : ""}
+                                  {perf.pourcent} %
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            "—"
+                          )}
                         </td>
                         <td className="px-2 py-2.5 text-right">
                           <form
@@ -208,10 +288,12 @@ export default async function CompteDetailPage({
                           </form>
                         </td>
                       </tr>
-                    ))}
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
+            </>
           )}
 
           <form action={boundAddPosition} className="flex flex-wrap items-end gap-2">
@@ -244,6 +326,18 @@ export default async function CompteDetailPage({
                 className="w-24 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
               />
             </div>
+            <div className="space-y-1">
+              <label className="text-xs font-medium" title="Prix de revient unitaire, facultatif">
+                PRU <span className="font-normal text-muted-foreground">(facultatif)</span>
+              </label>
+              <input
+                name="averageCost"
+                type="text"
+                inputMode="decimal"
+                placeholder="98,50"
+                className="w-24 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+            </div>
             <BoutonEnvoi
               className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
             >
@@ -252,8 +346,9 @@ export default async function CompteDetailPage({
           </form>
           <p className="text-xs text-muted-foreground">
             Prix récupéré automatiquement sur Boursorama à partir de l&apos;ISIN (cotation en euros) — pas de DSP2
-            disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité modifiable directement dans le
-            tableau (touche Entrée pour valider) en cas d&apos;achat ou de vente complémentaire.
+            disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité et PRU (prix de revient unitaire, sur
+            le relevé de ta banque) modifiables dans le tableau, validés par OK. Sans PRU, aucune plus-value n&apos;est
+            affichée pour la ligne.
           </p>
 
           <div className="space-y-2 border-t border-border pt-4">

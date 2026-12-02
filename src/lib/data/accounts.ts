@@ -242,6 +242,7 @@ export type AddPositionInput = {
   isin: string;
   label: string;
   quantity: number;
+  averageCost?: number | null; // PRU (issue #33), facultatif
 };
 
 export async function addPositionToAccount(input: AddPositionInput) {
@@ -266,6 +267,7 @@ export async function addPositionToAccount(input: AddPositionInput) {
         label: input.label,
         isin: input.isin.trim().toUpperCase(),
         quantity: input.quantity,
+        averageCost: input.averageCost ?? null,
         totalValue: 0,
         valuationDate: startOfDay(new Date()),
       },
@@ -285,19 +287,35 @@ export async function addPositionToAccount(input: AddPositionInput) {
 // déjà suivie) — recalcule juste avec le dernier prix connu, sans
 // re-solliciter Boursorama : "Rafraîchir les prix" reste le geste dédié à
 // ça si le cours a aussi bougé entre-temps.
-export async function updatePositionQuantity(holdingId: string, quantity: number) {
+// averageCost : undefined = inchangé, null = PRU effacé (issue #33).
+export async function updatePositionQuantity(holdingId: string, quantity: number, averageCost?: number | null) {
   const holding = await prisma.holding.findUniqueOrThrow({ where: { id: holdingId } });
   const totalValue = quantity * Number(holding.unitValue ?? 0);
-  await prisma.holding.update({ where: { id: holdingId }, data: { quantity, totalValue } });
+  await prisma.holding.update({
+    where: { id: holdingId },
+    data: { quantity, totalValue, ...(averageCost !== undefined && { averageCost }) },
+  });
 
   const allHoldings = await prisma.holding.findMany({
     where: { accountId: holding.accountId },
     select: { totalValue: true },
   });
   const newBalance = allHoldings.reduce((sum, h) => sum + Number(h.totalValue), 0);
-  await prisma.account.update({ where: { id: holding.accountId }, data: { currentBalance: newBalance } });
+  // Point de valeur du jour, comme « Rafraîchir les prix » : sans lui, le
+  // patrimoine et les courbes (qui lisent les snapshots) ignoraient la
+  // nouvelle quantité jusqu'à la synchro suivante.
+  const accountId = holding.accountId;
+  const valuationDate = startOfDay(new Date());
+  await prisma.$transaction([
+    prisma.account.update({ where: { id: accountId }, data: { currentBalance: newBalance, lastValuedAt: valuationDate } }),
+    prisma.balanceSnapshot.upsert({
+      where: { accountId_valuationDate: { accountId, valuationDate } },
+      update: { balance: newBalance },
+      create: { accountId, valuationDate, balance: newBalance, source: "MANUAL" },
+    }),
+  ]);
 
-  return holding.accountId;
+  return accountId;
 }
 
 export async function deletePosition(holdingId: string) {

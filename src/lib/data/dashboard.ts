@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { isLiquidAccountType, estEpargneDePrecaution } from "@/lib/account-labels";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
+import { performanceEnveloppe, type Performance } from "@/lib/performance";
 import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
 
 function round2(n: number): number {
@@ -367,4 +368,37 @@ export async function getNetWorthHistory(filter: OwnerFilter, months = 12): Prom
     points.push({ month: MONTH_LABEL.format(date), netWorth: snapshot.netWorth });
   }
   return points;
+}
+
+export type PerformancePlacements = Performance & { lignesSansPru: number; dividendesAnnee: number; annee: number };
+
+// Carte « Placements » du tableau de bord (issue #33) : plus/moins-value
+// latente de toutes les positions à PRU connu du périmètre, et dividendes
+// reçus depuis le 1er janvier (transactions catégorisées « Dividendes »).
+export async function getPerformancePlacements(filter: OwnerFilter): Promise<PerformancePlacements> {
+  const ownerIds = await resolveOwnerIds(filter);
+  const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
+  const annee = new Date().getFullYear();
+  const [holdings, dividendes] = await Promise.all([
+    prisma.holding.findMany({
+      where: { isin: { not: null }, account: { ...ownerWhere, isActive: true } },
+      select: { quantity: true, unitValue: true, averageCost: true },
+    }),
+    prisma.transaction.aggregate({
+      where: {
+        account: ownerWhere,
+        category: { name: "Dividendes" },
+        bookingDate: { gte: new Date(Date.UTC(annee, 0, 1)), lt: new Date(Date.UTC(annee + 1, 0, 1)) },
+      },
+      _sum: { amount: true },
+    }),
+  ]);
+  const perf = performanceEnveloppe(
+    holdings.map((h) => ({
+      quantity: h.quantity === null ? null : Number(h.quantity),
+      unitValue: h.unitValue === null ? null : Number(h.unitValue),
+      averageCost: h.averageCost === null ? null : Number(h.averageCost),
+    }))
+  );
+  return { ...perf, dividendesAnnee: round2(Number(dividendes._sum.amount ?? 0)), annee };
 }
