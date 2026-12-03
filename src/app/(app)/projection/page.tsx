@@ -4,6 +4,7 @@ import type { OwnerFilter } from "@/lib/data/dashboard";
 import { projeter, coutFrais, SCENARIOS } from "@/lib/projection";
 import { Amount } from "@/components/amount";
 import { ProjectionChart } from "@/components/projection-chart";
+import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -50,30 +51,22 @@ export default async function ProjectionPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Projection du patrimoine</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Une estimation, pas une prévision : trois scénarios de rendement, ton épargne mensuelle et le remboursement
-            réel de tes crédits.
-          </p>
-        </div>
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={`/projection?vue=${f.value}&annees=${annees}`}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                filter === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <EnTete
+        etiquette={`Horizon ${annees} ans · ${anneeCourante + annees}`}
+        titre="Projection du patrimoine"
+        description="Une estimation, pas une prévision : trois scénarios de rendement, ton épargne mensuelle et le remboursement réel de tes crédits."
+      >
+        <Selecteur
+          label="Périmètre"
+          options={FILTERS.map((f) => ({
+            href: `/projection?vue=${f.value}&annees=${annees}`,
+            label: f.label,
+            actif: filter === f.value,
+          }))}
+        />
+      </EnTete>
 
-      <form method="GET" className="flex flex-wrap items-end gap-4 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <form method="GET" className="apparition flex flex-wrap items-end gap-4 rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)]">
         <input type="hidden" name="vue" value={filter} />
         <label className="space-y-1">
           <span className="block text-xs font-medium">Épargne mensuelle (€)</span>
@@ -89,34 +82,36 @@ export default async function ProjectionPage({
             <option value="20">20 ans</option>
           </select>
         </label>
-        <button type="submit" className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
+        <button type="submit" className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90">
           Recalculer
         </button>
       </form>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        {scenarios.map((s) => {
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-3">
+        {scenarios.map((s, i) => {
           const fin = s.points[s.points.length - 1];
+          const reference = s.cle === "median";
           return (
-            <div key={s.cle} className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-              <div className="text-xs text-muted-foreground">
-                {s.libelle} · dans {annees} ans ({anneeCourante + annees})
-              </div>
-              <div className="text-xl font-semibold tabular-nums">
+            <Carte key={s.cle} ordre={i + 1} className={reference ? "border-primary/40" : undefined}>
+              <Titre>
+                {s.libelle}
+                {reference && " · référence"}
+              </Titre>
+              <div className={`mt-1 font-semibold tracking-tight tabular-nums ${reference ? "text-3xl" : "text-2xl"}`}>
                 <Amount value={fin.net} />
               </div>
               <div className="text-xs text-muted-foreground">
                 placements {s.rendementPlacements} %/an
                 {donnees.fraisMoyens > 0 && ` − ${pct(donnees.fraisMoyens)} de frais`}, immobilier {s.rendementImmobilier} %/an
               </div>
-            </div>
+            </Carte>
           );
         })}
       </div>
 
       <ProjectionChart data={courbe} />
 
-      <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+      <div className="apparition overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-xs text-muted-foreground">

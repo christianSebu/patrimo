@@ -4,6 +4,7 @@ import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } f
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
+import { EnTete, Carte, Titre } from "@/components/mise-en-page";
 import { performanceLigne, performanceEnveloppe } from "@/lib/performance";
 import { coutFrais, fraisPonderes } from "@/lib/projection";
 import {
@@ -82,18 +83,16 @@ export default async function CompteDetailPage({
 
   return (
     <div className="max-w-2xl space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{account.label}</h1>
-        <p className="text-sm text-muted-foreground">
-          {account.institution.name} · {ACCOUNT_TYPE_LABELS[account.accountType]}
-          {!account.isActive && " · archivé"}
-        </p>
-      </div>
+      <EnTete
+        etiquette={`${account.institution.name} · ${ACCOUNT_TYPE_LABELS[account.accountType]}`}
+        titre={account.label}
+        description={account.isActive ? undefined : "Compte archivé"}
+      />
 
-      <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-        <div className="text-xs text-muted-foreground">Valeur actuelle</div>
-        <div className="flex items-baseline gap-2">
-          <div className="text-2xl font-semibold tabular-nums">
+      <Carte>
+        <Titre>Valeur actuelle</Titre>
+        <div className="mt-1 flex flex-wrap items-baseline gap-2">
+          <div className="text-4xl font-semibold tracking-tight tabular-nums">
             <Amount value={account.currentBalance.toString()} />
           </div>
           {cryptoHolding?.quantity != null && (
@@ -107,15 +106,12 @@ export default async function CompteDetailPage({
         <div className="text-xs text-muted-foreground">
           {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
         </div>
-      </div>
-
-      {account.feedMode === "API_SYNC" && !isCrypto && (
-        <div className="space-y-2">
-          <div className="flex flex-wrap gap-2">
+        {account.feedMode === "API_SYNC" && !isCrypto && (
+          <div className="mt-4 flex flex-wrap gap-2">
             <form action={synchroniserCompteAction.bind(null, account.id)}>
               <BoutonEnvoi
                 title="Met à jour le solde et récupère les nouvelles transactions (fait automatiquement chaque matin)"
-                className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+                className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
               >
                 Synchroniser
               </BoutonEnvoi>
@@ -128,18 +124,19 @@ export default async function CompteDetailPage({
             >
               <BoutonEnvoi
                 title="Relance le consentement chez la banque — renouvelle un consentement qui expire"
-                className="rounded-lg border border-input px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="rounded-full border border-input px-4 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
               >
                 ↻ Reconnecter cette banque
               </BoutonEnvoi>
             </form>
           </div>
-          {syncError && (
-            <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-              Échec de la synchronisation : {syncError}
-            </p>
-          )}
-        </div>
+        )}
+      </Carte>
+
+      {syncError && (
+        <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-xs text-destructive">
+          Échec de la synchronisation : {syncError}
+        </p>
       )}
 
       {isCrypto && (

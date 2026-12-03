@@ -262,6 +262,29 @@ body::before {
     var(--shadow-card);
 }
 
+/*
+ * Apparition des cartes (#40) : légère montée en fondu, transform et opacité
+ * uniquement. Le décalage entre cartes passe par --delai ; rien ne bouge pour
+ * qui demande moins d'animations.
+ */
+.apparition {
+  animation: apparition 0.7s cubic-bezier(0.32, 0.72, 0, 1) both;
+  animation-delay: var(--delai, 0s);
+}
+
+@keyframes apparition {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .apparition {
+    animation: none;
+  }
+}
+
 /* Boutons et liens d'accent en pilule, qui s'enfoncent légèrement au clic. */
 button.bg-primary,
 a.bg-primary {

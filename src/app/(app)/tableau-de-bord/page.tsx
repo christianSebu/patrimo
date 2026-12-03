@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import {
   getNetWorthSnapshot,
   getNetWorthVariation,
@@ -14,6 +15,8 @@ import { formatDate, freshnessOf } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { NetWorthChart } from "@/components/net-worth-chart";
 import { AssetClassDonut } from "@/components/asset-class-donut";
+import { BarreProportion } from "@/components/barre-proportion";
+import { EnTete, Selecteur, Carte, Titre, dateDuJour } from "@/components/mise-en-page";
 import { reconnectAccountAction } from "../comptes/actions";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
@@ -22,21 +25,61 @@ const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "PROFESSIONNEL", label: "Professionnel" },
 ];
 
-function VariationBadge({ label, value }: { label: string; value: number | null }) {
+// Mosaïque (#40) : une colonne sur téléphone et tablette, 12 colonnes à
+// partir de xl — avec la barre de menu de 240 px, plus tôt les cartes de
+// droite seraient trop étroites.
+
+function Variation({ label, value }: { label: string; value: number | null }) {
   return (
-    <div>
-      <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="rounded-full bg-muted px-3 py-1 text-xs tabular-nums">
+      <span className="mr-1.5 text-muted-foreground">{label}</span>
       {value === null ? (
-        <div className="text-sm text-muted-foreground">pas assez d&apos;historique</div>
+        <span className="text-muted-foreground">pas assez d&apos;historique</span>
       ) : (
-        <div className={`text-sm tabular-nums ${value >= 0 ? "text-positif" : "text-negatif"}`}>
+        <span className={`font-medium ${value >= 0 ? "text-positif" : "text-negatif"}`}>
           {value >= 0 ? "+" : ""}
           <Amount value={value} />
-        </div>
+        </span>
       )}
     </div>
   );
 }
+
+function Ligne({ label, children, title }: { label: ReactNode; children: ReactNode; title?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 text-sm" title={title}>
+      <span className="text-muted-foreground">{label}</span>
+      <span className="shrink-0 text-right tabular-nums">{children}</span>
+    </div>
+  );
+}
+
+function Barres({ lignes }: { lignes: { cle: string; label: string; value: number }[] }) {
+  if (lignes.length === 0) return <p className="mt-3 text-sm text-muted-foreground">Aucune donnée</p>;
+  const max = Math.max(...lignes.map((r) => r.value), 1);
+  return (
+    <div className="mt-3 space-y-3">
+      {lignes.map((row) => (
+        <div key={row.cle}>
+          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
+            <span className="truncate text-muted-foreground">{row.label}</span>
+            <span className="shrink-0 tabular-nums">
+              <Amount value={row.value} />
+            </span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div
+              className="h-full rounded-full bg-primary"
+              style={{ width: `${Math.max((row.value / max) * 100, 2)}%` }}
+            />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const PAS_ASSEZ = <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>;
 
 export default async function Home({
   searchParams,
@@ -76,291 +119,218 @@ export default async function Home({
   ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
-  const byInstitutionSorted = [...snapshot.byInstitution].sort((a, b) => b.value - a.value);
-  const maxInstitutionValue = Math.max(...byInstitutionSorted.map((r) => r.value), 1);
-  const byFiscalEnvelopeSorted = [...snapshot.byFiscalEnvelope]
+  const parEtablissement = [...snapshot.byInstitution]
+    .sort((a, b) => b.value - a.value)
+    .map((r) => ({ cle: r.institutionName, label: r.institutionName, value: r.value }));
+  const parEnveloppe = [...snapshot.byFiscalEnvelope]
     .filter((r) => r.value > 0)
-    .sort((a, b) => b.value - a.value);
-  const maxFiscalEnvelopeValue = Math.max(...byFiscalEnvelopeSorted.map((r) => r.value), 1);
+    .sort((a, b) => b.value - a.value)
+    .map((r) => ({ cle: r.envelope, label: FISCAL_ENVELOPE_LABELS[r.envelope], value: r.value }));
+  const santeVide =
+    health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null;
 
   return (
-    <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Tableau de bord</h1>
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={`/tableau-de-bord?vue=${f.value}`}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                filter === f.value
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+    <div className="space-y-6">
+      <EnTete etiquette={`Vue d'ensemble · ${dateDuJour()}`} titre="Tableau de bord">
+        <Selecteur
+          label="Périmètre"
+          options={FILTERS.map((f) => ({ href: `/tableau-de-bord?vue=${f.value}`, label: f.label, actif: filter === f.value }))}
+        />
+      </EnTete>
 
-      <div className="rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)]">
-        <div className="text-xs text-muted-foreground">Patrimoine net</div>
-        <div className="text-4xl font-semibold tabular-nums">
-          <Amount value={snapshot.netWorth} />
-        </div>
-        <div className="mt-3 grid grid-cols-3 gap-4">
-          <VariationBadge label="1 mois" value={variation.variation1M} />
-          <VariationBadge label="3 mois" value={variation.variation3M} />
-          <VariationBadge label="1 an" value={variation.variation1Y} />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {history.length >= 2 ? (
-          <NetWorthChart data={history} />
-        ) : (
-          <p className="text-xs text-muted-foreground">
-            Courbe d&apos;évolution : encore trop peu d&apos;historique (au moins 2 mois nécessaires).
-          </p>
-        )}
-        <AssetClassDonut data={snapshot.byAssetClass} />
-      </div>
-
-      {staleWarnings.length > 0 && (
-        <div className="rounded-lg border border-alerte/40 bg-alerte/10 p-3 text-sm">
-          <div className="font-medium text-alerte">Valorisations à mettre à jour</div>
-          <ul className="mt-1 space-y-0.5 text-alerte">
-            {staleWarnings.map((a) => (
-              <li key={a.id}>
-                {a.label} — {a.lastValuedAt ? `dernière valorisation ${formatDate(a.lastValuedAt)}` : "jamais valorisé"}
-              </li>
-            ))}
-          </ul>
-          <Link href="/valorisation" className="mt-1 inline-block underline">
-            Aller à la valorisation
-          </Link>
-        </div>
-      )}
-
-      {connectionsNeedingAttention.length > 0 && (
-        <div className="rounded-lg border border-negatif/40 bg-negatif/10 p-3 text-sm">
-          <div className="font-medium text-negatif">Consentements bancaires à renouveler</div>
-          <ul className="mt-1 space-y-1.5 text-negatif">
-            {connectionsNeedingAttention.map((c) => {
-              const daysLeft = Math.ceil((c.consentExpiresAt.getTime() - Date.now()) / 86_400_000);
-              const accountId = c.accounts[0]?.id;
-              return (
-                <li key={c.id} className="flex items-center justify-between gap-3">
-                  <span>
-                    {c.institution.name} —{" "}
-                    {c.status === "EXPIRED" ? "expiré, synchro suspendue" : `expire dans ${daysLeft} jour(s)`}
-                  </span>
-                  {accountId && (
-                    <form
-                      action={async () => {
-                        "use server";
-                        await reconnectAccountAction(accountId);
-                      }}
-                    >
-                      <button type="submit" className="shrink-0 rounded-lg border border-current px-2 py-1 text-xs">
-                        ↻ Reconnecter
-                      </button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-4">
-        <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Personnel</div>
-          <div className="text-xl tabular-nums">
-            <Amount value={personnelSnapshot.netWorth} />
-          </div>
-        </div>
-        <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Professionnel (EURL + SCI)</div>
-          <div className="text-xl tabular-nums">
-            <Amount value={proSnapshot.netWorth} />
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Patrimoine brut</div>
-          <div className="text-xl font-semibold tabular-nums">
-            <Amount value={snapshot.grossWorth} />
-          </div>
-          <div className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Liquide <Amount value={snapshot.liquidVsLocked.liquid} /> · Immobilisé{" "}
-            <Amount value={snapshot.liquidVsLocked.locked} />
-          </div>
-        </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Passif (crédits)</div>
-          <div className="text-xl font-semibold tabular-nums">
-            <Amount value={snapshot.liabilities} />
-          </div>
-        </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-          <div className="text-xs text-muted-foreground">Part enveloppe avantagée</div>
-          <div className="text-xl font-semibold tabular-nums">{snapshot.taxAdvantagedShare}%</div>
-        </div>
-        <div
-          className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]"
-          title="Plus/moins-value latente des positions dont le prix de revient (PRU) est renseigné sur la fiche du compte"
-        >
-          <div className="text-xs text-muted-foreground">Placements · +/- latente</div>
-          {placements.investi > 0 ? (
-            <div className={`text-xl font-semibold tabular-nums ${placements.plusValue < 0 ? "text-negatif" : "text-positif"}`}>
-              {placements.plusValue >= 0 ? "+" : ""}
-              <Amount value={placements.plusValue} />
-              {placements.pourcent !== null && (
-                <span className="ml-1 text-sm font-normal">
-                  ({placements.pourcent >= 0 ? "+" : ""}
-                  {placements.pourcent} %)
+      {(staleWarnings.length > 0 || connectionsNeedingAttention.length > 0) && (
+        <div className="apparition space-y-1.5 rounded-2xl border border-alerte/35 bg-alerte/10 px-4 py-2.5 text-sm text-alerte">
+          {connectionsNeedingAttention.map((c) => {
+            const daysLeft = Math.ceil((c.consentExpiresAt.getTime() - Date.now()) / 86_400_000);
+            const accountId = c.accounts[0]?.id;
+            return (
+              <div key={c.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                <span className={c.status === "EXPIRED" ? "text-negatif" : undefined}>
+                  Consentement {c.institution.name} —{" "}
+                  {c.status === "EXPIRED" ? "expiré, synchro suspendue" : `expire dans ${daysLeft} jour(s)`}
                 </span>
-              )}
+                {accountId && (
+                  <form
+                    action={async () => {
+                      "use server";
+                      await reconnectAccountAction(accountId);
+                    }}
+                  >
+                    <button type="submit" className="shrink-0 rounded-full border border-current px-3 py-0.5 text-xs">
+                      Reconnecter
+                    </button>
+                  </form>
+                )}
+              </div>
+            );
+          })}
+          {staleWarnings.length > 0 && (
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+              <span>
+                À valoriser :{" "}
+                {staleWarnings
+                  .map((a) => `${a.label} (${a.lastValuedAt ? `depuis le ${formatDate(a.lastValuedAt)}` : "jamais"})`)
+                  .join(" · ")}
+              </span>
+              <Link href="/valorisation" className="shrink-0 rounded-full border border-current px-3 py-0.5 text-xs">
+                Valoriser
+              </Link>
             </div>
-          ) : (
-            <div className="text-sm text-muted-foreground">PRU à renseigner sur les comptes</div>
           )}
-          <div className="mt-1 text-xs text-muted-foreground tabular-nums">
-            Dividendes {placements.annee} <Amount value={placements.dividendesAnnee} />
-            {placements.lignesSansPru > 0 && ` · ${placements.lignesSansPru} ligne${placements.lignesSansPru > 1 ? "s" : ""} sans PRU`}
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-12">
+        <Carte ordre={0} className="flex flex-col xl:col-span-8 xl:row-span-2">
+          <Titre>Patrimoine net</Titre>
+          <div className="mb-4 mt-1 text-4xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+            <Amount value={snapshot.netWorth} />
           </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par établissement</h2>
-          {byInstitutionSorted.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune donnée</p>
+          <div className="flex flex-wrap gap-2">
+            <Variation label="1 mois" value={variation.variation1M} />
+            <Variation label="3 mois" value={variation.variation3M} />
+            <Variation label="1 an" value={variation.variation1Y} />
+          </div>
+          {history.length >= 2 ? (
+            <div className="-mx-2 mt-5 h-60 xl:h-auto xl:min-h-60 xl:flex-1">
+              <NetWorthChart data={history} />
+            </div>
           ) : (
-            <div className="space-y-3">
-              {byInstitutionSorted.map((row) => (
-                <div key={row.institutionName}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-muted-foreground">{row.institutionName}</span>
-                    <span className="shrink-0 tabular-nums">
-                      <Amount value={row.value} />
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.max((row.value / maxInstitutionValue) * 100, 2)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+            <p className="mt-5 text-xs text-muted-foreground">
+              Courbe d&apos;évolution : encore trop peu d&apos;historique (au moins 2 mois nécessaires).
+            </p>
           )}
-        </div>
+        </Carte>
 
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Par enveloppe fiscale</h2>
-          {byFiscalEnvelopeSorted.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucune donnée</p>
-          ) : (
-            <div className="space-y-3">
-              {byFiscalEnvelopeSorted.map((row) => (
-                <div key={row.envelope}>
-                  <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-                    <span className="truncate text-muted-foreground">{FISCAL_ENVELOPE_LABELS[row.envelope]}</span>
-                    <span className="shrink-0 tabular-nums">
-                      <Amount value={row.value} />
-                    </span>
-                  </div>
-                  <div className="h-1.5 overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary"
-                      style={{ width: `${Math.max((row.value / maxFiscalEnvelopeValue) * 100, 2)}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+        <Carte ordre={1} className="xl:col-span-4">
+          <Titre>Personnel et professionnel</Titre>
+          <BarreProportion gauche={personnelSnapshot.netWorth} droite={proSnapshot.netWorth} />
+          <div className="mt-3 space-y-2">
+            <Ligne label={<span className="text-foreground">Personnel</span>}>
+              <Amount value={personnelSnapshot.netWorth} className="font-semibold" />
+            </Ligne>
+            <Ligne label="Professionnel (EURL + SCI)">
+              <Amount value={proSnapshot.netWorth} className="font-semibold" />
+            </Ligne>
+          </div>
+        </Carte>
 
-      <div className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Santé financière</h2>
-        <p className="text-xs text-muted-foreground">
-          Calculée sur le même périmètre que le{" "}
-          <Link href="/budget" className="underline">
-            budget
-          </Link>{" "}
-          : les comptes inclus au budget, et les crédits et livrets de leurs détenteurs.
-        </p>
-        {health.nonCategorisees > 0 && (
-          <Link href="/transactions?uncategorized=1" className="block text-xs text-alerte hover:underline">
-            {health.nonCategorisees} transaction{health.nonCategorisees > 1 ? "s" : ""} non catégorisée
-            {health.nonCategorisees > 1 ? "s" : ""} sur les 3 derniers mois {health.nonCategorisees > 1 ? "sont" : "est"} ignorée
-            {health.nonCategorisees > 1 ? "s" : ""} — ces indicateurs sont sous-estimés.
-          </Link>
-        )}
+        <Carte ordre={2} className="xl:col-span-4">
+          <Titre>Répartition des actifs</Titre>
+          <div className="mt-3">
+            <AssetClassDonut data={snapshot.byAssetClass} />
+          </div>
+        </Carte>
 
-        {health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null ? (
-          <p className="text-sm text-muted-foreground">
-            Pas encore assez de transactions catégorisées — catégorise-les depuis{" "}
-            <Link href="/transactions" className="underline">
-              Transactions
-            </Link>
-            .
-          </p>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-              <div className="text-xs text-muted-foreground">Taux d&apos;endettement</div>
-              <div className="text-xs leading-snug text-muted-foreground">Mensualités des crédits ÷ revenus moyens des 3 derniers mois</div>
-              <div className="text-xl font-semibold tabular-nums">
-                {health.debtRatio === null ? (
-                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
-                ) : (
-                  `${health.debtRatio}%`
-                )}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-              <div className="text-xs text-muted-foreground">Matelas de sécurité</div>
-              <div className="text-xs leading-snug text-muted-foreground">Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois</div>
-              <div className="text-xl font-semibold tabular-nums">
-                {health.safetyCushionMonths === null ? (
-                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
-                ) : (
-                  `${health.safetyCushionMonths} mois`
-                )}
-              </div>
-            </div>
-            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-              <div className="text-xs text-muted-foreground">Excédent du mois</div>
-              <div className="text-xs leading-snug text-muted-foreground">Revenus − dépenses du mois en cours, remboursements déduits</div>
+        <Carte ordre={3} className="xl:col-span-4">
+          <Titre>Bilan</Titre>
+          <div className="mt-3 space-y-2">
+            <Ligne label={<span className="text-foreground">Patrimoine brut</span>}>
+              <Amount value={snapshot.grossWorth} className="text-xl font-semibold" />
+            </Ligne>
+            <Ligne label="Crédits restant dus">
+              <Amount value={snapshot.liabilities} />
+            </Ligne>
+            <Ligne label="Liquide · immobilisé">
+              <Amount value={snapshot.liquidVsLocked.liquid} /> · <Amount value={snapshot.liquidVsLocked.locked} />
+            </Ligne>
+          </div>
+        </Carte>
+
+        <Carte ordre={4} className="xl:col-span-4">
+          <Titre>Placements</Titre>
+          <div title="Plus/moins-value latente des positions dont le prix de revient (PRU) est renseigné sur la fiche du compte">
+            {placements.investi > 0 ? (
               <div
-                className={`text-xl font-semibold tabular-nums ${
-                  health.netSavingsThisMonth !== null && health.netSavingsThisMonth < 0
-                    ? "text-negatif"
-                    : "text-positif"
-                }`}
+                className={`mt-3 text-xl font-semibold tabular-nums ${placements.plusValue < 0 ? "text-negatif" : "text-positif"}`}
               >
-                {health.netSavingsThisMonth === null ? (
-                  <span className="text-sm text-muted-foreground">pas assez d&apos;historique</span>
-                ) : (
-                  <Amount value={health.netSavingsThisMonth} />
+                {placements.plusValue >= 0 ? "+" : ""}
+                <Amount value={placements.plusValue} />
+                {placements.pourcent !== null && (
+                  <span className="ml-1 text-sm font-normal">
+                    ({placements.pourcent >= 0 ? "+" : ""}
+                    {placements.pourcent} %)
+                  </span>
                 )}
               </div>
+            ) : (
+              <div className="mt-3 text-sm text-muted-foreground">PRU à renseigner sur les comptes</div>
+            )}
+            <div className="text-xs text-muted-foreground">
+              plus-value latente
+              {placements.lignesSansPru > 0 &&
+                ` · ${placements.lignesSansPru} ligne${placements.lignesSansPru > 1 ? "s" : ""} sans PRU`}
             </div>
           </div>
-        )}
-      </div>
+          <div className="mt-3 space-y-2">
+            <Ligne label={`Dividendes ${placements.annee}`}>
+              <Amount value={placements.dividendesAnnee} />
+            </Ligne>
+            <Ligne label="Part en enveloppe avantagée">{snapshot.taxAdvantagedShare} %</Ligne>
+          </div>
+        </Carte>
 
+        <Carte ordre={5} className="xl:col-span-4">
+          <Titre>Santé financière</Titre>
+          {health.nonCategorisees > 0 && (
+            <Link href="/transactions?uncategorized=1" className="mt-1 block text-xs text-alerte hover:underline">
+              {health.nonCategorisees} transaction{health.nonCategorisees > 1 ? "s" : ""} non catégorisée
+              {health.nonCategorisees > 1 ? "s" : ""} sur 3 mois : indicateurs sous-estimés
+            </Link>
+          )}
+          {santeVide ? (
+            <p className="mt-3 text-sm text-muted-foreground">
+              Pas encore assez de transactions catégorisées — catégorise-les depuis{" "}
+              <Link href="/transactions" className="underline">
+                Transactions
+              </Link>
+              .
+            </p>
+          ) : (
+            <div className="mt-1 divide-y divide-border">
+              <div className="py-2.5">
+                <Ligne label="Taux d'endettement" title="Mensualités des crédits ÷ revenus moyens des 3 derniers mois">
+                  {health.debtRatio === null ? PAS_ASSEZ : <span className="font-semibold">{health.debtRatio} %</span>}
+                </Ligne>
+              </div>
+              <div className="py-2.5">
+                <Ligne
+                  label="Matelas de sécurité"
+                  title="Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois"
+                >
+                  {health.safetyCushionMonths === null ? (
+                    PAS_ASSEZ
+                  ) : (
+                    <span className="font-semibold">{health.safetyCushionMonths} mois</span>
+                  )}
+                </Ligne>
+              </div>
+              <div className="pt-2.5">
+                <Ligne label="Excédent du mois" title="Revenus − dépenses du mois en cours, remboursements déduits">
+                  {health.netSavingsThisMonth === null ? (
+                    PAS_ASSEZ
+                  ) : (
+                    <Amount
+                      value={health.netSavingsThisMonth}
+                      className={`font-semibold ${health.netSavingsThisMonth < 0 ? "text-negatif" : "text-positif"}`}
+                    />
+                  )}
+                </Ligne>
+              </div>
+            </div>
+          )}
+        </Carte>
+
+        <Carte ordre={6} className="xl:col-span-6">
+          <Titre>Par établissement</Titre>
+          <Barres lignes={parEtablissement} />
+        </Carte>
+
+        <Carte ordre={7} className="xl:col-span-6">
+          <Titre>Par enveloppe fiscale</Titre>
+          <Barres lignes={parEnveloppe} />
+        </Carte>
+      </div>
     </div>
   );
 }

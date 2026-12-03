@@ -14,17 +14,17 @@ export function ProjectionChart({ data }: { data: PointScenarios[] }) {
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  if (!mounted) return <div className="h-72 rounded-card border border-border bg-card shadow-[var(--shadow-card)]" />;
+  if (!mounted) return <div className="h-80 rounded-card border border-border bg-card shadow-[var(--shadow-card)]" />;
   if (hidden) {
     return (
-      <div className="flex h-72 items-center justify-center rounded-card border border-border bg-card text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+      <div className="flex h-80 items-center justify-center rounded-card border border-border bg-card text-sm text-muted-foreground shadow-[var(--shadow-card)]">
         Courbe masquée
       </div>
     );
   }
 
   return (
-    <div className="h-72 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+    <div className="apparition h-80 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />

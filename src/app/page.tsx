@@ -1,4 +1,7 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
+
+const delai = (ms: number) => ({ "--delai": `${ms}ms` }) as CSSProperties;
 
 // Vitrine publique : seule page accessible sans compte (cf. auth.config.ts).
 // Aucune donnée réelle n'y apparaît — la courbe est purement illustrative.
@@ -35,32 +38,42 @@ const PRINCIPES = [
 export default function Vitrine() {
   return (
     <div className="min-h-screen">
-      <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 sm:px-10">
-        <span className="text-xl font-semibold tracking-tight">Patrimo</span>
+      <header className="sticky top-4 z-20 mx-4 mt-4 sm:mx-auto sm:max-w-3xl">
+        <div className="flex items-center justify-between rounded-full border border-border bg-card/80 py-2 pr-2 pl-5 shadow-[var(--shadow-card)] backdrop-blur-md">
+        <span className="text-lg font-semibold tracking-tight">Patrimo</span>
         <Link
           href="/tableau-de-bord"
           className="rounded-full border border-input px-4 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
         >
           Se connecter
         </Link>
+        </div>
       </header>
 
       <main>
         <section className="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:px-10 sm:pt-28 sm:pb-28">
-          <p className="mb-6 text-xs font-medium uppercase tracking-[0.2em] text-primary">Patrimoine personnel et professionnel</p>
-          <h1 className="max-w-4xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
+          <p className="apparition mb-6 inline-block rounded-full bg-muted px-3 py-1 text-[10.5px] font-medium uppercase tracking-[0.2em] text-primary">
+            Patrimoine personnel et professionnel
+          </p>
+          <h1 className="apparition max-w-4xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl" style={delai(80)}>
             Tout ce que vous possédez, sur une seule page.
           </h1>
-          <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
+          <p className="apparition mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground" style={delai(160)}>
             Comptes, placements, immobilier et crédits réunis pour suivre, mois après mois, ce que vaut réellement votre
             patrimoine.
           </p>
-          <div className="mt-10 flex flex-wrap items-center gap-4">
+          <div className="apparition mt-10 flex flex-wrap items-center gap-4" style={delai(240)}>
             <Link
               href="/tableau-de-bord"
-              className="rounded-full bg-primary px-6 py-3 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+              className="group inline-flex items-center gap-3 rounded-full bg-primary py-2 pr-2 pl-6 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
             >
               Accéder à mon patrimoine
+              <span
+                aria-hidden
+                className="flex h-8 w-8 items-center justify-center rounded-full bg-primary-foreground/15 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-px"
+              >
+                ↗
+              </span>
             </Link>
             <a href="#rubriques" className="text-sm font-medium text-muted-foreground hover:text-foreground">
               Ce que Patrimo rassemble ↓
@@ -69,7 +82,8 @@ export default function Vitrine() {
 
           <svg
             viewBox="0 0 1200 220"
-            className="mt-20 h-auto w-full text-primary"
+            className="apparition mt-20 h-auto w-full text-primary"
+            style={delai(320)}
             role="img"
             aria-label="Courbe illustrative d'un patrimoine qui progresse"
           >
@@ -94,9 +108,15 @@ export default function Vitrine() {
         </section>
 
         <section id="rubriques" className="border-t border-border">
-          <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-14 px-6 py-20 sm:grid-cols-2 sm:px-10 sm:py-28">
-            {RUBRIQUES.map((r) => (
-              <article key={r.numero} className="border-t border-border pt-6">
+          <div className="mx-auto grid max-w-6xl gap-6 px-6 py-20 sm:px-10 sm:py-28 lg:grid-cols-12">
+            {RUBRIQUES.map((r, i) => (
+              <article
+                key={r.numero}
+                className={`apparition rounded-card border border-border bg-card p-8 shadow-[var(--shadow-card)] sm:p-10 ${
+                  i === 0 || i === 3 ? "lg:col-span-7" : "lg:col-span-5"
+                }`}
+                style={delai(i * 80)}
+              >
                 <p className="font-mono text-sm text-primary">{r.numero}</p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight">{r.titre}</h2>
                 <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">{r.texte}</p>

@@ -7,6 +7,8 @@ import { formatEUR } from "@/lib/format";
 
 export type NetWorthHistoryPoint = { month: string; netWorth: number };
 
+// Sans cadre : posée dans la carte « Patrimoine net » du tableau de bord (#40),
+// qui lui donne sa hauteur.
 export function NetWorthChart({ data }: { data: NetWorthHistoryPoint[] }) {
   const { hidden } = usePrivacy();
   // Recharts génère des ids internes (clip-path) qui peuvent différer entre
@@ -18,27 +20,22 @@ export function NetWorthChart({ data }: { data: NetWorthHistoryPoint[] }) {
   useEffect(() => setMounted(true), []);
 
   if (!mounted) {
-    return (
-      <div className="h-full min-h-56 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]" />
-    );
+    return <div className="h-full" />;
   }
 
   if (hidden) {
     return (
-      <div className="flex h-56 items-center justify-center rounded-card border border-border bg-card text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-        Courbe masquée
-      </div>
+      <div className="flex h-full items-center justify-center text-sm text-muted-foreground">Courbe masquée</div>
     );
   }
 
   return (
-    <div className="flex h-full min-h-56 flex-col rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-      <h2 className="mb-2 px-1 text-sm font-medium text-muted-foreground">Évolution du patrimoine</h2>
-      <ResponsiveContainer width="100%" height="100%" className="min-h-0 flex-1">
+    <div className="h-full" role="img" aria-label="Évolution du patrimoine net, mois par mois">
+      <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
             <linearGradient id="netWorthFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.35} />
+              <stop offset="0%" stopColor="var(--color-primary)" stopOpacity={0.22} />
               <stop offset="100%" stopColor="var(--color-primary)" stopOpacity={0} />
             </linearGradient>
           </defs>

@@ -16,6 +16,7 @@ import {
 import { enregistrerPlafondsAction, copierMoisPrecedentAction } from "./actions";
 import { mettreDeCoteAction } from "../transactions/actions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
+import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -88,13 +89,27 @@ function Chevron() {
 type Groupe = { categoryId: string; categoryName: string; value: number };
 
 // Revenus ou épargne par catégorie, dépliables comme les dépenses.
-function SectionGroupes({ titre, groupes, couleur, lignes }: { titre: string; groupes: Groupe[]; couleur: string; lignes: DetailBudget[] }) {
+function SectionGroupes({
+  titre,
+  groupes,
+  couleur,
+  lignes,
+  ordre,
+  className,
+}: {
+  titre: string;
+  groupes: Groupe[];
+  couleur: string;
+  lignes: DetailBudget[];
+  ordre: number;
+  className?: string;
+}) {
   if (groupes.length === 0) return null;
   const max = Math.max(...groupes.map((g) => g.value), 1);
   return (
-    <div className="space-y-2">
-      <h2 className="text-sm font-medium text-muted-foreground">{titre}</h2>
-      <div className="space-y-3">
+    <Carte ordre={ordre} className={className}>
+      <Titre>{titre}</Titre>
+      <div className="mt-3 space-y-3">
         {groupes.map((row) => (
           <details key={row.categoryId} className="group">
             <summary className={resumeGroupe}>
@@ -115,7 +130,7 @@ function SectionGroupes({ titre, groupes, couleur, lignes }: { titre: string; gr
           </details>
         ))}
       </div>
-    </div>
+    </Carte>
   );
 }
 
@@ -181,29 +196,29 @@ export default async function BudgetPage({
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Budget</h1>
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={lien({ vue: f.value })}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                filter === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <EnTete
+        etiquette="Vie courante"
+        titre="Budget"
+        description={
+          <>
+            Calculé uniquement sur les comptes de la vie courante — {overview.includedAccounts.length} compte
+            {overview.includedAccounts.length > 1 ? "s" : ""} pris en compte, {overview.excludedAccounts.length} exclu
+            {overview.excludedAccounts.length > 1 ? "s" : ""}.
+          </>
+        }
+      >
+        <Selecteur
+          label="Périmètre"
+          options={FILTERS.map((f) => ({ href: lien({ vue: f.value }), label: f.label, actif: filter === f.value }))}
+        />
+      </EnTete>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Link
             href={lien({ mois: moisDecale(periode.mois, -pas) })}
             aria-label="Période précédente"
-            className="rounded-lg border border-input px-2.5 py-1 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-3 py-1 text-sm transition-colors hover:bg-muted"
           >
             ←
           </Link>
@@ -211,31 +226,16 @@ export default async function BudgetPage({
           <Link
             href={lien({ mois: moisDecale(periode.mois, pas) })}
             aria-label="Période suivante"
-            className="rounded-lg border border-input px-2.5 py-1 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-3 py-1 text-sm transition-colors hover:bg-muted"
           >
             →
           </Link>
         </div>
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
-          {TYPES_PERIODE.map((t) => (
-            <Link
-              key={t}
-              href={lien({ periode: t })}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                typePeriode === t ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {PERIODES[t]}
-            </Link>
-          ))}
-        </div>
+        <Selecteur
+          label="Durée de la période"
+          options={TYPES_PERIODE.map((t) => ({ href: lien({ periode: t }), label: PERIODES[t], actif: typePeriode === t }))}
+        />
       </div>
-
-      <p className="text-xs text-muted-foreground">
-        Calculé uniquement sur les comptes de la vie courante — {overview.includedAccounts.length} compte
-        {overview.includedAccounts.length > 1 ? "s" : ""} pris en compte, {overview.excludedAccounts.length} exclu
-        {overview.excludedAccounts.length > 1 ? "s" : ""}.
-      </p>
 
       {overview.nonCategorisees.nombre > 0 && (
         <Link
@@ -261,10 +261,10 @@ export default async function BudgetPage({
           Aucune transaction catégorisée sur cette période pour les comptes de la vie courante.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-            <div className="text-xs text-muted-foreground">Revenus</div>
-            <div className="text-xl font-semibold tabular-nums text-positif">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-4">
+          <Carte ordre={0}>
+            <Titre>Revenus</Titre>
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums text-positif">
               <Amount value={actuel.revenus} />
             </div>
             {overview.revenuAttendu !== null && (
@@ -273,10 +273,10 @@ export default async function BudgetPage({
               </div>
             )}
             <Ecart actuel={actuel.revenus} precedent={precedent.revenus} />
-          </div>
-          <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
-            <div className="text-xs text-muted-foreground">Dépenses</div>
-            <div className="text-xl font-semibold tabular-nums">
+          </Carte>
+          <Carte ordre={1}>
+            <Titre>Dépenses</Titre>
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
               <Amount value={actuel.depenses} />
             </div>
             {totalPlafonds > 0 && (
@@ -285,41 +285,40 @@ export default async function BudgetPage({
               </div>
             )}
             <Ecart actuel={actuel.depenses} precedent={precedent.depenses} inverse />
-          </div>
-          <div
-            className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]"
+          </Carte>
+          <Carte
+            ordre={2}
             title="Taux d'épargne = versements catégorisés « Épargne » (livrets, PEA, assurance-vie, PER…) ÷ revenus"
           >
-            <div className="text-xs text-muted-foreground">Épargné et investi</div>
-            <div className="text-xl font-semibold tabular-nums">
+            <Titre>Épargné et investi</Titre>
+            <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
               <Amount value={actuel.epargne} />
             </div>
             <div className="text-xs text-muted-foreground">
               taux d&apos;épargne {taux.reel === null ? "—" : `${taux.reel} %`} ⓘ
             </div>
             <Ecart actuel={actuel.epargne} precedent={precedent.epargne} />
-          </div>
-          <div
-            className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]"
+          </Carte>
+          <Carte
+            ordre={3}
             title="Excédent de trésorerie = revenus − dépenses (ce qui reste, épargné ou non). Taux d'épargne possible = excédent ÷ revenus"
           >
-            <div className="text-xs text-muted-foreground">Excédent de trésorerie</div>
+            <Titre>Excédent de trésorerie</Titre>
             <div className={`text-xl font-semibold tabular-nums ${excedent < 0 ? "text-negatif" : "text-positif"}`}>
               <Amount value={excedent} />
             </div>
             <div className="text-xs text-muted-foreground">
               taux d&apos;épargne possible {taux.possible === null ? "—" : `${taux.possible} %`} ⓘ
             </div>
-          </div>
+          </Carte>
         </div>
       )}
 
-      <SectionGroupes titre="Revenus par catégorie" groupes={grouper("REVENU", 1)} couleur="bg-positif" lignes={detailsDe("REVENU")} />
-
-      {lignes.length > 0 && (
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Dépenses par catégorie</h2>
-          <div className="space-y-3">
+      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
+        {lignes.length > 0 && (
+        <Carte ordre={4} className="xl:col-span-7 xl:row-span-2">
+          <Titre>Dépenses par catégorie</Titre>
+          <div className="mt-3 space-y-3">
             {lignes.map((row) => {
               const plafond = plafonds.get(row.categoryId);
               const etat = plafond !== undefined ? etatPlafond(row.value, plafond) : null;
@@ -374,10 +373,25 @@ export default async function BudgetPage({
               );
             })}
           </div>
-        </div>
-      )}
-
-      <SectionGroupes titre="Épargné et investi par catégorie" groupes={grouper("EPARGNE", -1)} couleur="bg-primary" lignes={detailsDe("EPARGNE")} />
+        </Carte>
+        )}
+        <SectionGroupes
+          titre="Revenus par catégorie"
+          groupes={grouper("REVENU", 1)}
+          couleur="bg-positif"
+          lignes={detailsDe("REVENU")}
+          ordre={5}
+          className={lignes.length > 0 ? "xl:col-span-5" : "xl:col-span-6"}
+        />
+        <SectionGroupes
+          titre="Épargné et investi par catégorie"
+          groupes={grouper("EPARGNE", -1)}
+          couleur="bg-primary"
+          lignes={detailsDe("EPARGNE")}
+          ordre={6}
+          className={lignes.length > 0 ? "xl:col-span-5" : "xl:col-span-6"}
+        />
+      </div>
 
       {typePeriode === "mois" && (
         <details className="rounded-card border border-border bg-card shadow-[var(--shadow-card)]">

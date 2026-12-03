@@ -5,7 +5,6 @@ import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { usePrivacy } from "@/lib/privacy-context";
 import { formatEUR } from "@/lib/format";
 import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
-import { Amount } from "@/components/amount";
 import type { AssetBucket } from "@/generated/prisma/client";
 
 // Couleur fixe par classe d'actifs (jetons --classe-* de globals.css, une
@@ -35,41 +34,34 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Sans cadre : posé dans la carte « Répartition des actifs » du tableau de
+  // bord (#40), en version compacte (anneau à gauche, légende à droite).
   if (!mounted) {
-    return <div className="h-56 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]" />;
+    return <div className="h-28" />;
   }
 
   if (hidden) {
-    return (
-      <div className="flex h-56 items-center justify-center rounded-card border border-border bg-card text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-        Répartition masquée
-      </div>
-    );
+    return <div className="flex h-28 items-center justify-center text-sm text-muted-foreground">Répartition masquée</div>;
   }
 
   if (positive.length === 0) {
-    return (
-      <div className="flex h-56 items-center justify-center rounded-card border border-border bg-card text-sm text-muted-foreground shadow-[var(--shadow-card)]">
-        Aucune donnée
-      </div>
-    );
+    return <div className="flex h-28 items-center justify-center text-sm text-muted-foreground">Aucune donnée</div>;
   }
 
   const total = positive.reduce((sum, d) => sum + d.value, 0);
   const sorted = [...positive].sort((a, b) => ORDRE.indexOf(a.bucket) - ORDRE.indexOf(b.bucket));
 
   return (
-    <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
-      <h2 className="mb-2 text-sm font-medium text-muted-foreground">Répartition des actifs</h2>
-      <div className="h-40">
+    <div className="flex items-center gap-4">
+      <div className="h-28 w-28 shrink-0">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
               data={sorted}
               dataKey="value"
               nameKey="bucket"
-              innerRadius="55%"
-              outerRadius="80%"
+              innerRadius="62%"
+              outerRadius="96%"
               paddingAngle={2}
               strokeWidth={0}
             >
@@ -93,22 +85,23 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <ul className="mt-3 space-y-2">
+      <ul className="min-w-0 flex-1 space-y-1">
         {sorted.map((d) => (
-          <li key={d.bucket} className="flex items-center justify-between gap-3 text-sm">
-            <span className="flex items-center gap-2 text-foreground">
+          <li
+            key={d.bucket}
+            className="flex items-center justify-between gap-3 text-sm"
+            title={formatEUR(d.value)}
+          >
+            <span className="flex min-w-0 items-center gap-2 text-foreground">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full"
                 style={{ background: BUCKET_COLORS[d.bucket] }}
                 aria-hidden
               />
-              {ASSET_BUCKET_LABELS[d.bucket]}
+              <span className="truncate">{ASSET_BUCKET_LABELS[d.bucket]}</span>
             </span>
-            <span className="flex items-baseline gap-2 tabular-nums">
-              <Amount value={d.value} className="font-semibold" />
-              <span className="w-14 text-right text-xs text-muted-foreground">
-                {((d.value / total) * 100).toFixed(1)} %
-              </span>
+            <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+              {((d.value / total) * 100).toFixed(1)} %
             </span>
           </li>
         ))}

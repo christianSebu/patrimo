@@ -9,6 +9,7 @@ import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { categorizeTransactionAction, recategorizeAction, mettreDeCoteAction } from "./actions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
+import { EnTete } from "@/components/mise-en-page";
 
 const GROUPES_CATEGORIES = [
   ["REVENU", "Revenus"],
@@ -60,33 +61,31 @@ export default async function TransactionsPage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Transactions</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Récupérées automatiquement pour les comptes bancaires connectés (DSP2) — catégorisées par règles, les
-          virements entre tes propres comptes sont détectés et exclus des revenus/dépenses.
-        </p>
-      </div>
+      <EnTete
+        etiquette={`${transactions.length} opération${transactions.length > 1 ? "s" : ""} affichée${transactions.length > 1 ? "s" : ""}`}
+        titre="Transactions"
+        description="Récupérées automatiquement pour les comptes bancaires connectés (DSP2) — catégorisées par règles, les virements entre tes propres comptes sont détectés et exclus des revenus/dépenses."
+      >
+        <form action={recategorizeAction}>
+          <BoutonEnvoi
+            className="rounded-full border border-input px-4 py-1.5 text-xs transition-colors hover:bg-muted"
+            title="Réapplique les règles actuelles (par défaut + tiennes) aux transactions non catégorisées déjà en base"
+          >
+            ↻ Recatégoriser les transactions en attente
+          </BoutonEnvoi>
+        </form>
+      </EnTete>
 
       {sp.recategorized !== undefined && (
-        <p className="rounded-lg border border-border bg-card px-3 py-2 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+        <p className="apparition rounded-2xl border border-border bg-card px-4 py-2 text-sm text-muted-foreground">
           {sp.recategorized === "0"
             ? "Aucune transaction en attente ne correspond aux règles actuelles."
             : `${sp.recategorized} transaction${Number(sp.recategorized) > 1 ? "s" : ""} catégorisée${Number(sp.recategorized) > 1 ? "s" : ""} automatiquement.`}
         </p>
       )}
 
-      <form action={recategorizeAction}>
-        <BoutonEnvoi
-          className="rounded-lg border border-input px-3 py-1.5 text-xs transition-colors hover:bg-muted"
-          title="Réapplique les règles actuelles (par défaut + tiennes) aux transactions non catégorisées déjà en base"
-        >
-          ↻ Recatégoriser les transactions en attente
-        </BoutonEnvoi>
-      </form>
-
       {groupes.length > 0 && (
-        <details open className="rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+        <details open className="apparition rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <summary className="cursor-pointer px-4 py-3 text-sm font-medium">
             À catégoriser par commerçant · {groupes.length} groupe{groupes.length > 1 ? "s" : ""}
             <span className="ml-2 font-normal text-muted-foreground">
@@ -127,7 +126,7 @@ export default async function TransactionsPage({
         </details>
       )}
 
-      <form method="GET" className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+      <form method="GET" className="apparition flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)] [--delai:60ms]">
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">Compte</label>
           <select
@@ -163,7 +162,7 @@ export default async function TransactionsPage({
           Mises de côté uniquement
         </label>
         <BoutonEnvoi
-          className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
+          className="rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           Filtrer
         </BoutonEnvoi>
@@ -172,7 +171,7 @@ export default async function TransactionsPage({
       {transactions.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucune transaction pour ces filtres.</p>
       ) : (
-        <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)] [--delai:120ms]">
           {transactions.map((t) => {
             const boundCategorize = categorizeTransactionAction.bind(null, t.id);
             const amount = Number(t.amount);
