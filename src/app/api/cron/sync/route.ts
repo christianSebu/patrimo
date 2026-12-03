@@ -27,6 +27,7 @@ export async function GET(request: Request) {
     connectionsExpiringSoon: report.connectionsExpiringSoon,
     connectionsExpired: report.connectionsExpired,
     expiryEmailsSent: report.expiryEmailsSent,
+    alertesEnvoyees: report.alertesEnvoyees,
     results: report.accounts,
   });
 }

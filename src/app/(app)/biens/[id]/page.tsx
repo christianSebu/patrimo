@@ -5,6 +5,7 @@ import { currentRemainingCapital } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { ValeurNette } from "@/components/valeur-nette";
 import {
   updatePropertyAction,
   setPropertyActiveAction,
@@ -49,6 +50,10 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
             <Amount value={property.acquisitionValue.toString()} />
           </div>
         )}
+        <ValeurNette
+          valeur={Number(property.currentValue)}
+          restesDus={property.loans.map((loan) => currentRemainingCapital(loan))}
+        />
         <form
           action={async () => {
             "use server";

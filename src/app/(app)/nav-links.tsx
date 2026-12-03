@@ -47,6 +47,13 @@ const ICONES = {
       <path d="M15 8.5h5.5V14" />
     </>
   ),
+  rapport: (
+    <>
+      <path d="M6.5 3.5h8l4 4v13h-12z" />
+      <path d="M14.5 3.5v4h4" />
+      <path d="M9.5 12.5h5M9.5 16h5" />
+    </>
+  ),
   valorisation: (
     <>
       <path d="M3.5 10.5 12 3.5l8.5 7" />
@@ -90,6 +97,7 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/budget", label: "Budget", icon: "budget" },
   { href: "/recurrents", label: "Récurrents", icon: "recurrents" },
   { href: "/projection", label: "Projection", icon: "projection" },
+  { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
   { href: "/valorisation", label: "Valorisation", icon: "valorisation" },
   { href: "/transactions", label: "Transactions", icon: "transactions" },
 ];

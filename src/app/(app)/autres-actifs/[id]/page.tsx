@@ -5,6 +5,7 @@ import { currentRemainingCapital } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { ValeurNette } from "@/components/valeur-nette";
 import {
   updateOtherAssetAction,
   setOtherAssetActiveAction,
@@ -45,6 +46,10 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
             <Amount value={asset.acquisitionValue.toString()} />
           </div>
         )}
+        <ValeurNette
+          valeur={Number(asset.currentValue)}
+          restesDus={asset.loans.map((loan) => currentRemainingCapital(loan))}
+        />
         <form action={boundValuation} className="mt-3 flex items-center gap-2">
           <input
             name="value"

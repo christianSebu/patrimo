@@ -4,6 +4,7 @@ import { getAccountBalances } from "@/lib/enablebanking/client";
 import { syncTransactionsForAccount, detectInternalTransfers } from "@/lib/data/transactions";
 import { refreshCryptoBalance, refreshAccountPositions } from "@/lib/data/accounts";
 import { refreshConnectionStatuses, sendExpiryWarningEmails } from "@/lib/data/connections";
+import { envoyerAlertesDuMatin } from "@/lib/data/alertes";
 
 export type SyncResult = { accountId: string; label: string; status: "ok" | "error"; detail?: string };
 export type DailySyncReport = {
@@ -11,6 +12,7 @@ export type DailySyncReport = {
   connectionsExpiringSoon: number;
   connectionsExpired: number;
   expiryEmailsSent: number;
+  alertesEnvoyees: number;
 };
 
 async function syncBankAccountBalance(accountId: string, externalAccountId: string) {
@@ -54,6 +56,7 @@ export async function synchroniserCompteBancaire(accountId: string, { virements 
 // Chaque compte est isolé dans son propre try/catch — une banque en panne
 // ou une API crypto qui timeout ne doit jamais bloquer les autres comptes.
 export async function runDailySync(): Promise<DailySyncReport> {
+  const debutSynchro = new Date();
   // Séquentiel et non parallèle : sendExpiryWarningEmails lit le statut que
   // refreshConnectionStatuses vient de recalculer (ACTIVE → EXPIRING_SOON
   // possible dans le même run).
@@ -128,10 +131,20 @@ export async function runDailySync(): Promise<DailySyncReport> {
     }
   }
 
+  // Alertes sur le téléphone (issue #36), une fois tout synchronisé ; leur
+  // échec ne fait jamais échouer la synchro.
+  let alertesEnvoyees = 0;
+  try {
+    alertesEnvoyees = await envoyerAlertesDuMatin(debutSynchro, results);
+  } catch (error) {
+    console.error("[cron/sync] échec des alertes :", error instanceof Error ? error.message : error);
+  }
+
   return {
     accounts: results,
     connectionsExpiringSoon: expiringSoon,
     connectionsExpired: expired,
     expiryEmailsSent,
+    alertesEnvoyees,
   };
 }

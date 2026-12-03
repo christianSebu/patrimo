@@ -19,7 +19,8 @@
     "react": "^19",
     "react-dom": "^19",
     "recharts": "^3.10.1",
-    "resend": "^6.28.0"
+    "resend": "^6.28.0",
+    "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.7",
@@ -28,6 +29,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/web-push": "^3.6.4",
     "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "^15",

@@ -1,0 +1,139 @@
+import webpush from "web-push";
+import { prisma } from "@/lib/db";
+import { alertesPlafonds, alertesDepenses, type Alerte } from "@/lib/alertes";
+import { debutDuMois, jourParis, moisVersParam, periodeBudget } from "@/lib/budget-calcul";
+import { getBudgetOverview } from "@/lib/data/budget";
+import type { OwnerFilter } from "@/lib/data/dashboard";
+import { formatDate } from "@/lib/format";
+import type { SyncResult } from "@/lib/data/sync";
+
+// Alertes sur le téléphone (issue #36) : notifications Web Push envoyées
+// après la synchro du matin. Clés VAPID (identité de l'expéditeur auprès des
+// services de notification) dans VAPID_PUBLIC_KEY / VAPID_PRIVATE_KEY.
+
+export async function lireReglagesAlertes() {
+  return prisma.reglagesAlertes.upsert({ where: { id: "reglages" }, update: {}, create: {} });
+}
+
+function configurerVapid(): boolean {
+  const publique = process.env.VAPID_PUBLIC_KEY;
+  const privee = process.env.VAPID_PRIVATE_KEY;
+  if (!publique || !privee) return false;
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "https://patrimo.example.com", publique, privee);
+  return true;
+}
+
+// Envoie à tous les appareils abonnés les alertes jamais encore parties.
+// Une alerte n'est marquée « envoyée » que si au moins un appareil l'a reçue.
+// `test` : notification d'essai, ni filtrée ni mémorisée.
+export async function envoyerAlertes(alertes: Alerte[], { test = false } = {}): Promise<number> {
+  if (alertes.length === 0 || !configurerVapid()) return 0;
+  const abonnements = await prisma.abonnementPush.findMany();
+  if (abonnements.length === 0) return 0;
+
+  const deja = test
+    ? new Set<string>()
+    : new Set(
+        (await prisma.alerteEnvoyee.findMany({ where: { cle: { in: alertes.map((a) => a.cle) } }, select: { cle: true } })).map(
+          (a) => a.cle
+        )
+      );
+  let envoyees = 0;
+  for (const alerte of alertes.filter((a) => !deja.has(a.cle))) {
+    const charge = JSON.stringify({ titre: alerte.titre, corps: alerte.corps, url: alerte.url });
+    let recue = false;
+    for (const a of abonnements) {
+      try {
+        await webpush.sendNotification({ endpoint: a.endpoint, keys: { p256dh: a.p256dh, auth: a.auth } }, charge, { TTL: 86_400 });
+        recue = true;
+      } catch (error) {
+        const statut = (error as { statusCode?: number }).statusCode;
+        // L'appareil s'est désabonné ou a été réinitialisé : abonnement mort.
+        if (statut === 404 || statut === 410) await prisma.abonnementPush.deleteMany({ where: { id: a.id } });
+        else console.error(`[alertes] envoi impossible (${statut ?? "réseau"}) :`, error instanceof Error ? error.message : error);
+      }
+    }
+    if (recue) envoyees++;
+    if (recue && !test) {
+      await prisma.alerteEnvoyee.createMany({ data: [{ cle: alerte.cle }], skipDuplicates: true });
+    }
+  }
+  return envoyees;
+}
+
+async function alertesDesPlafonds(maintenant: Date): Promise<Alerte[]> {
+  const mois = debutDuMois(maintenant);
+  const vues = await prisma.budgetPlafond.findMany({ where: { mois }, distinct: ["vue"], select: { vue: true } });
+  const alertes: Alerte[] = [];
+  for (const { vue } of vues) {
+    const overview = await getBudgetOverview(vue as OwnerFilter, periodeBudget(moisVersParam(mois), "mois", maintenant));
+    alertes.push(...alertesPlafonds(vue, moisVersParam(mois), overview.actuel.parCategorie, overview.plafonds));
+  }
+  return alertes;
+}
+
+// Opérations importées par cette synchro ET datées de la semaine : une
+// reconnexion qui réimporte un an d'historique ne doit pas déclencher une
+// alerte par vieille opération. Dépenses ou opérations pas encore classées
+// seulement — jamais un virement interne ni un versement d'épargne.
+const FENETRE_DEPENSES_JOURS = 7;
+
+async function alertesDesDepenses(depuis: Date, seuil: number): Promise<Alerte[]> {
+  const nouvelles = await prisma.transaction.findMany({
+    where: {
+      createdAt: { gte: depuis },
+      bookingDate: { gte: new Date(jourParis(new Date()).getTime() - FENETRE_DEPENSES_JOURS * 86_400_000) },
+      isInternalTransfer: false,
+      miseDeCote: false,
+      account: { includeInBudget: true },
+      OR: [{ categoryId: null }, { category: { type: "DEPENSE" } }],
+    },
+    select: { id: true, label: true, amount: true, account: { select: { label: true } } },
+  });
+  return alertesDepenses(
+    nouvelles.map((t) => ({ id: t.id, label: t.label, amount: Number(t.amount), compte: t.account.label })),
+    seuil
+  );
+}
+
+async function alertesDesConsentements(): Promise<Alerte[]> {
+  const connexions = await prisma.connection.findMany({
+    where: { status: { in: ["EXPIRING_SOON", "EXPIRED"] }, accounts: { some: { isActive: true } } },
+    include: { institution: true },
+  });
+  return connexions.map((c) => ({
+    cle: `consentement:${c.id}:${c.status}`,
+    titre: `${c.status === "EXPIRED" ? "Consentement expiré" : "Consentement à renouveler"} : ${c.institution.name}`,
+    corps:
+      c.status === "EXPIRED"
+        ? "La synchronisation de cette banque est suspendue. Reconnecte-la depuis le tableau de bord."
+        : `Expire le ${formatDate(c.consentExpiresAt)}. Reconnecte la banque avant cette date.`,
+    url: "/tableau-de-bord",
+  }));
+}
+
+function alerteSynchro(resultats: SyncResult[], maintenant: Date): Alerte[] {
+  const echecs = resultats.filter((r) => r.status === "error");
+  if (echecs.length === 0) return [];
+  return [
+    {
+      cle: `synchro:${jourParis(maintenant).toISOString().slice(0, 10)}`,
+      titre: `Synchro du matin : ${echecs.length} compte${echecs.length > 1 ? "s" : ""} en échec`,
+      corps: echecs.map((e) => e.label).join(", "),
+      url: "/tableau-de-bord",
+    },
+  ];
+}
+
+// Appelée à la fin de la synchro du matin (runDailySync).
+export async function envoyerAlertesDuMatin(debutSynchro: Date, resultats: SyncResult[]): Promise<number> {
+  const reglages = await lireReglagesAlertes();
+  const maintenant = new Date();
+  const alertes = [
+    ...(reglages.plafonds ? await alertesDesPlafonds(maintenant) : []),
+    ...(reglages.depenseInhabituelle ? await alertesDesDepenses(debutSynchro, Number(reglages.seuilDepense)) : []),
+    ...(reglages.consentements ? await alertesDesConsentements() : []),
+    ...(reglages.synchroEchec ? alerteSynchro(resultats, maintenant) : []),
+  ];
+  return envoyerAlertes(alertes);
+}

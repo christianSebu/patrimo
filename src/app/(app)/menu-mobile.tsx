@@ -22,7 +22,7 @@ export function MenuMobile({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-border bg-card px-4 py-3 sm:px-6 lg:hidden">
+      <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-border bg-card px-4 py-3 sm:px-6 lg:hidden print:hidden">
         <button
           type="button"
           onClick={() => setOuvert(true)}
@@ -47,7 +47,7 @@ export function MenuMobile({ children }: { children: React.ReactNode }) {
         onClick={(e) => {
           if ((e.target as HTMLElement).closest("a")) setOuvert(false);
         }}
-        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background transition-transform duration-200 lg:hidden ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col border-r border-border bg-background transition-transform duration-200 lg:hidden print:hidden ${
           ouvert ? "translate-x-0" : "-translate-x-full"
         }`}
       >

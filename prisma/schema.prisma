@@ -628,3 +628,31 @@ model RecurrentIgnore {
   cle       String   @id
   createdAt DateTime @default(now())
 }
+
+// Alertes sur le téléphone (issue #36) — notifications Web Push.
+// Un appareil abonné (navigateur ou PWA installée) ; supprimé quand le
+// service de notification répond qu'il n'existe plus (404/410).
+model AbonnementPush {
+  id        String   @id @default(cuid())
+  endpoint  String   @unique
+  p256dh    String
+  auth      String
+  createdAt DateTime @default(now())
+}
+
+// Réglages des alertes : une seule ligne (mono-utilisateur), id fixe.
+model ReglagesAlertes {
+  id                  String  @id @default("reglages")
+  plafonds            Boolean @default(true)
+  depenseInhabituelle Boolean @default(true)
+  seuilDepense        Decimal @default(300) @db.Decimal(18, 2)
+  consentements       Boolean @default(true)
+  synchroEchec        Boolean @default(true)
+}
+
+// Alertes déjà envoyées, pour ne jamais répéter la même (clé du type
+// « plafond:CONSOLIDE:2026-12:<catégorie>:depasse »).
+model AlerteEnvoyee {
+  cle       String   @id
+  createdAt DateTime @default(now())
+}

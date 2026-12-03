@@ -1,0 +1,43 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { alertesPlafonds, alertesDepenses } from "./alertes";
+import { formatEUR } from "./format";
+
+const lignes = [
+  { categoryId: "resto", categoryName: "Restaurants", value: 212 },
+  { categoryId: "courses", categoryName: "Courses", value: 470 },
+  { categoryId: "loisirs", categoryName: "Loisirs", value: 40 },
+];
+const plafonds = new Map([
+  ["resto", 250],
+  ["courses", 450],
+  ["loisirs", 200],
+]);
+
+test("alertes de plafond : à 80 % et au-delà de 100 %, une clé par état et par mois", () => {
+  const alertes = alertesPlafonds("CONSOLIDE", "2026-12", lignes, plafonds);
+  assert.deepEqual(
+    alertes.map((a) => a.cle),
+    ["plafond:CONSOLIDE:2026-12:resto:alerte", "plafond:CONSOLIDE:2026-12:courses:depasse"]
+  );
+  assert.equal(alertes[1].titre, "Plafond dépassé : Courses");
+  assert.ok(alertes[0].corps.startsWith(`${formatEUR(212)} dépensés sur ${formatEUR(250)}`), alertes[0].corps);
+});
+
+test("alertes de plafond : une catégorie plafonnée sans dépense ne déclenche rien", () => {
+  assert.deepEqual(alertesPlafonds("CONSOLIDE", "2026-12", [], new Map([["resto", 250]])), []);
+});
+
+test("dépense inhabituelle : seulement les sorties d'au moins le seuil", () => {
+  const alertes = alertesDepenses(
+    [
+      { id: "t1", label: "Carte · garage", amount: -450, compte: "Compte courant" },
+      { id: "t2", label: "Carte · boulangerie", amount: -4.2, compte: "Compte courant" },
+      { id: "t3", label: "Salaire", amount: 3200, compte: "Compte courant" },
+      { id: "t4", label: "Prélèvement assurance", amount: -300, compte: "Compte courant" },
+    ],
+    300
+  );
+  assert.deepEqual(alertes.map((a) => a.cle), ["depense:t1", "depense:t4"]);
+  assert.equal(alertes[0].titre, `Dépense de ${formatEUR(450)}`);
+});

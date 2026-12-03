@@ -9,7 +9,8 @@ export const config = {
   // même logique que favicon.ico déjà exclu. api/cron exclu de la même
   // façon : appelé par le scheduler Vercel (pas de session), protégé par
   // CRON_SECRET dans la route elle-même plutôt que par ce middleware.
+  // sw.js (service worker des alertes, #36) : chargé par le navigateur, sans session.
   matcher: [
-    "/((?!api/auth|api/icon|api/cron|manifest.webmanifest|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api/auth|api/icon|api/cron|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico).*)",
   ],
 };

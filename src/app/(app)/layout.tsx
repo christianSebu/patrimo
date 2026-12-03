@@ -60,7 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <PrivacyProvider>
       <div className="min-h-screen lg:flex">
         {/* Grand écran : barre latérale fixe à gauche, comme l'appli de gestion locative. */}
-        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card lg:flex">
+        <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card lg:flex print:hidden">
           <ContenuMenu displayName={displayName} />
         </aside>
 
