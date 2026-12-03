@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { completeConnection } from "@/lib/data/connections";
+import { completeConnection, enregistrerEchecConnexion } from "@/lib/data/connections";
 
 export default async function ConnecterCallbackPage({
   searchParams,
@@ -8,10 +8,16 @@ export default async function ConnecterCallbackPage({
 }) {
   const { code, state, error, error_description: errorDescription } = await searchParams;
 
+  // state = "<connectionId>:<ownerId>" (voir startConnection) — Enable
+  // Banking nous le renvoie tel quel après le consentement, y compris en cas d'échec.
+  const [connectionId, ownerId] = (state ?? "").split(":");
+
   if (error) {
+    if (connectionId) await enregistrerEchecConnexion(connectionId, errorDescription ? `${error} — ${errorDescription}` : error);
     return (
       <div className="max-w-lg space-y-4">
-        <h1 className="text-2xl font-semibold">Consentement refusé</h1>
+        {/* Pas forcément un refus : Enable Banking renvoie aussi ses erreurs techniques par ce chemin. */}
+        <h1 className="text-2xl font-semibold">Connexion non aboutie</h1>
         <p className="text-sm text-destructive">{errorDescription ?? error}</p>
         <Link href="/comptes/connecter" className="text-primary underline">
           Réessayer
@@ -20,11 +26,8 @@ export default async function ConnecterCallbackPage({
     );
   }
 
-  // state = "<connectionId>:<ownerId>" (voir startConnection) — Enable
-  // Banking nous le renvoie tel quel après le consentement.
-  const [connectionId, ownerId] = (state ?? "").split(":");
-
   if (!code || !connectionId || !ownerId) {
+    if (connectionId) await enregistrerEchecConnexion(connectionId, "Retour de la banque sans code d'autorisation");
     return (
       <div className="max-w-lg space-y-4">
         <h1 className="text-2xl font-semibold">Connexion incomplète</h1>

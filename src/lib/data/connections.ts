@@ -207,6 +207,19 @@ export async function completeConnection(connectionId: string, ownerId: string, 
   return createdOrLinked;
 }
 
+// Retour de la banque sans autorisation (refus, erreur Enable Banking, code
+// absent) : gardé sur la tentative et dans les logs Vercel. Sans ça, une
+// connexion ratée restait muette en « PENDING » (BoursoBank, décembre 2026).
+// Seule une tentative encore en attente est marquée : un retour rejoué ne
+// dégrade pas une connexion déjà active.
+export async function enregistrerEchecConnexion(connectionId: string, message: string) {
+  console.error(`[connexion] échec au retour de la banque (${connectionId}) : ${message}`);
+  await prisma.connection.updateMany({
+    where: { id: connectionId, status: "PENDING" },
+    data: { status: "ERROR", lastError: message.slice(0, 500) },
+  });
+}
+
 export async function listConnections() {
   return prisma.connection.findMany({
     include: { institution: true, accounts: true },
