@@ -19,49 +19,49 @@
 }
 
 /*
- * Patrimo — design system "Graphite & violet".
- * Violet en couleur principale (boutons, liens, graphiques), lavande en
- * touche de détail (accent) — distinct du bleu de l'appli de gestion locative et du vert/rouge
- * des gains et pertes, serif pour les montants, cartes en verre
- * translucide (backdrop-filter) avec bordure lumineuse en haut. Tokens nommés à la shadcn pour rester
+ * Patrimo — design system « Pétrole et sable » (#39, décembre 2026).
+ * Clair : fond sable, accent pétrole ; sombre : fond pétrole profond, accent
+ * sable — ni bleu (l'appli de gestion locative) ni violet, distinct du vert/rouge des gains et
+ * pertes. Cartes à plat posées dans un « plateau » (double bord : --plateau,
+ * --liseret, --reflet), plus de verre ni de dégradé. Contrastes vérifiés par
+ * src/lib/theme-contrast.test.ts. Tokens nommés à la shadcn pour rester
  * portables si des composants shadcn sont ajoutés plus tard.
  */
 
 :root {
   /* Listes déroulantes, barres de défilement et champs natifs dans le même mode. */
   color-scheme: light;
-  --background: #f7f7f9;
-  --foreground: #16161d;
+  --background: #f5f1ea;
+  --foreground: #10302f;
 
-  --card: rgba(255, 255, 255, 0.65);
-  --card-foreground: #16161d;
-  --card-edge: rgba(255, 255, 255, 0.95);
+  --card: #fffdf8;
+  --card-foreground: #10302f;
 
-  --primary: #5b4bd6;
+  --primary: #145c5a;
   --primary-foreground: #ffffff;
 
-  --accent: #9d90ff;
-  --accent-foreground: #16161d;
-  --accent-tint: rgba(91, 75, 214, 0.18);
+  --accent: #2f7d78;
+  --accent-foreground: #ffffff;
+  --accent-tint: rgba(20, 92, 90, 0.14);
 
-  --muted: rgba(91, 75, 214, 0.07);
-  --muted-foreground: rgba(22, 22, 29, 0.64);
+  --muted: rgba(20, 92, 90, 0.06);
+  --muted-foreground: #526865;
 
-  --border: rgba(22, 22, 29, 0.11);
-  --input: rgba(22, 22, 29, 0.18);
-  --ring: #5b4bd6;
-  --positif: #15803d;
+  --border: #e5ddd0;
+  --input: #d6ccbd;
+  --ring: #145c5a;
+  --positif: #166534;
   --negatif: #c81e1e;
-  --alerte: #b45309;
+  --alerte: #92400e;
 
-  --destructive: #dc2626;
+  --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
 
   --radius: 1.25rem;
-  --shadow-card: 0 1px 2px rgba(22, 22, 29, 0.04), 0 16px 36px rgba(91, 75, 214, 0.08);
-
-  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(91, 75, 214, 0.09) 0%, transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(157, 144, 255, 0.1) 0%, transparent 55%);
+  --shadow-card: 0 1px 2px rgba(16, 48, 47, 0.06);
+  --plateau: rgba(16, 48, 47, 0.04);
+  --liseret: rgba(16, 48, 47, 0.08);
+  --reflet: rgba(255, 255, 255, 0.9);
 }
 
 /*
@@ -123,26 +123,25 @@
   :root:not([data-theme="light"]) {
     /* Listes déroulantes, barres de défilement et champs natifs dans le même mode. */
     color-scheme: dark;
-    --background: #0e0e13;
-    --foreground: #ececf1;
+    --background: #0c1a1c;
+    --foreground: #eef3f1;
 
-    --card: rgba(220, 215, 255, 0.055);
-    --card-foreground: #ececf1;
-    --card-edge: rgba(220, 215, 255, 0.13);
+    --card: #122426;
+    --card-foreground: #eef3f1;
 
-    --primary: #9d90ff;
-    --primary-foreground: #0e0e13;
+    --primary: #e6d3b0;
+    --primary-foreground: #0c1a1c;
 
-    --accent: #c4bcff;
-    --accent-foreground: #0e0e13;
-    --accent-tint: rgba(157, 144, 255, 0.3);
+    --accent: #f0e2c6;
+    --accent-foreground: #0c1a1c;
+    --accent-tint: rgba(230, 211, 176, 0.22);
 
-    --muted: rgba(157, 144, 255, 0.12);
-    --muted-foreground: rgba(236, 236, 241, 0.6);
+    --muted: rgba(230, 211, 176, 0.08);
+    --muted-foreground: #93aaa8;
 
-    --border: rgba(236, 236, 241, 0.11);
-    --input: rgba(236, 236, 241, 0.18);
-    --ring: #9d90ff;
+    --border: #23393c;
+    --input: #2f4a4d;
+    --ring: #e6d3b0;
     --positif: #4ade80;
     --negatif: #f87171;
     --alerte: #fbbf24;
@@ -150,36 +149,35 @@
     --destructive: #f87171;
     --destructive-foreground: #2a0b0b;
 
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
-
-    --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(110, 90, 255, 0.16) 0%, transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(196, 188, 255, 0.05) 0%, transparent 55%);
+    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    --plateau: rgba(238, 243, 241, 0.035);
+    --liseret: rgba(238, 243, 241, 0.08);
+    --reflet: rgba(255, 255, 255, 0.06);
   }
 }
 
 :root[data-theme="dark"] {
   /* Listes déroulantes, barres de défilement et champs natifs dans le même mode. */
   color-scheme: dark;
-  --background: #0e0e13;
-  --foreground: #ececf1;
+  --background: #0c1a1c;
+  --foreground: #eef3f1;
 
-  --card: rgba(220, 215, 255, 0.055);
-  --card-foreground: #ececf1;
-  --card-edge: rgba(220, 215, 255, 0.13);
+  --card: #122426;
+  --card-foreground: #eef3f1;
 
-  --primary: #9d90ff;
-  --primary-foreground: #0e0e13;
+  --primary: #e6d3b0;
+  --primary-foreground: #0c1a1c;
 
-  --accent: #c4bcff;
-  --accent-foreground: #0e0e13;
-  --accent-tint: rgba(157, 144, 255, 0.3);
+  --accent: #f0e2c6;
+  --accent-foreground: #0c1a1c;
+  --accent-tint: rgba(230, 211, 176, 0.22);
 
-  --muted: rgba(157, 144, 255, 0.12);
-  --muted-foreground: rgba(236, 236, 241, 0.6);
+  --muted: rgba(230, 211, 176, 0.08);
+  --muted-foreground: #93aaa8;
 
-  --border: rgba(236, 236, 241, 0.11);
-  --input: rgba(236, 236, 241, 0.18);
-  --ring: #9d90ff;
+  --border: #23393c;
+  --input: #2f4a4d;
+  --ring: #e6d3b0;
   --positif: #4ade80;
   --negatif: #f87171;
   --alerte: #fbbf24;
@@ -187,10 +185,10 @@
   --destructive: #f87171;
   --destructive-foreground: #2a0b0b;
 
-  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 20px 44px rgba(0, 0, 0, 0.45);
-
-  --body-wash: radial-gradient(1000px 520px at 8% -10%, rgba(110, 90, 255, 0.16) 0%, transparent 60%),
-    radial-gradient(900px 480px at 100% 0%, rgba(196, 188, 255, 0.05) 0%, transparent 55%);
+  --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --plateau: rgba(238, 243, 241, 0.035);
+  --liseret: rgba(238, 243, 241, 0.08);
+  --reflet: rgba(255, 255, 255, 0.06);
 }
 
 body {
