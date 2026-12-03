@@ -8,18 +8,23 @@ import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
 import { Amount } from "@/components/amount";
 import type { AssetBucket } from "@/generated/prisma/client";
 
-// Palette catégorielle validée CVD (voir skill dataviz) — couleur fixe par
-// catégorie plutôt que par position dans le tableau filtré, pour qu'une
-// classe d'actifs garde toujours la même couleur d'une vue à l'autre.
+// Couleur fixe par classe d'actifs (jetons --classe-* de globals.css, une
+// teinte par mode), pour qu'une classe garde sa couleur d'une vue à l'autre.
+// Parts dans cet ordre fixe, pas triées par montant : les teintes ont été
+// validées au daltonisme (skill dataviz) pour les parts qui se touchent dans
+// cet ordre — triées par montant, « Autre » (rose) pouvait jouxter « Actions »
+// (bleu-vert), quasi identiques pour un deutéranope. Obligations et fonds
+// euros, absents à ce jour, sont à revalider s'ils apparaissent.
 const BUCKET_COLORS: Record<AssetBucket, string> = {
-  LIQUIDITES: "#2a78d6",
-  ACTIONS: "#eb6834",
-  OBLIGATIONS: "#1baf7a",
-  IMMOBILIER: "#eda100",
-  FONDS_EURO: "#e87ba4",
-  CRYPTO: "#008300",
-  AUTRE: "#4a3aa7",
+  LIQUIDITES: "var(--classe-liquidites)",
+  ACTIONS: "var(--classe-actions)",
+  OBLIGATIONS: "var(--classe-obligations)",
+  IMMOBILIER: "var(--classe-immobilier)",
+  FONDS_EURO: "var(--classe-fonds-euro)",
+  CRYPTO: "var(--classe-crypto)",
+  AUTRE: "var(--classe-autre)",
 };
+const ORDRE = Object.keys(BUCKET_COLORS) as AssetBucket[];
 
 export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: number }[] }) {
   const { hidden } = usePrivacy();
@@ -51,7 +56,7 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
   }
 
   const total = positive.reduce((sum, d) => sum + d.value, 0);
-  const sorted = [...positive].sort((a, b) => b.value - a.value);
+  const sorted = [...positive].sort((a, b) => ORDRE.indexOf(a.bucket) - ORDRE.indexOf(b.bucket));
 
   return (
     <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">

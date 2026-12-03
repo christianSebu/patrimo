@@ -62,6 +62,15 @@
   --plateau: rgba(16, 48, 47, 0.04);
   --liseret: rgba(16, 48, 47, 0.08);
   --reflet: rgba(255, 255, 255, 0.9);
+
+  /* Camembert des classes d'actifs (asset-class-donut.tsx) : teintes validées au daltonisme pour les parts voisines. */
+  --classe-liquidites: #f2a600;
+  --classe-actions: #00b894;
+  --classe-obligations: #008a17;
+  --classe-immobilier: #a0461c;
+  --classe-fonds-euro: #f47230;
+  --classe-crypto: #257de0;
+  --classe-autre: #ee7fac;
 }
 
 /*
@@ -156,6 +165,14 @@
     --plateau: rgba(238, 243, 241, 0.035);
     --liseret: rgba(238, 243, 241, 0.08);
     --reflet: rgba(255, 255, 255, 0.06);
+
+    --classe-liquidites: #d28e05;
+    --classe-actions: #00a888;
+    --classe-obligations: #0aac23;
+    --classe-immobilier: #c9672e;
+    --classe-fonds-euro: #e76624;
+    --classe-crypto: #338ced;
+    --classe-autre: #e24d8b;
   }
 }
 
@@ -192,6 +209,14 @@
   --plateau: rgba(238, 243, 241, 0.035);
   --liseret: rgba(238, 243, 241, 0.08);
   --reflet: rgba(255, 255, 255, 0.06);
+
+  --classe-liquidites: #d28e05;
+  --classe-actions: #00a888;
+  --classe-obligations: #0aac23;
+  --classe-immobilier: #c9672e;
+  --classe-fonds-euro: #e76624;
+  --classe-crypto: #338ced;
+  --classe-autre: #e24d8b;
 }
 
 body {
