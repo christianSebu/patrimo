@@ -263,7 +263,11 @@ export async function detectInternalTransfers() {
 }
 
 export async function listAccountsWithApiSync() {
-  return prisma.account.findMany({ where: { feedMode: "API_SYNC" }, orderBy: { label: "asc" } });
+  // Comptes archivés seulement s'ils ont encore des transactions à consulter.
+  return prisma.account.findMany({
+    where: { feedMode: "API_SYNC", OR: [{ isActive: true }, { transactions: { some: {} } }] },
+    orderBy: { label: "asc" },
+  });
 }
 
 export async function listCategoriesFlat() {

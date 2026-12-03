@@ -38,15 +38,16 @@ const PRINCIPES = [
 export default function Vitrine() {
   return (
     <div className="min-h-screen">
-      <header className="sticky top-4 z-20 mx-4 mt-4 sm:mx-auto sm:max-w-3xl">
-        <div className="flex items-center justify-between rounded-full border border-border bg-card/80 py-2 pr-2 pl-5 shadow-[var(--shadow-card)] backdrop-blur-md">
-        <span className="text-lg font-semibold tracking-tight">Patrimo</span>
-        <Link
-          href="/tableau-de-bord"
-          className="rounded-full border border-input px-4 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
-        >
-          Se connecter
-        </Link>
+      {/* Bandeau sur toute la largeur : nom à gauche, connexion dans le coin droit. */}
+      <header className="sticky top-0 z-20 bg-background/80 backdrop-blur-md">
+        <div className="flex items-center justify-between px-6 py-4 sm:px-10">
+          <span className="text-2xl font-semibold tracking-tight sm:text-3xl">Patrimo</span>
+          <Link
+            href="/tableau-de-bord"
+            className="rounded-full border border-input px-5 py-2 text-sm font-medium transition-colors hover:bg-muted"
+          >
+            Se connecter
+          </Link>
         </div>
       </header>
 
