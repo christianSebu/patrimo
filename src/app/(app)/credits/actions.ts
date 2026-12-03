@@ -9,6 +9,7 @@ import {
   updateLoanMetadata,
   deleteLoan,
   applyLoanEvent,
+  lireActifFinance,
   type DeferralInput,
   type PalierInput,
   type ApplyLoanEventInput,
@@ -92,7 +93,7 @@ function parseLoanInput(formData: FormData): CreateLoanInput {
     firstPaymentDate: requireDate(formData, "firstPaymentDate"),
     deferral: amortizationType === "AMORTISSABLE" ? parseDeferral(formData) : undefined,
     palierPhases: amortizationType === "PALIERS" ? parsePalierPhases(formData) : undefined,
-    propertyId: String(formData.get("propertyId") ?? "").trim() || null,
+    ...lireActifFinance(String(formData.get("actifFinance") ?? "")),
   };
 }
 
@@ -122,9 +123,9 @@ export async function updateLoanMetadataAction(loanId: string, formData: FormDat
     throw new Error("Tous les champs obligatoires doivent être renseignés.");
   }
 
-  const propertyId = String(formData.get("propertyId") ?? "").trim() || null;
+  const actif = lireActifFinance(String(formData.get("actifFinance") ?? ""));
 
-  await updateLoanMetadata(loanId, { ownerId, label, loanType, rateType, propertyId });
+  await updateLoanMetadata(loanId, { ownerId, label, loanType, rateType, ...actif });
   revalidatePath("/credits");
   revalidatePath(`/credits/${loanId}`);
   redirect(`/credits/${loanId}`);

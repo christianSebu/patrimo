@@ -18,7 +18,19 @@ export async function getOtherAssetDetail(id: string) {
     include: {
       owner: true,
       valuations: { orderBy: { valuationDate: "desc" }, take: 24 },
+      loans: {
+        orderBy: { startDate: "desc" },
+        include: { schedules: { select: { dueDate: true, remainingAfter: true } } },
+      },
     },
+  });
+}
+
+// Liste plate pour un sélecteur de formulaire (ex. lier un crédit à un actif).
+export async function listOtherAssets() {
+  return prisma.otherAsset.findMany({
+    where: { isActive: true },
+    orderBy: [{ owner: { type: "asc" } }, { label: "asc" }],
   });
 }
 

@@ -26,7 +26,7 @@ export async function listLoansByOwner() {
   return prisma.owner.findMany({
     orderBy: { type: "asc" },
     include: {
-      loans: { orderBy: { startDate: "desc" }, include: { property: true } },
+      loans: { orderBy: { startDate: "desc" }, include: { property: true, otherAsset: true } },
     },
   });
 }
@@ -37,6 +37,7 @@ export async function getLoanDetail(id: string) {
     include: {
       owner: true,
       property: true,
+      otherAsset: true,
       schedules: { orderBy: { installmentNumber: "asc" } },
       phases: { orderBy: { sequence: "asc" } },
     },
@@ -85,7 +86,18 @@ export type CreateLoanInput = {
   deferral?: DeferralInput;
   palierPhases?: PalierInput[];
   propertyId?: string | null;
+  otherAssetId?: string | null;
 };
+
+// Valeur du champ « Actif financé » : "bien:<id>", "autre:<id>" ou "" —
+// un crédit finance un seul actif, bien immobilier ou autre actif.
+export function lireActifFinance(valeur: string): { propertyId: string | null; otherAssetId: string | null } {
+  const [type, id] = valeur.split(":", 2);
+  return {
+    propertyId: type === "bien" && id ? id : null,
+    otherAssetId: type === "autre" && id ? id : null,
+  };
+}
 
 function buildPhaseSpecs(input: CreateLoanInput): PhaseSpec[] | null {
   if (input.amortizationType === "PALIERS") {
@@ -211,6 +223,7 @@ export async function createLoan(input: CreateLoanInput) {
         durationMonths: input.durationMonths,
         monthlyPayment,
         propertyId: input.propertyId ?? null,
+        otherAssetId: input.otherAssetId ?? null,
       },
     });
 
@@ -266,6 +279,7 @@ export async function updateLoanParameters(loanId: string, input: CreateLoanInpu
         durationMonths: input.durationMonths,
         monthlyPayment,
         propertyId: input.propertyId ?? null,
+        otherAssetId: input.otherAssetId ?? null,
         lastUpdatedAt: new Date(),
       },
     });
@@ -281,6 +295,7 @@ export type UpdateLoanMetadataInput = {
   loanType: LoanType;
   rateType: RateType;
   propertyId?: string | null;
+  otherAssetId?: string | null;
 };
 
 export async function updateLoanMetadata(loanId: string, input: UpdateLoanMetadataInput) {

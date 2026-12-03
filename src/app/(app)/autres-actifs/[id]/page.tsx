@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getOtherAssetDetail } from "@/lib/data/other-assets";
+import { currentRemainingCapital } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
@@ -60,6 +62,26 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
           </button>
         </form>
       </div>
+
+      {asset.loans.length > 0 && (
+        <div className="space-y-2">
+          <h2 className="text-sm font-medium text-muted-foreground">Crédits liés</h2>
+          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
+            {asset.loans.map((loan) => (
+              <Link
+                key={loan.id}
+                href={`/credits/${loan.id}`}
+                className="flex items-center justify-between px-3 py-2 transition-colors hover:bg-muted"
+              >
+                <span>{loan.label}</span>
+                <span className="text-muted-foreground">
+                  <Amount value={currentRemainingCapital(loan)} />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <form action={boundUpdate} className="space-y-4">
         <h2 className="text-sm font-medium text-muted-foreground">Modifier</h2>

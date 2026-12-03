@@ -21,7 +21,10 @@ export async function getPropertyDetail(id: string) {
     include: {
       owner: true,
       valuations: { orderBy: { valuationDate: "desc" }, take: 24 },
-      loans: { orderBy: { startDate: "desc" } },
+      loans: {
+        orderBy: { startDate: "desc" },
+        include: { schedules: { select: { dueDate: true, remainingAfter: true } } },
+      },
     },
   });
 }

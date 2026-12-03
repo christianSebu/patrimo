@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPropertyDetail } from "@/lib/data/properties";
+import { currentRemainingCapital } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
@@ -83,7 +84,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
               >
                 <span>{loan.label}</span>
                 <span className="text-muted-foreground">
-                  <Amount value={loan.remainingCapital.toString()} />
+                  <Amount value={currentRemainingCapital(loan)} />
                 </span>
               </Link>
             ))}

@@ -2,9 +2,10 @@ import { notFound } from "next/navigation";
 import { getLoanDetail, listLoanEvents } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
 import { listProperties } from "@/lib/data/properties";
+import { listOtherAssets } from "@/lib/data/other-assets";
 import { LOAN_TYPE_LABELS, RATE_TYPE_LABELS } from "@/lib/loan-labels";
 import { updateLoanParametersAction, updateLoanMetadataAction } from "../../actions";
-import { LoanFields } from "../../loan-fields";
+import { LoanFields, ChampActifFinance } from "../../loan-fields";
 
 function monthsInPhase(startDate: Date, endDate: Date): number {
   return (
@@ -16,16 +17,22 @@ function monthsInPhase(startDate: Date, endDate: Date): number {
 
 export default async function ModifierCreditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [loan, events, owners, properties] = await Promise.all([
+  const [loan, events, owners, properties, otherAssets] = await Promise.all([
     getLoanDetail(id),
     listLoanEvents(id),
     listOwners(),
     listProperties(),
+    listOtherAssets(),
   ]);
   if (!loan) notFound();
 
   const locked = events.length > 0;
   const toDateInput = (d: Date) => d.toISOString().slice(0, 10);
+  const actifFinance = loan.propertyId
+    ? `bien:${loan.propertyId}`
+    : loan.otherAssetId
+      ? `autre:${loan.otherAssetId}`
+      : "";
 
   const defaults: Record<string, string | undefined> = {
     ownerId: loan.ownerId,
@@ -40,7 +47,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
     insuranceBase: loan.insuranceBase,
     startDate: toDateInput(loan.startDate),
     firstPaymentDate: toDateInput(loan.firstPaymentDate),
-    propertyId: loan.propertyId ?? "",
+    actifFinance,
   };
 
   const deferralPhase = loan.phases.find((p) => p.phaseType === "DIFFERE_TOTAL" || p.phaseType === "DIFFERE_PARTIEL");
@@ -131,25 +138,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
               </select>
             </div>
           </div>
-          {properties.length > 0 && (
-            <div className="space-y-1">
-              <label className="text-sm font-medium">
-                Bien immobilier financé <span className="text-muted-foreground">(optionnel)</span>
-              </label>
-              <select
-                name="propertyId"
-                defaultValue={loan.propertyId ?? ""}
-                className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-              >
-                <option value="">Aucun</option>
-                {properties.map((property) => (
-                  <option key={property.id} value={property.id}>
-                    {property.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <ChampActifFinance biens={properties} autres={otherAssets} defaultValue={actifFinance} />
           <button
             type="submit"
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
@@ -165,7 +154,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
           }}
           className="space-y-4"
         >
-          <LoanFields owners={owners} properties={properties} defaults={defaults} />
+          <LoanFields owners={owners} properties={properties} otherAssets={otherAssets} defaults={defaults} />
           <button
             type="submit"
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"

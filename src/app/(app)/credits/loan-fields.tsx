@@ -7,15 +7,64 @@ import {
 import { SUPPORTED_AMORTIZATION_TYPES } from "@/lib/loans/schedule";
 
 type Owner = { id: string; name: string; legalName: string | null };
-type Property = { id: string; label: string };
+type Actif = { id: string; label: string };
+
+// Un crédit finance un seul actif, bien immobilier ou autre actif (voiture…) :
+// un seul champ, dont la valeur est lue par lireActifFinance.
+export function ChampActifFinance({
+  biens,
+  autres,
+  defaultValue,
+}: {
+  biens: Actif[];
+  autres: Actif[];
+  defaultValue?: string;
+}) {
+  if (biens.length === 0 && autres.length === 0) return null;
+  return (
+    <div className="space-y-1">
+      <label htmlFor="actifFinance" className="text-sm font-medium">
+        Actif financé <span className="text-muted-foreground">(optionnel)</span>
+      </label>
+      <select
+        id="actifFinance"
+        name="actifFinance"
+        defaultValue={defaultValue ?? ""}
+        className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+      >
+        <option value="">Aucun</option>
+        {biens.length > 0 && (
+          <optgroup label="Biens immobiliers">
+            {biens.map((bien) => (
+              <option key={bien.id} value={`bien:${bien.id}`}>
+                {bien.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+        {autres.length > 0 && (
+          <optgroup label="Autres actifs">
+            {autres.map((autre) => (
+              <option key={autre.id} value={`autre:${autre.id}`}>
+                {autre.label}
+              </option>
+            ))}
+          </optgroup>
+        )}
+      </select>
+    </div>
+  );
+}
 
 export function LoanFields({
   owners,
   properties,
+  otherAssets,
   defaults,
 }: {
   owners: Owner[];
-  properties?: Property[];
+  properties: Actif[];
+  otherAssets: Actif[];
   defaults?: Record<string, string | undefined>;
 }) {
   const d = defaults ?? {};
@@ -39,25 +88,7 @@ export function LoanFields({
         </select>
       </div>
 
-      {properties && properties.length > 0 && (
-        <div className="space-y-1">
-          <label className="text-sm font-medium">
-            Bien immobilier financé <span className="text-muted-foreground">(optionnel)</span>
-          </label>
-          <select
-            name="propertyId"
-            defaultValue={d.propertyId ?? ""}
-            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            <option value="">Aucun</option>
-            {properties.map((property) => (
-              <option key={property.id} value={property.id}>
-                {property.label}
-              </option>
-            ))}
-          </select>
-        </div>
-      )}
+      <ChampActifFinance biens={properties} autres={otherAssets} defaultValue={d.actifFinance} />
 
       <div className="space-y-1">
         <label className="text-sm font-medium">Libellé</label>

@@ -69,6 +69,7 @@ export default async function CreditsPage() {
                       <div className="text-xs text-muted-foreground">
                         {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · {loan.interestRate.toString()}%
                         {loan.property && ` · ${loan.property.label}`}
+                        {loan.otherAsset && ` · ${loan.otherAsset.label}`}
                       </div>
                     </div>
                     <div className="text-right">

@@ -105,6 +105,14 @@ export default async function CreditDetailPage({
               </Link>
             </p>
           )}
+          {loan.otherAsset && (
+            <p className="text-sm text-muted-foreground">
+              Finance :{" "}
+              <Link href={`/autres-actifs/${loan.otherAsset.id}`} className="underline">
+                {loan.otherAsset.label}
+              </Link>
+            </p>
+          )}
         </div>
         <Link
           href={`/credits/${loan.id}/modifier`}
