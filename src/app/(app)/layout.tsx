@@ -68,7 +68,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <MenuMobile>
             <ContenuMenu displayName={displayName} />
           </MenuMobile>
-          <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-10">{children}</main>
+          <main className="mx-auto max-w-[96rem] px-4 py-8 sm:px-6 lg:px-10">{children}</main>
         </div>
       </div>
     </PrivacyProvider>

@@ -146,7 +146,7 @@ export function AssetsGrid({ items }: { items: AssetItem[] }) {
       {filtered.length === 0 ? (
         <p className="text-sm text-muted-foreground">Aucun actif ne correspond à ce filtre.</p>
       ) : (
-        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {filtered.map((item, i) => (
             <Link
               key={item.id}
