@@ -207,7 +207,7 @@ export default async function BudgetPage({
           >
             ←
           </Link>
-          <span className="min-w-40 text-center font-serif text-lg font-semibold capitalize">{libellePeriode}</span>
+          <span className="min-w-40 text-center text-lg font-semibold capitalize">{libellePeriode}</span>
           <Link
             href={lien({ mois: moisDecale(periode.mois, pas) })}
             aria-label="Période suivante"

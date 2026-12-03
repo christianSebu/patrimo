@@ -27,7 +27,7 @@ function ContenuMenu({ displayName }: { displayName: string | null | undefined }
   return (
     <>
       <Link href="/tableau-de-bord" className="border-b border-border px-5 pt-6 pb-4">
-        <span className="block font-serif text-xl font-semibold tracking-tight">Patrimo</span>
+        <span className="block text-xl font-semibold tracking-tight">Patrimo</span>
         <span className="block text-[11px] uppercase tracking-[0.14em] text-muted-foreground">Patrimoine</span>
       </Link>
       <nav aria-label="Navigation principale" className="flex flex-1 flex-col gap-0.5 overflow-y-auto p-3">

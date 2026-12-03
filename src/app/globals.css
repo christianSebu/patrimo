@@ -106,9 +106,8 @@
   --color-alerte: var(--alerte);
   --color-destructive-foreground: var(--destructive-foreground);
   --radius-card: var(--radius);
-  --font-sans: var(--font-plex-sans);
-  --font-mono: var(--font-plex-mono);
-  --font-serif: var(--font-source-serif);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
 }
 
 /*

@@ -33,7 +33,7 @@ export function MenuMobile({ children }: { children: React.ReactNode }) {
         >
           ☰
         </button>
-        <Link href="/tableau-de-bord" className="font-serif text-lg font-semibold">
+        <Link href="/tableau-de-bord" className="text-lg font-semibold">
           Patrimo
         </Link>
       </header>

@@ -36,7 +36,7 @@ export default function Vitrine() {
   return (
     <div className="min-h-screen">
       <header className="mx-auto flex max-w-6xl items-center justify-between px-6 py-6 sm:px-10">
-        <span className="font-serif text-xl font-semibold tracking-tight">Patrimo</span>
+        <span className="text-xl font-semibold tracking-tight">Patrimo</span>
         <Link
           href="/tableau-de-bord"
           className="rounded-full border border-input px-4 py-1.5 text-sm font-medium transition-colors hover:bg-muted"
@@ -48,7 +48,7 @@ export default function Vitrine() {
       <main>
         <section className="mx-auto max-w-6xl px-6 pt-16 pb-20 sm:px-10 sm:pt-28 sm:pb-28">
           <p className="mb-6 text-xs font-medium uppercase tracking-[0.2em] text-primary">Patrimoine personnel et professionnel</p>
-          <h1 className="max-w-4xl font-serif text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
+          <h1 className="max-w-4xl text-5xl leading-[1.05] font-semibold tracking-tight sm:text-7xl">
             Tout ce que vous possédez, sur une seule page.
           </h1>
           <p className="mt-8 max-w-xl text-lg leading-relaxed text-muted-foreground">
@@ -98,7 +98,7 @@ export default function Vitrine() {
             {RUBRIQUES.map((r) => (
               <article key={r.numero} className="border-t border-border pt-6">
                 <p className="font-mono text-sm text-primary">{r.numero}</p>
-                <h2 className="mt-3 font-serif text-3xl font-semibold tracking-tight">{r.titre}</h2>
+                <h2 className="mt-3 text-3xl font-semibold tracking-tight">{r.titre}</h2>
                 <p className="mt-4 max-w-md leading-relaxed text-muted-foreground">{r.texte}</p>
               </article>
             ))}
@@ -107,7 +107,7 @@ export default function Vitrine() {
 
         <section className="bg-foreground text-background">
           <div className="mx-auto max-w-6xl px-6 py-20 sm:px-10 sm:py-28">
-            <h2 className="max-w-3xl font-serif text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
+            <h2 className="max-w-3xl text-4xl leading-tight font-semibold tracking-tight sm:text-5xl">
               Pensé pour une seule personne : vous.
             </h2>
             <div className="mt-14 grid gap-10 sm:grid-cols-3">
@@ -123,7 +123,7 @@ export default function Vitrine() {
       </main>
 
       <footer className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-10 text-sm text-muted-foreground sm:px-10">
-        <span className="font-serif font-semibold text-foreground">Patrimo</span>
+        <span className="font-semibold text-foreground">Patrimo</span>
         <span>Agrégateur patrimonial personnel</span>
         <Link href="/tableau-de-bord" className="hover:text-foreground hover:underline">
           Se connecter
