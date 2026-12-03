@@ -1,13 +1,14 @@
 import { listOwners } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { createAccountAction } from "../actions";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function NouveauComptePage() {
   const owners = await listOwners();
 
   return (
     <div className="max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold">Nouveau compte</h1>
+      <EnTete etiquette="Compte manuel" titre="Nouveau compte" />
       <form action={createAccountAction} className="space-y-4">
         <div className="space-y-1">
           <label className="text-sm font-medium">Détenteur</label>

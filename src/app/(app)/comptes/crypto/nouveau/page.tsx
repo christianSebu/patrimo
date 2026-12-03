@@ -1,5 +1,6 @@
 import { listOwners } from "@/lib/data/accounts";
 import { createCryptoAccountAction } from "../../actions";
+import { EnTete } from "@/components/mise-en-page";
 
 const CHAINS: { value: string; label: string }[] = [
   { value: "BTC", label: "Bitcoin" },
@@ -17,13 +18,11 @@ export default async function NouveauWalletCryptoPage({
 
   return (
     <div className="max-w-lg space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Nouveau wallet crypto</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Wallet self-custody (Ledger, etc.) — adresse publique uniquement, aucune clé privée n&apos;est demandée.
-          Le solde est lu sur la blockchain et converti en euros au cours du jour.
-        </p>
-      </div>
+      <EnTete
+        etiquette="Crypto"
+        titre="Nouveau wallet crypto"
+        description="Wallet que tu détiens toi-même (Ledger, etc.) : seule l'adresse publique est demandée, jamais de clé privée. Le solde est lu sur la blockchain et converti en euros au cours du jour."
+      />
       {formError && (
         <p className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {formError}

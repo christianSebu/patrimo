@@ -1,5 +1,6 @@
 import { compareAmortissableVsInFine } from "@/lib/loans/simulation";
 import { Amount } from "@/components/amount";
+import { EnTete } from "@/components/mise-en-page";
 
 type SearchParams = Record<string, string | undefined>;
 
@@ -29,12 +30,11 @@ export default async function ComparateurPage({
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Comparateur amortissable / in fine</h1>
-        <p className="text-sm text-muted-foreground">
-          Utile pour un arbitrage avant souscription (ex. investissement en SCI) — spec §6.9.
-        </p>
-      </div>
+      <EnTete
+        etiquette="Simulation"
+        titre="Comparateur amortissable / in fine"
+        description="Pour choisir le type de prêt avant de souscrire, par exemple pour un investissement en SCI."
+      />
 
       <form method="GET" className="grid grid-cols-2 gap-4 sm:grid-cols-4">
         <div className="space-y-1">
@@ -89,7 +89,7 @@ export default async function ComparateurPage({
       </form>
 
       {comparison && (
-        <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="apparition overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <table className="w-full text-sm">
             <thead className="bg-muted text-xs text-muted-foreground">
               <tr>

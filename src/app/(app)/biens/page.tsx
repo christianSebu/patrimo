@@ -2,21 +2,21 @@ import Link from "next/link";
 import { listPropertiesByOwner } from "@/lib/data/properties";
 import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function BiensPage() {
   const owners = await listPropertiesByOwner();
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Biens immobiliers</h1>
+      <EnTete etiquette="Immobilier" titre="Biens immobiliers">
         <Link
           href="/biens/nouveau"
           className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >
           + Nouveau bien
         </Link>
-      </div>
+      </EnTete>
 
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
@@ -27,7 +27,7 @@ export default async function BiensPage() {
           {owner.properties.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun bien.</p>
           ) : (
-            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+            <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
               {owner.properties.map((property) => (
                 <Link
                   key={property.id}

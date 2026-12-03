@@ -1,12 +1,13 @@
 import { listOwners } from "@/lib/data/accounts";
 import { createOtherAssetAction } from "../actions";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function NouvelAutreActifPage() {
   const owners = await listOwners();
 
   return (
     <div className="max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold">Nouvel actif</h1>
+      <EnTete etiquette="Autre actif" titre="Nouvel actif" />
       <p className="text-sm text-muted-foreground">
         Pour tout ce qui n&apos;est ni un compte ni un bien immobilier — véhicule, montre, œuvre d&apos;art, etc.
       </p>

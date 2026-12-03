@@ -6,6 +6,7 @@ import { listOtherAssets } from "@/lib/data/other-assets";
 import { LOAN_TYPE_LABELS, RATE_TYPE_LABELS } from "@/lib/loan-labels";
 import { updateLoanParametersAction, updateLoanMetadataAction } from "../../actions";
 import { LoanFields, ChampActifFinance } from "../../loan-fields";
+import { EnTete } from "@/components/mise-en-page";
 
 function monthsInPhase(startDate: Date, endDate: Date): number {
   return (
@@ -63,7 +64,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
 
   return (
     <div className="max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold">Modifier {loan.label}</h1>
+      <EnTete etiquette="Modifier le crédit" titre={loan.label} />
 
       {locked && (
         <div className="rounded-lg border border-alerte/40 bg-alerte/10 p-3 text-sm text-alerte">

@@ -1,6 +1,7 @@
 import { listOwners } from "@/lib/data/accounts";
 import { listCachedInstitutions } from "@/lib/data/connections";
 import { startConnectionAction } from "./actions";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function ConnecterBanquePage() {
   const [owners, institutionsResult] = await Promise.all([
@@ -13,16 +14,14 @@ export default async function ConnecterBanquePage() {
 
   return (
     <div className="max-w-lg space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Connecter une banque</h1>
-        <p className="text-sm text-muted-foreground">
-          Synchronisation automatique des soldes via Enable Banking (DSP2) — comptes de paiement uniquement (§1 de la
-          spec). PEA, assurance-vie, PER restent en saisie manuelle.
-        </p>
-      </div>
+      <EnTete
+        etiquette="Synchronisation bancaire"
+        titre="Connecter une banque"
+        description="Soldes et opérations mis à jour chaque matin, en lecture seule, pour les comptes courants et cartes. Le PEA, l'assurance-vie et le PER restent en saisie manuelle : les banques ne les partagent pas."
+      />
 
       {!institutionsResult.ok ? (
-        <div className="rounded-card border border-destructive/30 bg-card p-4 text-sm text-destructive shadow-[var(--shadow-card)]">
+        <div className="apparition rounded-card border border-destructive/30 bg-card p-4 text-sm text-destructive shadow-[var(--shadow-card)]">
           Impossible de contacter Enable Banking : {institutionsResult.error}
           <p className="mt-2 text-muted-foreground">
             Vérifie que <code>ENABLE_BANKING_APP_ID</code> / <code>ENABLE_BANKING_PRIVATE_KEY_B64</code> sont bien

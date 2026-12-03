@@ -1,13 +1,14 @@
 import { listOwners } from "@/lib/data/accounts";
 import { createPropertyAction } from "../actions";
 import { EstimaFields } from "@/components/estima-fields";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function NouveauBienPage() {
   const owners = await listOwners();
 
   return (
     <div className="max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold">Nouveau bien immobilier</h1>
+      <EnTete etiquette="Immobilier" titre="Nouveau bien immobilier" />
       <form action={createPropertyAction} className="space-y-4">
         <div className="space-y-1">
           <label className="text-sm font-medium">Détenteur</label>

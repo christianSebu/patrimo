@@ -3,6 +3,7 @@ import { listProperties } from "@/lib/data/properties";
 import { listOtherAssets } from "@/lib/data/other-assets";
 import { createLoanAction } from "../actions";
 import { LoanFields } from "../loan-fields";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function NouveauCreditPage() {
   const [owners, properties, otherAssets] = await Promise.all([listOwners(), listProperties(), listOtherAssets()]);
@@ -10,7 +11,7 @@ export default async function NouveauCreditPage() {
 
   return (
     <div className="max-w-lg space-y-6">
-      <h1 className="text-2xl font-semibold">Nouveau crédit</h1>
+      <EnTete etiquette="Passif" titre="Nouveau crédit" />
       <form action={createLoanAction} className="space-y-4">
         <LoanFields
           owners={owners}
