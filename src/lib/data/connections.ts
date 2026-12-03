@@ -260,6 +260,13 @@ export async function refreshConnectionStatuses() {
 
 // §5.4 J-7 — email envoyé une seule fois par connexion (expiryAlertSentAt),
 // pas rechaque jour jusqu'à l'expiration.
+//
+// Une reconnexion crée une nouvelle connexion et y rattache les comptes :
+// l'ancienne, vidée (ou ne gardant qu'un compte archivé), n'a plus besoin
+// de rien — sans ce filtre, 12 anciennes connexions auraient envoyé 12
+// e-mails « à renouveler » le 06/12/2026 et resté en bannière.
+const AVEC_COMPTE_ACTIF = { accounts: { some: { isActive: true } } };
+
 export async function sendExpiryWarningEmails() {
   const now = new Date();
   const sevenDaysFromNow = new Date(now.getTime() + 7 * 86_400_000);
@@ -268,6 +275,7 @@ export async function sendExpiryWarningEmails() {
       status: { in: ["ACTIVE", "EXPIRING_SOON"] },
       consentExpiresAt: { lte: sevenDaysFromNow },
       expiryAlertSentAt: null,
+      ...AVEC_COMPTE_ACTIF,
     },
     include: { institution: true },
   });
@@ -283,7 +291,7 @@ export async function sendExpiryWarningEmails() {
 // la connexion suffit, reconnectAccountAction en dérive institution/owner.
 export async function listConnectionsNeedingAttention() {
   return prisma.connection.findMany({
-    where: { status: { in: ["EXPIRING_SOON", "EXPIRED"] } },
+    where: { status: { in: ["EXPIRING_SOON", "EXPIRED"] }, ...AVEC_COMPTE_ACTIF },
     include: { institution: true, accounts: { take: 1, select: { id: true } } },
     orderBy: { consentExpiresAt: "asc" },
   });
