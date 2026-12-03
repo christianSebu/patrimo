@@ -53,3 +53,6 @@ skills-lock.json
 
 .vercel
 .env*
+
+# Maquettes du brainstorming (compagnon visuel)
+.superpowers/
