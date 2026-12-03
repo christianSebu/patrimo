@@ -15,6 +15,7 @@ import { Amount } from "@/components/amount";
 import { deleteLoanAction, applyLoanEventAction } from "../actions";
 import { EventFormFields } from "./event-fields";
 import type { LoanEventType, PauseMode, PauseImpact } from "@/generated/prisma/client";
+import { EnTete } from "@/components/mise-en-page";
 
 type SearchParams = Record<string, string | undefined>;
 
@@ -90,58 +91,55 @@ export default async function CreditDetailPage({
 
   return (
     <div className="max-w-3xl space-y-8">
-      <div className="flex items-start justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold">{loan.label}</h1>
-          <p className="text-sm text-muted-foreground">
-            {LOAN_TYPE_LABELS[loan.loanType]} · {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} ·{" "}
-            {RATE_TYPE_LABELS[loan.rateType]}
-          </p>
-          {loan.property && (
-            <p className="text-sm text-muted-foreground">
+      <EnTete
+        etiquette={`${LOAN_TYPE_LABELS[loan.loanType]} · ${AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · ${RATE_TYPE_LABELS[loan.rateType]}`}
+        titre={loan.label}
+        description={
+          loan.property ? (
+            <>
               Finance :{" "}
               <Link href={`/biens/${loan.property.id}`} className="underline">
                 {loan.property.label}
               </Link>
-            </p>
-          )}
-          {loan.otherAsset && (
-            <p className="text-sm text-muted-foreground">
+            </>
+          ) : loan.otherAsset ? (
+            <>
               Finance :{" "}
               <Link href={`/autres-actifs/${loan.otherAsset.id}`} className="underline">
                 {loan.otherAsset.label}
               </Link>
-            </p>
-          )}
-        </div>
+            </>
+          ) : undefined
+        }
+      >
         <Link
           href={`/credits/${loan.id}/modifier`}
-          className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+          className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
         >
           Modifier
         </Link>
-      </div>
+      </EnTete>
 
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+        <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Capital restant dû</div>
           <div className="text-lg font-semibold tabular-nums">
             <Amount value={crd} />
           </div>
         </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+        <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Capital emprunté</div>
           <div className="text-lg font-semibold tabular-nums">
             <Amount value={loan.initialAmount.toString()} />
           </div>
         </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+        <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Mensualité (hors ass.)</div>
           <div className="text-lg font-semibold tabular-nums">
             <Amount value={loan.monthlyPayment.toString()} />
           </div>
         </div>
-        <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+        <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Taux</div>
           <div className="text-lg font-semibold tabular-nums">{loan.interestRate.toString()}%</div>
         </div>
@@ -164,7 +162,7 @@ export default async function CreditDetailPage({
       {loan.phases.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Phases</h2>
-          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
+          <div className="apparition divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {loan.phases.map((phase) => (
               <div key={phase.id} className="flex items-center justify-between px-3 py-2">
                 <span>
@@ -187,7 +185,7 @@ export default async function CreditDetailPage({
 
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Tableau d&apos;amortissement</h2>
-        <div className="max-h-[32rem] overflow-y-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+        <div className="apparition max-h-[32rem] overflow-y-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <table className="w-full text-sm">
             <thead className="sticky top-0 bg-muted text-xs text-muted-foreground">
               <tr>
@@ -230,7 +228,7 @@ export default async function CreditDetailPage({
       {events.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Historique des événements</h2>
-          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
+          <div className="apparition divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {events.map((event) => (
               <div key={event.id} className="px-3 py-2">
                 <div className="flex items-center justify-between">
@@ -244,7 +242,7 @@ export default async function CreditDetailPage({
         </div>
       )}
 
-      <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <div className="apparition space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <h2 className="text-sm font-medium text-muted-foreground">
           Simuler un événement <span className="text-muted-foreground">(rien n&apos;est enregistré)</span>
         </h2>
@@ -259,7 +257,7 @@ export default async function CreditDetailPage({
         </form>
 
         {simulation && (
-          <div className="rounded-card border border-border bg-muted p-3 text-sm">
+          <div className="apparition rounded-card border border-border bg-muted p-3 text-sm">
             {typeof simulation === "string" ? (
               <p className="text-negatif">{simulation}</p>
             ) : (
@@ -311,7 +309,7 @@ export default async function CreditDetailPage({
         )}
       </div>
 
-      <div className="space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <div className="apparition space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <h2 className="text-sm font-medium text-muted-foreground">Ajouter un événement</h2>
         <form
           action={async (formData: FormData) => {

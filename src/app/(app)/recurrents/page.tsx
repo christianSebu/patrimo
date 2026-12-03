@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { listRecurrents } from "@/lib/data/recurrents";
 import type { OwnerFilter } from "@/lib/data/dashboard";
 import type { Recurrent } from "@/lib/recurrents";
@@ -6,6 +5,7 @@ import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { formatDate } from "@/lib/format";
 import { ignorerRecurrentAction } from "./actions";
+import { EnTete, Selecteur } from "@/components/mise-en-page";
 
 const FILTERS: { value: OwnerFilter; label: string }[] = [
   { value: "CONSOLIDE", label: "Consolidé" },
@@ -58,38 +58,26 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold">Dépenses récurrentes</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Abonnements, échéances et prélèvements repérés automatiquement : même commerçant, montant stable, tous les mois
-            ou tous les ans.
-          </p>
-        </div>
-        <div className="flex gap-1 rounded-lg border border-border bg-card p-1 text-sm shadow-[var(--shadow-card)]">
-          {FILTERS.map((f) => (
-            <Link
-              key={f.value}
-              href={`/recurrents?vue=${f.value}`}
-              className={`rounded px-2.5 py-1 transition-colors ${
-                filter === f.value ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-              }`}
-            >
-              {f.label}
-            </Link>
-          ))}
-        </div>
-      </div>
+      <EnTete
+        etiquette="Abonnements et prélèvements"
+        titre="Dépenses récurrentes"
+        description="Abonnements, échéances et prélèvements repérés automatiquement : même commerçant, montant stable, tous les mois ou tous les ans."
+      >
+        <Selecteur
+          label="Périmètre"
+          options={FILTERS.map((f) => ({ href: `/recurrents?vue=${f.value}`, label: f.label, actif: filter === f.value }))}
+        />
+      </EnTete>
 
       {actifs.length === 0 ? (
-        <p className="rounded-card border border-border bg-card p-4 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
+        <p className="apparition rounded-card border border-border bg-card p-4 text-sm text-muted-foreground shadow-[var(--shadow-card)]">
           Aucune dépense récurrente repérée pour cette vue. Il faut au moins 3 prélèvements mensuels (ou 2 annuels) d&apos;un
           même commerçant sur les comptes synchronisés.
         </p>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+            <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Total par mois</div>
               <div className="text-xl font-semibold tabular-nums">
                 <Amount value={totalMensuel} />
@@ -99,7 +87,7 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
                 ramenées au mois
               </div>
             </div>
-            <div className="rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+            <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Prochains prélèvements</div>
               <ul className="mt-1 space-y-0.5 text-sm">
                 {prochaines.map((r) => (
@@ -116,7 +104,7 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
             </div>
           </div>
 
-          <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+          <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
             {actifs.map((r) => (
               <Ligne key={r.cle} r={r} ignore={false} />
             ))}
@@ -125,7 +113,7 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
       )}
 
       {ignores.length > 0 && (
-        <details className="rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+        <details className="apparition rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
           <summary className="cursor-pointer px-4 py-3 text-sm text-muted-foreground">
             {ignores.length} ignorée{ignores.length > 1 ? "s" : ""}
           </summary>

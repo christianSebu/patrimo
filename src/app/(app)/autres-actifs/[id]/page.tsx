@@ -12,6 +12,7 @@ import {
   deleteOtherAssetAction,
   submitOtherAssetValuationAction,
 } from "../actions";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function AutreActifDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,15 +25,13 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
 
   return (
     <div className="max-w-lg space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{asset.label}</h1>
-        <p className="text-sm text-muted-foreground">
-          {asset.description ?? "Aucune description"}
-          {!asset.isActive && " · archivé"}
-        </p>
-      </div>
+      <EnTete
+        etiquette={asset.isActive ? "Autre actif" : "Autre actif · archivé"}
+        titre={asset.label}
+        description={asset.description ?? "Aucune description"}
+      />
 
-      <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <div className="apparition rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
         <div className="text-2xl font-semibold tabular-nums">
           <Amount value={asset.currentValue.toString()} />
@@ -61,7 +60,7 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
           />
           <button
             type="submit"
-            className="shrink-0 rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="shrink-0 rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Valoriser
           </button>
@@ -71,7 +70,7 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
       {asset.loans.length > 0 && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Crédits liés</h2>
-          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
+          <div className="apparition divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {asset.loans.map((loan) => (
               <Link
                 key={loan.id}
@@ -181,7 +180,7 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
         >
           <button
             type="submit"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             {asset.isActive ? "Archiver" : "Réactiver"}
           </button>

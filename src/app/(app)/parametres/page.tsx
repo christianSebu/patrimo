@@ -6,6 +6,7 @@ import { ChangePasswordForm } from "./change-password-form";
 import { NameForm } from "./name-form";
 import { AlertesAppareil } from "./alertes-appareil";
 import { enregistrerReglagesAlertes } from "./alertes-actions";
+import { EnTete } from "@/components/mise-en-page";
 
 const ALERTES = [
   { nom: "plafonds", titre: "Plafonds de budget", detail: "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse." },
@@ -25,7 +26,7 @@ export default async function ParametresPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-semibold">Paramètres</h1>
+      <EnTete etiquette="Compte et alertes" titre="Paramètres" />
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Nom affiché</h2>
         <NameForm defaultName={user?.name ?? ""} />
@@ -45,7 +46,7 @@ export default async function ParametresPage() {
         </div>
         <AlertesAppareil clePublique={process.env.VAPID_PUBLIC_KEY ?? null} />
 
-        <form action={enregistrerReglagesAlertes} className="space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+        <form action={enregistrerReglagesAlertes} className="apparition space-y-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
           {ALERTES.map((a) => (
             <label key={a.nom} className="flex items-start gap-2">
               <input type="checkbox" name={a.nom} defaultChecked={reglages[a.nom]} className="mt-1" />

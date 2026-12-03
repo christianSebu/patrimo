@@ -13,6 +13,7 @@ import {
   estimatePropertyAction,
 } from "../actions";
 import { EstimaFields } from "@/components/estima-fields";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function BienDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -28,15 +29,13 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
 
   return (
     <div className="max-w-lg space-y-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{property.label}</h1>
-        <p className="text-sm text-muted-foreground">
-          {property.address ?? "Adresse non renseignée"}
-          {!property.isActive && " · archivé"}
-        </p>
-      </div>
+      <EnTete
+        etiquette={property.isActive ? "Bien immobilier" : "Bien immobilier · archivé"}
+        titre={property.label}
+        description={property.address ?? "Adresse non renseignée"}
+      />
 
-      <div className="rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
+      <div className="apparition rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
         <div className="text-2xl font-semibold tabular-nums">
           <Amount value={property.currentValue.toString()} />
@@ -64,7 +63,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
           <button
             type="submit"
             disabled={!canEstimateViaEstima}
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
           >
             Estimer via Estima
           </button>
@@ -80,7 +79,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
       {hasLoans && (
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Crédits liés</h2>
-          <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
+          <div className="apparition divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
             {property.loans.map((loan) => (
               <Link
                 key={loan.id}
@@ -224,7 +223,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
         >
           <button
             type="submit"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             {property.isActive ? "Archiver" : "Réactiver"}
           </button>

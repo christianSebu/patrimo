@@ -3,6 +3,7 @@ import { listPropertiesForValuation } from "@/lib/data/properties";
 import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { submitValorisationAction } from "./actions";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function ValorisationPage() {
   const [accounts, properties] = await Promise.all([
@@ -14,10 +15,11 @@ export default async function ValorisationPage() {
 
   return (
     <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold">Valorisation manuelle</h1>
-        <p className="text-sm text-muted-foreground capitalize">{monthLabel}</p>
-      </div>
+      <EnTete
+        etiquette={monthLabel}
+        titre="Valorisation manuelle"
+        description="La valeur du mois des comptes et des biens qui ne se mettent pas à jour tout seuls."
+      />
 
       {accounts.length === 0 && properties.length === 0 ? (
         <p className="text-sm text-muted-foreground">Rien à valoriser pour l&apos;instant.</p>
@@ -26,7 +28,7 @@ export default async function ValorisationPage() {
           {accounts.length > 0 && (
             <div>
               <h2 className="mb-2 text-sm font-medium text-muted-foreground">Comptes</h2>
-              <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+              <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
                 {accounts.map((account) => (
                   <div key={account.id} className="flex items-center gap-4 px-4 py-3">
                     <span
@@ -57,7 +59,7 @@ export default async function ValorisationPage() {
           {properties.length > 0 && (
             <div>
               <h2 className="mb-2 text-sm font-medium text-muted-foreground">Biens immobiliers</h2>
-              <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+              <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
                 {properties.map((property) => (
                   <div key={property.id} className="flex items-center gap-4 px-4 py-3">
                     <span

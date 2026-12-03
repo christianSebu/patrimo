@@ -4,6 +4,7 @@ import { AMORTIZATION_TYPE_LABELS } from "@/lib/loan-labels";
 import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { prisma } from "@/lib/db";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function CreditsPage() {
   const owners = await listLoansByOwner();
@@ -21,12 +22,15 @@ export default async function CreditsPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Passif</h1>
-        <div className="flex items-center gap-2">
+      <EnTete
+        etiquette="Crédits en cours"
+        titre="Passif"
+        description="Le reste dû est calculé sur l'échéancier de chaque crédit, à la date du jour."
+      >
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/credits/simulation"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Comparateur
           </Link>
@@ -37,7 +41,7 @@ export default async function CreditsPage() {
             + Nouveau crédit
           </Link>
         </div>
-      </div>
+      </EnTete>
 
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
@@ -48,7 +52,7 @@ export default async function CreditsPage() {
           {owner.loans.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun crédit.</p>
           ) : (
-            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+            <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
               {owner.loans.map((loan) => {
                 const rows = (schedulesByLoan.get(loan.id) ?? []).map((s) => ({
                   dueDate: s.dueDate,

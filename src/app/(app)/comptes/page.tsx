@@ -3,24 +3,24 @@ import { listAccountsByOwner } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/account-labels";
 import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
 import { Amount } from "@/components/amount";
+import { EnTete } from "@/components/mise-en-page";
 
 export default async function ComptesPage() {
   const owners = await listAccountsByOwner();
 
   return (
     <div className="space-y-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Comptes</h1>
-        <div className="flex items-center gap-2">
+      <EnTete etiquette="Comptes et wallets" titre="Comptes">
+        <div className="flex flex-wrap items-center gap-2">
           <Link
             href="/comptes/connecter"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             Connecter une banque
           </Link>
           <Link
             href="/comptes/crypto/nouveau"
-            className="rounded-lg border border-input px-3 py-1.5 text-sm transition-colors hover:bg-muted"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
           >
             + Wallet crypto
           </Link>
@@ -31,7 +31,7 @@ export default async function ComptesPage() {
             + Nouveau compte
           </Link>
         </div>
-      </div>
+      </EnTete>
 
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
@@ -42,7 +42,7 @@ export default async function ComptesPage() {
           {owner.accounts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun compte.</p>
           ) : (
-            <div className="divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
+            <div className="apparition divide-y divide-border rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
               {owner.accounts.map((account) => (
                 <Link
                   key={account.id}
