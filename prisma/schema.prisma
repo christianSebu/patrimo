@@ -189,12 +189,6 @@ model Account {
   lastValuedAt   DateTime?
   createdAt      DateTime       @default(now())
 
-  // Coché manuellement par l'utilisateur : ce compte est exposé en lecture
-  // seule à l'appli de gestion locative via GET /api/transactions (rapprochement bancaire des
-  // loyers), typiquement le compte qui reçoit les loyers. Même principe
-  // explicite que "bien unique" côté Estima — pas de détection automatique.
-  partageLocatis Boolean @default(false)
-
   // § module Budget — tous les comptes ne servent pas la vie de tous les
   // jours (un PEA ou une SCI n'entrent pas dans un calcul de budget/épargne
   // courante). Décoché explicitement par l'utilisateur, pas de détection

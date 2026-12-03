@@ -543,17 +543,6 @@ export default async function CompteDetailPage({
             </span>
           </span>
         </label>
-        <label className="flex items-start gap-2 rounded-card border border-border bg-card p-3">
-          <input type="checkbox" name="partageLocatis" defaultChecked={account.partageLocatis} className="mt-0.5" />
-          <span className="text-sm">
-            Exposer ce compte à l'appli de gestion locative
-            <br />
-            <span className="text-xs text-muted-foreground">
-              Les transactions de ce compte deviennent consultables depuis l'appli de gestion locative (rapprochement des loyers) — coche
-              typiquement le compte qui reçoit les loyers.
-            </span>
-          </span>
-        </label>
         <BoutonEnvoi
           className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
         >

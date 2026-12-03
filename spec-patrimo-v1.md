@@ -28,7 +28,7 @@
   - `/recurrents` : détection automatique des abonnements mensuels et annuels (`src/lib/recurrents.ts`) avec masquage possible (`RecurrentIgnore`).
   - Règles de catégorisation enrichies d'un `montantMax` optionnel, et gestion dédiée des opérations non encore comptabilisées (`Transaction.enAttente`).
 - **V2.6 livrée — Projection de patrimoine :** `/projection` (`src/lib/projection.ts`) avec 3 scénarios (Prudent, Médian, Optimiste) à 10 ou 20 ans, intégrant l'épargne mensuelle, les frais pondérés des enveloppes/supports et les vrais échéanciers de crédits.
-- **Partage de transactions vers l'appli de gestion locative :** `GET /api/transactions` (protégé par `EXPORT_API_TOKEN`), exposé aux seuls comptes marqués `Account.partageLocatis` (hors opérations en attente).
+- **Partage de transactions vers l'appli de gestion locative : retiré (décembre 2026).** l'appli de gestion locative importe désormais ses relevés lui-même ; `GET /api/transactions` et `Account.partageLocatis` ont été supprimés.
 - **Arborescence et UI « Pétrole et sable » (#39, déc. 2026) :**
   - Vitrine publique sur `/`, application authentifiée sous `/tableau-de-bord`, `/actifs` (vue unifiée), `/comptes`, `/biens`, `/autres-actifs`, `/credits` (et `/credits/simulation`), `/budget`, `/recurrents`, `/projection`, `/valorisation`, `/transactions`, `/parametres`, `/connexion` (les vues de répartition du §8.1 `/repartition` sont intégrées au tableau de bord).
   - Thème clair/sombre (« Pétrole et sable ») avec typographie Geist, cartes double bord, navigation avec icônes fines, mode confidentialité (`PrivacyProvider`).

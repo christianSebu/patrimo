@@ -38,7 +38,7 @@ npx tsc --noEmit # vérification des types
 - **Patrimoine consolidé / séparé** : vues `Consolidé`, `Personnel` et `Professionnel` (`EURL`, `SCI`).
 - **Actifs** : comptes bancaires synchronisés via Enable Banking (DSP2), comptes d'épargne et placements manuels (`PEA`, `PEA-PME`, `CTO`, `Assurance-vie`, `PER`), valorisation des positions ISIN via Boursorama (cours EUR, PRU/plus-values, frais courants), wallets crypto self-custody (`BTC`, `ETH`, `SOL`, `XRP`), immobilier physique (valorisation mensuelle via Estima) et autres actifs.
 - **Passif** : crédits (`amortissable`, `in fine`, `paliers`, `dégressif`), différés, événements de cycle de vie (pause, modulation, remboursement anticipé, révision de taux, recalage), comparateur amortissable / in fine, liaison à un bien ou autre actif.
-- **Budget & Stratégie** : transactions catégorisées par règles regex (avec `montantMax` optionnel), détection de virements internes et d'abonnements récurrents, plafonds mensuels, projection multi-scénarios à 10/20 ans (avec impact des frais), partage de transactions en lecture seule pour l'appli de gestion locative (`GET /api/transactions`).
+- **Budget & Stratégie** : transactions catégorisées par règles regex (avec `montantMax` optionnel), détection de virements internes et d'abonnements récurrents, plafonds mensuels, projection multi-scénarios à 10/20 ans (avec impact des frais).
 
 ## Notes d'architecture
 

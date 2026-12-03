@@ -444,9 +444,6 @@ export type UpdateManualAccountInput = {
   // Laissé vide = ne change pas l'IBAN existant (jamais réaffiché en clair
   // dans le formulaire, cf. getAccountDetail).
   iban?: string;
-  // Expose ce compte en lecture seule à l'appli de gestion locative via GET /api/transactions
-  // (rapprochement bancaire des loyers).
-  partageLocatis: boolean;
   // § module Budget — ce compte sert-il la vie de tous les jours ?
   includeInBudget: boolean;
   // Frais de gestion annuels en % (issue #34) ; null = non renseignés.
@@ -462,7 +459,6 @@ export async function updateAccount(id: string, input: UpdateManualAccountInput)
       ownerId: input.ownerId,
       institutionId: institution.id,
       fiscalEnvelope: input.fiscalEnvelope,
-      partageLocatis: input.partageLocatis,
       includeInBudget: input.includeInBudget,
       ...(input.fraisGestion !== undefined && { fraisGestion: input.fraisGestion }),
       ...(input.iban ? { iban: encrypt(input.iban) } : {}),

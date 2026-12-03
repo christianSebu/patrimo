@@ -66,7 +66,6 @@ export async function updateAccountAction(accountId: string, formData: FormData)
   const institutionName = String(formData.get("institutionName") ?? "").trim();
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
   const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
-  const partageLocatis = formData.get("partageLocatis") === "on";
   const includeInBudget = formData.get("includeInBudget") === "on";
   // Champ présent seulement sur les comptes d'investissement ; vide = non renseigné.
   const fraisGestion = formData.has("fraisGestion") ? (parseOptionalNumber(formData.get("fraisGestion")) ?? null) : undefined;
@@ -84,7 +83,6 @@ export async function updateAccountAction(accountId: string, formData: FormData)
     institutionName,
     fiscalEnvelope,
     iban,
-    partageLocatis,
     includeInBudget,
     fraisGestion,
   });
