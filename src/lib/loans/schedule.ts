@@ -24,10 +24,13 @@ function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
+// Borné au dernier jour du mois visé : le 31 janvier + 1 mois = le 28 (ou 29)
+// février, jamais le 3 mars (février sauté, mars en double dans l'échéancier).
 export function addMonths(date: Date, months: number): Date {
-  const d = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-  d.setUTCMonth(d.getUTCMonth() + months);
-  return d;
+  const annee = date.getUTCFullYear();
+  const mois = date.getUTCMonth() + months;
+  const dernierJour = new Date(Date.UTC(annee, mois + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(annee, mois, Math.min(date.getUTCDate(), dernierJour)));
 }
 
 function monthlyRate(annualRatePercent: number): number {

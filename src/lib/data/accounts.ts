@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { jourParis } from "@/lib/budget-calcul";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 import { defaultAssetClassNameFor, inclusDansBudgetParDefaut } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
@@ -179,10 +180,6 @@ export async function createCryptoAccount(input: CreateCryptoAccountInput) {
   });
 }
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 // Lit le solde on-chain + le cours EUR courant, et met à jour compte,
 // historique et holding. Déclenché à la demande (pas de sync automatique
 // façon DSP2 pour la crypto) — cf. bouton "Rafraîchir" sur la fiche compte.
@@ -197,7 +194,7 @@ export async function refreshCryptoBalance(accountId: string) {
     getEurPrice(account.cryptoChain),
   ]);
   const eurValue = nativeBalance * eurPrice;
-  const valuationDate = startOfDay(new Date());
+  const valuationDate = jourParis(new Date());
   const assetClassId = await getDefaultAssetClassId("CRYPTO");
 
   await prisma.$transaction(async (tx) => {
@@ -269,7 +266,7 @@ export async function addPositionToAccount(input: AddPositionInput) {
         quantity: input.quantity,
         averageCost: input.averageCost ?? null,
         totalValue: 0,
-        valuationDate: startOfDay(new Date()),
+        valuationDate: jourParis(new Date()),
       },
     });
   });
@@ -305,7 +302,7 @@ export async function updatePositionQuantity(holdingId: string, quantity: number
   // patrimoine et les courbes (qui lisent les snapshots) ignoraient la
   // nouvelle quantité jusqu'à la synchro suivante.
   const accountId = holding.accountId;
-  const valuationDate = startOfDay(new Date());
+  const valuationDate = jourParis(new Date());
   await prisma.$transaction([
     prisma.account.update({ where: { id: accountId }, data: { currentBalance: newBalance, lastValuedAt: valuationDate } }),
     prisma.balanceSnapshot.upsert({
@@ -341,7 +338,7 @@ export async function deletePosition(holdingId: string) {
 // (addPositionToAccount ne supprime que le holding générique "Actions").
 export async function setCashPosition(accountId: string, amount: number) {
   const liquiditesAssetClass = await prisma.assetClass.findUniqueOrThrow({ where: { name: "Liquidités" } });
-  const valuationDate = startOfDay(new Date());
+  const valuationDate = jourParis(new Date());
 
   await prisma.$transaction(async (tx) => {
     const existing = await tx.holding.findFirst({
@@ -397,7 +394,7 @@ export async function refreshAccountPositions(accountId: string): Promise<Refres
     throw new Error("Ce compte n'a aucune position avec ISIN à rafraîchir.");
   }
 
-  const valuationDate = startOfDay(new Date());
+  const valuationDate = jourParis(new Date());
   const errors: RefreshPositionsResult["errors"] = [];
   let updated = 0;
 
@@ -507,6 +504,8 @@ export async function mergeIntoManualAccount(manualAccountId: string, apiAccount
         connectionId: apiAccount.connectionId,
         institutionId: apiAccount.institutionId,
         feedMode: "API_SYNC",
+        // Sans lui, la synchro quotidienne ignorait le compte fusionné (audit n° 1).
+        externalAccountId: apiAccount.externalAccountId,
         iban: apiAccount.iban ?? manualAccount.iban,
         currentBalance: apiAccount.currentBalance,
         lastValuedAt: apiAccount.lastValuedAt,
@@ -530,8 +529,22 @@ export async function getAccountConnectionInfo(id: string) {
   });
 }
 
+// Le patrimoine passé compte aussi les comptes archivés (audit n° 7) : un
+// relevé du jour à 0 € marque la fin du compte, son solde le rétablit.
+// Rien d'écrit pour un compte sans historique : il reste supprimable.
 export async function setAccountActive(id: string, isActive: boolean) {
-  return prisma.account.update({ where: { id }, data: { isActive } });
+  const valuationDate = jourParis(new Date());
+  return prisma.$transaction(async (tx) => {
+    const account = await tx.account.update({ where: { id }, data: { isActive } });
+    if ((await tx.balanceSnapshot.count({ where: { accountId: id } })) === 0) return account;
+    const balance = isActive ? account.currentBalance : 0;
+    await tx.balanceSnapshot.upsert({
+      where: { accountId_valuationDate: { accountId: id, valuationDate } },
+      update: { balance },
+      create: { accountId: id, valuationDate, balance, source: "MANUAL" },
+    });
+    return account;
+  });
 }
 
 // Suppression définitive uniquement autorisée si le compte n'a aucun

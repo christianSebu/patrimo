@@ -7,7 +7,7 @@
 // GoCardless) : une paire de clés RSA + certificat sont enregistrées sur
 // enablebanking.com/cp/applications, qui renvoie un app_id utilisé comme
 // `kid` du JWT. Le JWT est signé localement, jamais persisté.
-import jwt from "jsonwebtoken";
+import { createSign } from "node:crypto";
 
 const BASE_URL = "https://api.enablebanking.com";
 
@@ -19,7 +19,9 @@ function getPrivateKey(): string {
 
 let cachedJwt: { token: string; expiresAt: number } | null = null;
 
-function getSignedJwt(): string {
+// JWT RS256 signé avec node:crypto (audit n° 12 : plus de bibliothèque pour
+// une seule signature) — en-tête et contenu en base64url, signés ensemble.
+export function jetonEnableBanking(): string {
   if (cachedJwt && cachedJwt.expiresAt > Date.now() + 60_000) {
     return cachedJwt.token;
   }
@@ -28,18 +30,23 @@ function getSignedJwt(): string {
 
   const now = Math.floor(Date.now() / 1000);
   const ttlSeconds = 3600; // largement sous le maximum de 86400s autorisé
-  const token = jwt.sign(
-    { iss: "enablebanking.com", aud: "api.enablebanking.com", iat: now, exp: now + ttlSeconds },
-    getPrivateKey(),
-    { algorithm: "RS256", header: { kid: appId, typ: "JWT", alg: "RS256" } }
-  );
+  const enBase64 = (valeur: object) => Buffer.from(JSON.stringify(valeur)).toString("base64url");
+  const signe = `${enBase64({ typ: "JWT", alg: "RS256", kid: appId })}.${enBase64({
+    iss: "enablebanking.com",
+    aud: "api.enablebanking.com",
+    iat: now,
+    exp: now + ttlSeconds,
+  })}`;
+  const token = `${signe}.${createSign("RSA-SHA256").update(signe).sign(getPrivateKey(), "base64url")}`;
   cachedJwt = { token, expiresAt: Date.now() + ttlSeconds * 1000 };
   return token;
 }
 
 async function ebFetch<T>(path: string, init?: RequestInit): Promise<T> {
-  const token = getSignedJwt();
+  const token = jetonEnableBanking();
   const res = await fetch(`${BASE_URL}${path}`, {
+    // Une banque qui ne répond pas ne doit pas bloquer toute la synchro du matin (audit n° 5).
+    signal: AbortSignal.timeout(30_000),
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,

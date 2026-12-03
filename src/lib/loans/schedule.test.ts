@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generateSchedule, generatePhasedSchedule, remainingCapitalAt, type ScheduleRow } from "./schedule";
+import { generateSchedule, generatePhasedSchedule, remainingCapitalAt, addMonths, type ScheduleRow } from "./schedule";
 import { computeEventRegeneration } from "./events";
 
 const debut = new Date(Date.UTC(2026, 0, 5));
@@ -61,4 +61,19 @@ test("CRD à une date : capital initial avant la 1re échéance, puis CRD de la 
   const rows = generateSchedule({ ...base, initialAmount: 200_000, durationMonths: 240, amortizationType: "AMORTISSABLE" });
   assert.equal(remainingCapitalAt(rows, 200_000, new Date(Date.UTC(2025, 11, 31))), 200_000);
   assert.equal(remainingCapitalAt(rows, 200_000, rows[11].dueDate), rows[11].remainingAfter);
+});
+
+// Audit n° 2 : une 1re échéance le 31 donnait le 3 mars puis le 31 mars (février sauté, mars en double).
+test("addMonths reste dans le mois visé : 31 janvier + 1 mois = dernier jour de février", () => {
+  const jour = (a: number, m: number, j: number) => new Date(Date.UTC(a, m, j));
+  assert.deepEqual(addMonths(jour(2027, 0, 31), 1), jour(2027, 1, 28));
+  assert.deepEqual(addMonths(jour(2028, 0, 31), 1), jour(2028, 1, 29));
+  assert.deepEqual(addMonths(jour(2027, 2, 31), 1), jour(2027, 3, 30));
+  assert.deepEqual(addMonths(jour(2027, 2, 31), -1), jour(2027, 1, 28));
+  assert.deepEqual(addMonths(jour(2027, 0, 15), 13), jour(2028, 1, 15));
+  const echeances = generateSchedule({ ...base, firstPaymentDate: jour(2027, 0, 31), initialAmount: 12_000, durationMonths: 4, amortizationType: "AMORTISSABLE" });
+  assert.deepEqual(
+    echeances.map((r) => r.dueDate.toISOString().slice(0, 10)),
+    ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"]
+  );
 });

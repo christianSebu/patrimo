@@ -21,11 +21,19 @@ const arrondi = (n: number) => Math.round(n * 100) / 100;
 // minuit heure de Paris (30/11 23 h UTC) était tronqué en « 30/11 » côté
 // base mais pas en mémoire — budget et santé ne voyaient pas le même mois.
 export function debutDuMois(d: Date): Date {
-  const [annee, mois] = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit" })
+  const jour = jourParis(d);
+  return new Date(Date.UTC(jour.getUTCFullYear(), jour.getUTCMonth(), 1));
+}
+
+// Jour du calendrier de Paris, à minuit UTC — date des relevés de solde
+// (colonne date) : identique que le code tourne sur un PC à Paris ou sur
+// Vercel en UTC, la base étant partagée par les deux (audit n° 3).
+export function jourParis(d: Date): Date {
+  const [annee, mois, jour] = new Intl.DateTimeFormat("fr-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" })
     .format(d)
     .split("-")
     .map(Number);
-  return new Date(Date.UTC(annee, mois - 1, 1));
+  return new Date(Date.UTC(annee, mois - 1, jour));
 }
 
 const ajouterMois = (d: Date, n: number) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + n, 1));

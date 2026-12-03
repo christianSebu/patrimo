@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
@@ -52,40 +53,50 @@ export type NetWorthSnapshot = {
   netWorth: number;
   byAssetClass: { bucket: AssetBucket; value: number }[];
   byFiscalEnvelope: { envelope: FiscalEnvelope; value: number }[];
-  byOwner: { ownerId: string; ownerName: string; netWorth: number }[];
   byInstitution: { institutionName: string; value: number }[];
   liquidVsLocked: { liquid: number; locked: number };
   taxAdvantagedShare: number; // % du patrimoine brut hors AUCUNE/PROFESSIONNELLE
 };
 
-export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Date()): Promise<NetWorthSnapshot> {
+// Données d'un périmètre, chargées une seule fois par affichage (audit
+// n° 8) : la courbe, les écarts et le patrimoine du jour relisaient chacun
+// tout l'historique, soit ~19 chargements complets par tableau de bord.
+// `cache` (React) partage le résultat le temps d'une requête serveur.
+//
+// Comptes archivés inclus (audit n° 7) : un relevé à 0 € est écrit à
+// l'archivage (setAccountActive), ils comptent donc pour leur vraie valeur
+// avant cette date et pour 0 après. Les exclure retirait leur argent des mois
+// passés et créait de faux gains dans la courbe et les écarts.
+const chargerPatrimoine = cache(async (filter: OwnerFilter) => {
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
+  const [accounts, loans, properties, otherAssets] = await Promise.all([
+    prisma.account.findMany({
+      where: ownerWhere,
+      include: {
+        institution: true,
+        balanceSnapshots: { select: { valuationDate: true, balance: true } },
+        holdings: { include: { assetClass: true } },
+      },
+    }),
+    prisma.loan.findMany({
+      where: ownerWhere,
+      include: { schedules: { select: { dueDate: true, remainingAfter: true } } },
+    }),
+    prisma.property.findMany({
+      where: { ...ownerWhere, isActive: true },
+      include: { valuations: { select: { valuationDate: true, value: true } } },
+    }),
+    prisma.otherAsset.findMany({
+      where: { ...ownerWhere, isActive: true },
+      include: { valuations: { select: { valuationDate: true, value: true } } },
+    }),
+  ]);
+  return { accounts, loans, properties, otherAssets };
+});
 
-  const accounts = await prisma.account.findMany({
-    where: { ...ownerWhere, isActive: true },
-    include: {
-      owner: true,
-      institution: true,
-      balanceSnapshots: { select: { valuationDate: true, balance: true } },
-      holdings: { include: { assetClass: true } },
-    },
-  });
-
-  const loans = await prisma.loan.findMany({
-    where: ownerWhere,
-    include: { owner: true, schedules: { select: { dueDate: true, remainingAfter: true } } },
-  });
-
-  const properties = await prisma.property.findMany({
-    where: { ...ownerWhere, isActive: true },
-    include: { owner: true, valuations: { select: { valuationDate: true, value: true } } },
-  });
-
-  const otherAssets = await prisma.otherAsset.findMany({
-    where: { ...ownerWhere, isActive: true },
-    include: { owner: true, valuations: { select: { valuationDate: true, value: true } } },
-  });
+export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Date()): Promise<NetWorthSnapshot> {
+  const { accounts, loans, properties, otherAssets } = await chargerPatrimoine(filter);
 
   let grossWorth = 0;
   // Base "actifs financiers" uniquement (hors immobilier physique, qui n'a
@@ -95,7 +106,6 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   let locked = 0;
   const byFiscalEnvelopeMap = new Map<FiscalEnvelope, number>();
   const byInstitutionMap = new Map<string, number>();
-  const byOwnerMap = new Map<string, { name: string; net: number }>();
   const byAssetClassMap = new Map<AssetBucket, number>();
 
   for (const account of accounts) {
@@ -103,15 +113,13 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
       account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, balance: Number(s.balance) })),
       at
     );
+    if (value === 0) continue;
     grossWorth += value;
     accountsGrossWorth += value;
 
     byFiscalEnvelopeMap.set(account.fiscalEnvelope, (byFiscalEnvelopeMap.get(account.fiscalEnvelope) ?? 0) + value);
     byInstitutionMap.set(account.institution.name, (byInstitutionMap.get(account.institution.name) ?? 0) + value);
 
-    const ownerEntry = byOwnerMap.get(account.ownerId) ?? { name: account.owner.name, net: 0 };
-    ownerEntry.net += value;
-    byOwnerMap.set(account.ownerId, ownerEntry);
 
     if (isLiquidAccountType(account.accountType)) liquid += value;
     else locked += value;
@@ -131,9 +139,6 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     );
     grossWorth += value;
 
-    const ownerEntry = byOwnerMap.get(property.ownerId) ?? { name: property.owner.name, net: 0 };
-    ownerEntry.net += value;
-    byOwnerMap.set(property.ownerId, ownerEntry);
 
     // Immobilier physique : toujours immobilisé (pas de notion d'enveloppe
     // fiscale ni d'établissement bancaire — n'alimente que ces deux vues).
@@ -148,9 +153,6 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     );
     grossWorth += value;
 
-    const ownerEntry = byOwnerMap.get(asset.ownerId) ?? { name: asset.owner.name, net: 0 };
-    ownerEntry.net += value;
-    byOwnerMap.set(asset.ownerId, ownerEntry);
 
     // Même traitement que l'immobilier physique : immobilisé, pas
     // d'enveloppe fiscale ni d'établissement bancaire.
@@ -170,9 +172,6 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     );
     liabilities += value;
 
-    const ownerEntry = byOwnerMap.get(loan.ownerId) ?? { name: loan.owner.name, net: 0 };
-    ownerEntry.net -= value;
-    byOwnerMap.set(loan.ownerId, ownerEntry);
   }
 
   const nonAdvantaged = (byFiscalEnvelopeMap.get("AUCUNE") ?? 0) + (byFiscalEnvelopeMap.get("PROFESSIONNELLE") ?? 0);
@@ -185,7 +184,6 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
     netWorth: round2(grossWorth - liabilities),
     byAssetClass: [...byAssetClassMap.entries()].map(([bucket, value]) => ({ bucket, value: round2(value) })),
     byFiscalEnvelope: [...byFiscalEnvelopeMap.entries()].map(([envelope, value]) => ({ envelope, value: round2(value) })),
-    byOwner: [...byOwnerMap.entries()].map(([ownerId, v]) => ({ ownerId, ownerName: v.name, netWorth: round2(v.net) })),
     byInstitution: [...byInstitutionMap.entries()].map(([institutionName, value]) => ({
       institutionName,
       value: round2(value),
@@ -292,6 +290,20 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
   };
 }
 
+// Date de la plus ancienne donnée réelle (relevé de solde ou valorisation),
+// null s'il n'y en a aucune.
+const debutHistorique = cache(async (): Promise<Date | null> => {
+  const [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation] = await Promise.all([
+    prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
+    prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
+    prisma.otherAssetValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
+  ]);
+  const dates = [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation]
+    .filter((d) => d !== null)
+    .map((d) => d.valuationDate.getTime());
+  return dates.length > 0 ? new Date(Math.min(...dates)) : null;
+});
+
 export type NetWorthVariation = {
   current: number;
   variation1M: number | null;
@@ -303,17 +315,7 @@ export type NetWorthVariation = {
 // distinctement d'une variation nulle).
 export async function getNetWorthVariation(filter: OwnerFilter): Promise<NetWorthVariation> {
   const now = new Date();
-  const [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation] = await Promise.all([
-    prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
-    prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
-    prisma.otherAssetValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
-  ]);
-  const candidates = [
-    oldestSnapshot?.valuationDate,
-    oldestPropertyValuation?.valuationDate,
-    oldestOtherAssetValuation?.valuationDate,
-  ].filter((d): d is Date => d !== undefined);
-  const historyStart = candidates.length > 0 ? new Date(Math.min(...candidates.map((d) => d.getTime()))) : now;
+  const historyStart = (await debutHistorique()) ?? now;
 
   const dates = {
     m1: addMonths(now, -1),
@@ -346,30 +348,15 @@ const MONTH_LABEL = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "2-
 // que d'informer.
 export async function getNetWorthHistory(filter: OwnerFilter, months = 12): Promise<NetWorthHistoryPoint[]> {
   const now = new Date();
-  const [oldestSnapshot, oldestPropertyValuation, oldestOtherAssetValuation] = await Promise.all([
-    prisma.balanceSnapshot.findFirst({ orderBy: { valuationDate: "asc" } }),
-    prisma.propertyValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
-    prisma.otherAssetValuation.findFirst({ orderBy: { valuationDate: "asc" } }),
-  ]);
-  const candidates = [
-    oldestSnapshot?.valuationDate,
-    oldestPropertyValuation?.valuationDate,
-    oldestOtherAssetValuation?.valuationDate,
-  ].filter((d): d is Date => d !== undefined);
-  if (candidates.length === 0) return [];
-  const historyStart = new Date(Math.min(...candidates.map((d) => d.getTime())));
+  const historyStart = await debutHistorique();
+  if (!historyStart) return [];
 
-  const points: NetWorthHistoryPoint[] = [];
-  // Séquentiel plutôt que Promise.all : chaque getNetWorthSnapshot fait déjà
-  // plusieurs requêtes, éviter de saturer le pool de connexions Neon pour
-  // 12 points d'un coup.
-  for (let i = months - 1; i >= 0; i--) {
-    const date = addMonths(now, -i);
-    if (date.getTime() < historyStart.getTime()) continue;
-    const snapshot = await getNetWorthSnapshot(filter, date);
-    points.push({ month: MONTH_LABEL.format(date), netWorth: snapshot.netWorth });
-  }
-  return points;
+  // Les 12 points partagent le chargement de chargerPatrimoine : aucune requête de plus.
+  const dates = Array.from({ length: months }, (_, k) => addMonths(now, k - months + 1)).filter(
+    (date) => date.getTime() >= historyStart.getTime()
+  );
+  const snapshots = await Promise.all(dates.map((date) => getNetWorthSnapshot(filter, date)));
+  return dates.map((date, k) => ({ month: MONTH_LABEL.format(date), netWorth: snapshots[k].netWorth }));
 }
 
 export type PerformancePlacements = Performance & { lignesSansPru: number; dividendesAnnee: number; annee: number };

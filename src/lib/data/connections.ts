@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { jourParis } from "@/lib/budget-calcul";
 import { encrypt, decrypt } from "@/lib/crypto";
 import {
   listAspsps,
@@ -188,7 +189,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
         await prisma.balanceSnapshot.create({
           data: {
             accountId: account.id,
-            valuationDate: new Date(),
+            valuationDate: jourParis(new Date()),
             balance: Number(balance),
             source: "API",
           },
@@ -218,17 +219,6 @@ export async function enregistrerEchecConnexion(connectionId: string, message: s
     where: { id: connectionId, status: "PENDING" },
     data: { status: "ERROR", lastError: message.slice(0, 500) },
   });
-}
-
-export async function listConnections() {
-  return prisma.connection.findMany({
-    include: { institution: true, accounts: true },
-    orderBy: { consentGivenAt: "desc" },
-  });
-}
-
-export async function getConnection(id: string) {
-  return prisma.connection.findUnique({ where: { id }, include: { institution: true } });
 }
 
 // §5.4 — le consentement DSP2 expire à 90 jours sans exception. Recalcule
@@ -280,11 +270,19 @@ export async function sendExpiryWarningEmails() {
     include: { institution: true },
   });
 
+  // Marquée « prévenue » seulement si l'e-mail est parti : sinon il sera
+  // retenté le lendemain. Un échec d'envoi ne bloque jamais la synchro.
+  let envoyes = 0;
   for (const c of connections) {
-    await sendConsentExpiryEmail(c.institution.name, c.consentExpiresAt);
-    await prisma.connection.update({ where: { id: c.id }, data: { expiryAlertSentAt: now } });
+    try {
+      await sendConsentExpiryEmail(c.institution.name, c.consentExpiresAt);
+      await prisma.connection.update({ where: { id: c.id }, data: { expiryAlertSentAt: now } });
+      envoyes++;
+    } catch (error) {
+      console.error(`[cron/sync] alerte d'expiration ${c.institution.name} non envoyée :`, error instanceof Error ? error.message : error);
+    }
   }
-  return connections.length;
+  return envoyes;
 }
 
 // Pour la bannière dashboard + le CTA "Reconnecter" (§5.4) — un compte de

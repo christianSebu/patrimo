@@ -167,39 +167,44 @@ export async function syncTransactionsForAccount(accountId: string) {
   // comptait deux fois. Supprimées seulement après une lecture réussie ; la
   // catégorie et la mise de côté réglées à la main suivent l'opération qui
   // revient avec la même clé (encore en attente, ou comptabilisée le même jour).
-  const reglagesEnAttente = new Map(
-    (
-      await prisma.transaction.findMany({
-        where: { accountId, enAttente: true },
-        select: { bookingDate: true, amount: true, label: true, categoryId: true, miseDeCote: true },
-      })
-    ).map((t) => [cleRepli(t.bookingDate, t.amount, t.label), { categoryId: t.categoryId, miseDeCote: t.miseDeCote }])
-  );
-  await prisma.transaction.deleteMany({ where: { accountId, enAttente: true } });
-
+  //
   // Transactions déjà en base chargées une seule fois (issue #17) : une
   // requête par transaction reçue, sur 1 an de fenêtre, approchait la limite
   // de 60 s du cron. Déjà importée = jamais ré-catégorisée ici, pour ne pas
   // écraser une correction manuelle faite entre-temps.
-  const [rules, existantes] = await Promise.all([
+  const [rules, enAttente, existantes] = await Promise.all([
     loadRulesOrdered(),
     prisma.transaction.findMany({
-      where: { accountId },
+      where: { accountId, enAttente: true },
+      select: { bookingDate: true, amount: true, label: true, categoryId: true, miseDeCote: true },
+    }),
+    prisma.transaction.findMany({
+      where: { accountId, enAttente: false },
       select: { externalId: true, bookingDate: true, amount: true, label: true },
     }),
   ]);
-  let created = 0;
-  for (const mapped of aInserer(recues, existantes)) {
+  const reglagesEnAttente = new Map(
+    enAttente.map((t) => [cleRepli(t.bookingDate, t.amount, t.label), { categoryId: t.categoryId, miseDeCote: t.miseDeCote }])
+  );
+  const nouvelles = aInserer(recues, existantes).map((mapped) => {
     const reglage = reglagesEnAttente.get(cleRepli(mapped.bookingDate, mapped.amount, mapped.label));
-    const categoryId = reglage?.categoryId ?? matchTransaction(rules, mapped);
-    await prisma.transaction.create({
-      data: { ...mapped, categoryId: categoryId ?? undefined, miseDeCote: reglage?.miseDeCote ?? false },
-    });
-    created++;
-  }
+    return {
+      ...mapped,
+      categoryId: reglage?.categoryId ?? matchTransaction(rules, mapped),
+      miseDeCote: reglage?.miseDeCote ?? false,
+    };
+  });
+  // Suppression des opérations en attente et insertion d'un seul bloc (audit
+  // n° 4) : coupée entre les deux, la synchro perdait les opérations en
+  // attente et leurs réglages manuels, gardés seulement en mémoire.
+  await prisma.$transaction([
+    prisma.transaction.deleteMany({ where: { accountId, enAttente: true } }),
+    prisma.transaction.createMany({ data: nouvelles }),
+  ]);
+  const created = nouvelles.length;
 
-  const transfersMatched = await detectInternalTransfers();
-  return { fetched: all.length, created, transfersMatched, statuts: resumeStatuts(all) };
+  // Virements internes : repérés par l'appelant, une fois pour tous les comptes (audit n° 9).
+  return { fetched: all.length, created, statuts: resumeStatuts(all) };
 }
 
 // §7.4 point 3 — appariement montant opposé (±0,01€) ±3 jours entre deux

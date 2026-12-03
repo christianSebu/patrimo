@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { agregerBudget, debutDuMois, periodeBudget, tauxEpargne, ecart, etatPlafond, dateBudgetaire } from "./budget-calcul";
+import { agregerBudget, debutDuMois, jourParis, periodeBudget, tauxEpargne, ecart, etatPlafond, dateBudgetaire } from "./budget-calcul";
 import { inclusDansBudgetParDefaut, estEpargneDePrecaution } from "./account-labels";
 
 type Type = "REVENU" | "DEPENSE" | "EPARGNE" | "TRANSFERT";
@@ -82,4 +82,11 @@ test("salaire versé du 25 au 31 : compte dans le budget du mois suivant", () =>
   // Avant le 25, ou une autre catégorie : date réelle.
   assert.equal(iso(dateBudgetaire(new Date("2026-11-24"), "Salaire")), "2026-11-24");
   assert.equal(iso(dateBudgetaire(new Date("2026-11-30"), "Revenus fonciers")), "2026-11-30");
+});
+
+// Audit n° 3 : la date d'un relevé de solde ne doit pas dépendre du fuseau de la machine (PC à Paris ou Vercel en UTC).
+test("jourParis : le jour du calendrier de Paris, à minuit UTC", () => {
+  assert.equal(jourParis(new Date("2026-12-03T23:30:00Z")).toISOString(), "2026-12-04T00:00:00.000Z");
+  assert.equal(jourParis(new Date("2026-12-03T06:00:00Z")).toISOString(), "2026-12-03T00:00:00.000Z");
+  assert.equal(jourParis(new Date("2026-07-14T21:59:00Z")).toISOString(), "2026-07-14T00:00:00.000Z");
 });

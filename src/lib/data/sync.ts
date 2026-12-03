@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/db";
+import { jourParis } from "@/lib/budget-calcul";
 import { getAccountBalances } from "@/lib/enablebanking/client";
-import { syncTransactionsForAccount } from "@/lib/data/transactions";
+import { syncTransactionsForAccount, detectInternalTransfers } from "@/lib/data/transactions";
 import { refreshCryptoBalance, refreshAccountPositions } from "@/lib/data/accounts";
 import { refreshConnectionStatuses, sendExpiryWarningEmails } from "@/lib/data/connections";
 
@@ -12,16 +13,12 @@ export type DailySyncReport = {
   expiryEmailsSent: number;
 };
 
-function startOfDay(date: Date): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
-}
-
 async function syncBankAccountBalance(accountId: string, externalAccountId: string) {
   const balances = await getAccountBalances(externalAccountId);
   const balance = balances.balances[0]?.balance_amount.amount;
   if (balance === undefined) return;
 
-  const valuationDate = startOfDay(new Date());
+  const valuationDate = jourParis(new Date());
   await prisma.$transaction([
     prisma.account.update({
       where: { id: accountId },
@@ -36,15 +33,18 @@ async function syncBankAccountBalance(accountId: string, externalAccountId: stri
 }
 
 // Solde puis transactions d'un compte connecté — synchro quotidienne et
-// bouton « Synchroniser » de la fiche compte.
-export async function synchroniserCompteBancaire(accountId: string) {
+// bouton « Synchroniser » de la fiche compte. La synchro quotidienne repère
+// les virements internes une seule fois, après tous les comptes (audit n° 9).
+export async function synchroniserCompteBancaire(accountId: string, { virements = true } = {}) {
   const { externalAccountId } = await prisma.account.findUniqueOrThrow({
     where: { id: accountId },
     select: { externalAccountId: true },
   });
   if (!externalAccountId) throw new Error("Ce compte n'est pas synchronisé via une connexion bancaire.");
   await syncBankAccountBalance(accountId, externalAccountId);
-  return syncTransactionsForAccount(accountId);
+  const resultat = await syncTransactionsForAccount(accountId);
+  if (virements) await detectInternalTransfers();
+  return resultat;
 }
 
 // §L7/L8 — synchro quotidienne (cron Vercel) : statuts de consentement
@@ -82,7 +82,7 @@ export async function runDailySync(): Promise<DailySyncReport> {
 
   for (const account of bankAccounts) {
     try {
-      const { statuts } = await synchroniserCompteBancaire(account.id);
+      const { statuts } = await synchroniserCompteBancaire(account.id, { virements: false });
       results.push({ accountId: account.id, label: account.label, status: "ok", detail: statuts });
     } catch (error) {
       const detail = error instanceof Error ? error.message : "Erreur inconnue.";
@@ -92,6 +92,12 @@ export async function runDailySync(): Promise<DailySyncReport> {
       console.error(`[cron/sync] échec banque "${account.label}" (${account.id}) :`, detail);
       results.push({ accountId: account.id, label: account.label, status: "error", detail });
     }
+  }
+
+  try {
+    await detectInternalTransfers();
+  } catch (error) {
+    console.error("[cron/sync] échec du repérage des virements internes :", error instanceof Error ? error.message : error);
   }
 
   for (const account of cryptoAccounts) {

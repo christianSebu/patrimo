@@ -178,11 +178,13 @@ async function persistLoanSchedule(
   });
 
   if (phaseSpecs) {
-    let cursor = firstPaymentDate;
+    // Décalage cumulé depuis la 1re échéance, pas de proche en proche : un
+    // passage par février ramènerait sinon toutes les phases suivantes au 28.
+    let offset = 0;
     let sequence = 1;
     for (const phase of phaseSpecs) {
-      const phaseStart = cursor;
-      const phaseEnd = addMonths(cursor, phase.months - 1);
+      const phaseStart = addMonths(firstPaymentDate, offset);
+      const phaseEnd = addMonths(firstPaymentDate, offset + phase.months - 1);
       await tx.loanPhase.create({
         data: {
           loanId,
@@ -194,7 +196,7 @@ async function persistLoanSchedule(
           capitalizeInterest: phase.phaseType === "DIFFERE_TOTAL",
         },
       });
-      cursor = addMonths(cursor, phase.months);
+      offset += phase.months;
     }
   }
 }
@@ -449,22 +451,22 @@ export async function applyLoanEvent(loanId: string, input: ApplyLoanEventInput)
     // strictement antérieures restent (le passé reste figé).
     await tx.loanPhase.deleteMany({ where: { loanId, startDate: { gte: effectiveDate } } });
     const maxSequence = loan.phases.reduce((max, p) => Math.max(max, p.sequence), 0);
-    let cursor = effectiveDate;
+    let offset = 0;
     let sequence = maxSequence + 1;
     for (const phase of result.phases) {
-      const phaseEnd = addMonths(cursor, phase.months - 1);
+      const phaseEnd = addMonths(effectiveDate, offset + phase.months - 1);
       await tx.loanPhase.create({
         data: {
           loanId,
           sequence: sequence++,
           phaseType: phase.phaseType,
-          startDate: cursor,
+          startDate: addMonths(effectiveDate, offset),
           endDate: phaseEnd,
           paymentAmount: phase.phaseType === "PALIER" ? phase.paymentAmount : null,
           capitalizeInterest: phase.phaseType === "DIFFERE_TOTAL",
         },
       });
-      cursor = addMonths(cursor, phase.months);
+      offset += phase.months;
     }
 
     const lastRow = result.rows[result.rows.length - 1];

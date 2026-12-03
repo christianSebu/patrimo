@@ -6,7 +6,10 @@ import { runDailySync } from "@/lib/data/sync";
 // quand la variable d'env CRON_SECRET est configurée — on la vérifie pour
 // que personne d'autre ne puisse déclencher la synchro depuis cette URL
 // publique (exclue de l'auth middleware, cf. middleware.ts).
-export const maxDuration = 60;
+// 300 s (plafond Vercel) : banques, crypto et cours Boursorama passent l'un
+// après l'autre ; coupée à 60 s, la tâche laissait les derniers comptes de
+// côté sans rien écrire dans les journaux (audit n° 5).
+export const maxDuration = 300;
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get("authorization");
