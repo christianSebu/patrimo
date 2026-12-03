@@ -47,6 +47,12 @@ const ICONES = {
       <path d="M15 8.5h5.5V14" />
     </>
   ),
+  parametres: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6" />
+    </>
+  ),
   rapport: (
     <>
       <path d="M6.5 3.5h8l4 4v13h-12z" />
@@ -100,6 +106,7 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
   { href: "/valorisation", label: "Valorisation", icon: "valorisation" },
   { href: "/transactions", label: "Transactions", icon: "transactions" },
+  { href: "/parametres", label: "Paramètres", icon: "parametres" },
 ];
 
 // Liens du menu : barre latérale du grand écran et menu dépliant du téléphone.
