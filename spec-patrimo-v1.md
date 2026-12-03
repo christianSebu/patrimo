@@ -2,25 +2,50 @@
 
 *Agrégateur patrimonial personnel*
 
-**Version :** 1.0
-**Date :** 12 septembre 2026
+**Version :** 1.1 (mise à jour d'état)
+**Date :** 12 septembre 2026 (mise à jour le 3 décembre 2026)
 **Auteur :** Christian
-**Statut :** Spécification V1 — à valider avant implémentation
+**Statut :** V1 + majorité de la roadmap V2 livrées en production
 
 ---
 
-## État au 14/09/2026
+## État au 03/12/2026
 
-**Chapitre 11 (L1→L10) entièrement livré, déployé en production** : https://patrimo.example.com (repo github.com/christianSebu/patrimo).
+**Chapitre 11 (L1→L10) et la majorité de la roadmap V2 livrés, déployés en production** : https://patrimo.example.com (repo github.com/christianSebu/patrimo).
 
-**Écarts majeurs par rapport au plan initial :**
-- **Pivot fournisseur DSP2 : GoCardless → Enable Banking.** Les chapitres 1, 3.1 et 5 décrivent une intégration GoCardless (flow, endpoints, budget de 50 requisitions/mois) qui ne reflète plus l'implémentation réelle. GoCardless Bank Account Data a fermé les inscriptions en libre-service (juillet 2025, définitif). Remplacé par **Enable Banking** (enablebanking.com), accès "Restricted Production" gratuit tant que l'app ne connecte que les propres comptes de l'utilisateur. Différences clés : auth par JWT RS256 auto-signé (paire de clés + certificat enregistrés sur leur control panel) au lieu de secret_id/secret_key, flow en 2 appels (`/auth` puis `/sessions`) au lieu du flow en 4 étapes GoCardless décrit au chapitre 5.1, ASPSP identifié par (name, country) plutôt qu'un id unique. **Piège spécifique à Enable Banking non documenté dans la spec :** en mode Restricted Production, seuls les comptes explicitement liés sur leur control panel remontent des données — l'auth peut réussir côté banque avec 0 compte renvoyé si le compte n'a pas été lié séparément là-bas.
-- **§2.2 — Crypto et Immobilier livrés**, alors que listés "hors périmètre V1, repoussé en V2". Crypto : wallets self-custody (BTC/ETH/SOL/XRP), solde lu à la demande via API publique par chaîne, pas de DSP2. Immobilier : module `/biens` (V2.4 de la roadmap chapitre 10), `Property`/`PropertyValuation`, lié aux crédits qui financent un bien.
-- **Nouveau, absent de la spec initiale : intégration Estima.** Valorisation automatique mensuelle des biens immobiliers via un service externe (github.com/christianSebu/Estima), avec score de confiance affiché. Voir [[project_estima]] côté mémoire pour le détail.
-- **Nouveau, absent de la spec initiale : partage de transactions vers l'appli de gestion locative.** `GET /api/transactions`, exposé aux seuls comptes marqués `Account.partageLocatis` — permet le rapprochement bancaire des loyers côté l'appli de gestion locative sans dupliquer l'intégration DSP2 (voir spec l'appli de gestion locative).
-- **Chapitre 12 (points à trancher) : toutes les décisions ont été tranchées** avant/pendant le lot L1 (consolidation perso/pro en deux vues avec toggle, compte courant d'associé ignoré en V1, pas de reconstitution d'historique pré-90j, sync quotidienne, EUR uniquement). La section reste rédigée comme des questions ouvertes alors qu'elle est résolue depuis le début du projet.
-- **Refonte visuelle "fintech moderne"** (palette bleu confiance / vert profit, IBM Plex Sans, cartes à ombre douce) faite, non spécifiée en détail initialement (le §8.3 restait générique sur les principes UI).
-- **Bug notable corrigé (2026-09-14) :** doublons de transactions sur les 3 comptes Crédit Mutuel — la dédup (basée sur `externalId`, chapitre 4.3) ne fonctionnait pas quand Enable Banking ne fournit pas de `transaction_id` pour une banque donnée, ce qui est le cas pour Crédit Mutuel. Fallback de dédup ajouté (compte+date+montant+libellé), 293 doublons déjà en base nettoyés.
+### Écarts et évolutions par rapport à la spec initiale
+
+- **Stack réelle :** Next.js 16 (App Router) + React 19, Prisma 7 (`@prisma/adapter-pg`), Tailwind CSS 4, Recharts 3.
+- **Pivot fournisseur DSP2 : GoCardless → Enable Banking.** Les chapitres 1, 3.1 et 5 décrivent une intégration GoCardless (flow, endpoints, budget de 50 requisitions/mois) qui ne reflète plus l'implémentation réelle. GoCardless Bank Account Data a fermé les inscriptions en libre-service (juillet 2025, définitif). Remplacé par **Enable Banking** (`src/lib/enablebanking/client.ts`), accès « Restricted Production » gratuit en mono-utilisateur : auth par JWT RS256 auto-signé (paire de clés + certificat enregistrés sur leur control panel), flow en 2 appels (`/auth` puis `/sessions`), ASPSP identifié par `(name, country)` et `externalAccountId` (`ebAccount.uid`). *Piège spécifique à Enable Banking :* en mode Restricted Production, seuls les comptes explicitement liés sur leur control panel remontent des données.
+- **Authentification & Sécurité :** passage d'un lien magique email à une authentification NextAuth v5 **Credentials (email + mot de passe `scrypt`)**, avec limitation des tentatives par IP hashée (`TentativeAcces`, 20 essais / 15 min) et garde systématique `exigerSession()` dans toutes les Server Actions.
+- **V2.2 livrée — Valorisation automatique des titres & suivi de performance :** scraping des cotations EUR par ISIN sur Boursorama (`src/lib/prices/boursorama.ts`), extraction des frais courants (`Holding.fraisCourants`), saisie du PRU (`Holding.averageCost`), calcul des plus/moins-values latentes et dividendes annuels (`src/lib/performance.ts`), frais de gestion contrat (`Account.fraisGestion`).
+- **V2.4 livrée — Immobilier, Estima et Autres actifs :**
+  - `/biens` (`Property`, `PropertyValuation`) relié aux crédits (`Loan.propertyId`), avec valorisation automatique mensuelle via le service externe **Estima** (`src/lib/estima/client.ts`, cron `/api/cron/property-valuations`) et affichage du score de confiance.
+  - `/autres-actifs` (`OtherAsset`, `OtherAssetValuation`) pour véhicules, montres, etc., également reliables aux crédits (`Loan.otherAssetId`).
+- **Crypto self-custody livrée :** wallets `BTC`, `ETH`, `SOL`, `XRP` suivis par adresse publique via API/RPC publiques + cours EUR CoinGecko (`src/lib/wallet/client.ts`).
+- **V2.5 livrée — Budget & Récurrents :**
+  - `/budget` par vue (`Consolidé`, `Personnel`, `Professionnel`), plafonds mensuels par catégorie (`BudgetPlafond`), revenu attendu (`BudgetMois`), inclusion sélective des comptes (`Account.includeInBudget`), salaire de fin de mois (25→31) rattaché au mois suivant, transactions mises de côté (`Transaction.miseDeCote`).
+  - `/recurrents` : détection automatique des abonnements mensuels et annuels (`src/lib/recurrents.ts`) avec masquage possible (`RecurrentIgnore`).
+  - Règles de catégorisation enrichies d'un `montantMax` optionnel, et gestion dédiée des opérations non encore comptabilisées (`Transaction.enAttente`).
+- **V2.6 livrée — Projection de patrimoine :** `/projection` (`src/lib/projection.ts`) avec 3 scénarios (Prudent, Médian, Optimiste) à 10 ou 20 ans, intégrant l'épargne mensuelle, les frais pondérés des enveloppes/supports et les vrais échéanciers de crédits.
+- **Partage de transactions vers l'appli de gestion locative :** `GET /api/transactions` (protégé par `EXPORT_API_TOKEN`), exposé aux seuls comptes marqués `Account.partageLocatis` (hors opérations en attente).
+- **Arborescence et UI « Pétrole et sable » (#39, déc. 2026) :**
+  - Vitrine publique sur `/`, application authentifiée sous `/tableau-de-bord`, `/actifs` (vue unifiée), `/comptes`, `/biens`, `/autres-actifs`, `/credits` (et `/credits/simulation`), `/budget`, `/recurrents`, `/projection`, `/valorisation`, `/transactions`, `/parametres`, `/connexion` (les vues de répartition du §8.1 `/repartition` sont intégrées au tableau de bord).
+  - Thème clair/sombre (« Pétrole et sable ») avec typographie Geist, cartes double bord, navigation avec icônes fines, mode confidentialité (`PrivacyProvider`).
+- **Déduplication transactions (corrigée depuis le 14/09/2026) :** fallback compté `(bookingDate, amount, label)` quand Enable Banking ne fournit pas d'`externalId` (cas Crédit Mutuel / cartes à débit différé), et gestion des opérations sans date de comptabilisation via `enAttente`.
+
+### Ce qu'il reste à faire par rapport à la spec
+
+- **Roadmap V2 restante :**
+  - **V2.1 — Import CSV/XLSX/PDF de relevés** (Chapitre 9 : `FeedMode.FILE_IMPORT`, format pivot, parsers générique et spécifiques, `IMPORT_BATCH` / `ASSET_MAPPING`).
+  - **V2.3 — Passage à Powens / Bridge via l'EURL** (optionnel, si besoin de synchro auto sur AV/PEA).
+  - **V2.7 — Export comptable EURL / SCI.**
+- **Finitions V1 non implémentées ou partielles :**
+  - `/parametres` ne gère aujourd'hui que le nom affiché et le mot de passe (pas d'UI CRUD pour les catégories, les règles `CategorizationRule` ni une vue dédiée aux connexions DSP2).
+  - Dashboard : pas de bloc « 10 dernières transactions » (§8.2.6) ni de signalement visuel spécifique des prêts `IN_FINE` (§6.4.2).
+  - Crédits : `REVISION_TAUX` ne plafonne pas automatiquement les prêts `REVISABLE_CAPE` à ±1 / ±2 points (§6.7) ; déblocages progressifs VEFA (`DEBLOCAGE`, §6.5) non implémentés.
+  - Comptes DSP2 : profondeur d'historique réellement obtenue par banque (§5.3) non affichée explicitement.
+  - Alertes/notifications (§2.2) : seule l'alerte email d'expiration DSP2 à J-7 est en place ; routes cron (`/api/cron/*`) à passer en garde *fail-closed* si `CRON_SECRET` est absent.
 
 ## Chapitre 0 — Contexte et objectif
 
@@ -95,16 +120,16 @@ Passer par Powens/Bridge donnerait accès aux AV et PEA via leurs connecteurs pr
 | F9 | Distinction patrimoine personnel / professionnel (EURL, SCI) | P1 |
 | F10 | Gestion du renouvellement des consentements DSP2 | P0 |
 
-### 2.2 Hors périmètre V1 (repoussé en V2)
+### 2.2 Hors périmètre V1 (repoussé en V2 — statut au 03/12/2026)
 
-- Multi-utilisateurs / authentification tierce
-- Import automatique de relevés PDF
-- Valorisation temps réel des lignes titres (cours de bourse)
-- Immobilier physique et valorisation de biens
-- Crypto
-- Budget prévisionnel / enveloppes budgétaires
-- Application mobile
-- Alertes et notifications
+- Multi-utilisateurs / authentification tierce *(toujours hors périmètre — mono-utilisateur)*
+- Import automatique de relevés PDF/CSV *(⏳ V2.1 — spécifié au chapitre 9, à implémenter)*
+- Valorisation temps réel des lignes titres (cours de bourse) *(✅ V2.2 livré via Boursorama ISIN EUR)*
+- Immobilier physique et valorisation de biens *(✅ V2.4 livré via `/biens`, Estima et `/autres-actifs`)*
+- Crypto *(✅ livré — wallets self-custody BTC/ETH/SOL/XRP)*
+- Budget prévisionnel / enveloppes budgétaires *(✅ V2.5 livré — `/budget` + `/recurrents`)*
+- Application mobile *(⏳ non fait ; manifest PWA basique en place)*
+- Alertes et notifications *(⚠️ partiel — alerte email J-7 expiration DSP2 livrée ; pas d'alertes seuils/anomalies)*
 
 ---
 
@@ -903,15 +928,15 @@ L'import n'a pas vocation à être mensuel : les relevés détaillés ne sont so
 
 ## Chapitre 10 — Roadmap V2
 
-| # | Fonctionnalité | Déclencheur |
-|---|---|---|
-| V2.1 | Import CSV/PDF de relevés (AV, PEA) — **spécifié au chapitre 9** | Si tu veux le détail des lignes, pas juste la valeur globale |
-| V2.2 | Valorisation auto des lignes titres via API cours (ISIN) | Si tu détailles les holdings |
-| V2.3 | Passage à Powens/Bridge via l'EURL | Si tu veux l'auto sur AV/PEA |
-| V2.4 | Module immobilier (biens, valorisation, lien avec SCI) | Lien avec ton portefeuille existant |
-| V2.5 | Budget prévisionnel et enveloppes | Si l'usage dérive vers le pilotage de dépenses |
-| V2.6 | Projections de patrimoine (scénarios) | Pour la stratégie patrimoniale long terme |
-| V2.7 | Export comptable pour l'EURL / la SCI | Si utile au-delà du suivi |
+| # | Fonctionnalité | Déclencheur | Statut (03/12/2026) |
+|---|---|---|---|
+| V2.1 | Import CSV/PDF de relevés (AV, PEA) — **spécifié au chapitre 9** | Si tu veux le détail des lignes, pas juste la valeur globale | ⏳ À faire |
+| V2.2 | Valorisation auto des lignes titres via API cours (ISIN) | Si tu détailles les holdings | ✅ Livré (scraping Boursorama EUR + frais courants + PRU) |
+| V2.3 | Passage à Powens/Bridge via l'EURL | Si tu veux l'auto sur AV/PEA | ⏳ À faire (optionnel) |
+| V2.4 | Module immobilier (biens, valorisation, lien avec SCI) | Lien avec ton portefeuille existant | ✅ Livré (`/biens` + Estima + `/autres-actifs`) |
+| V2.5 | Budget prévisionnel et enveloppes | Si l'usage dérive vers le pilotage de dépenses | ✅ Livré (`/budget` + `/recurrents`) |
+| V2.6 | Projections de patrimoine (scénarios) | Pour la stratégie patrimoniale long terme | ✅ Livré (`/projection` 3 scénarios + frais) |
+| V2.7 | Export comptable pour l'EURL / la SCI | Si utile au-delà du suivi | ⏳ À faire |
 
 ---
 
@@ -939,10 +964,10 @@ Découpage en lots validables un par un.
 
 ---
 
-## Chapitre 12 — Points à trancher avant de démarrer
+## Chapitre 12 — Décisions d'architecture V1 (tranchées)
 
-1. **Consolidation perso/pro** — le patrimoine net affiché en principal inclut-il les comptes de l'EURL et de la SCI, ou est-ce deux vues séparées ? (Recommandation : deux vues, avec un toggle de consolidation.)
-2. **Compte courant d'associé** — à modéliser comme une créance sur la société (actif perso + passif société) ou ignoré en V1 ?
-3. **Profondeur d'historique** — veux-tu reconstituer l'historique antérieur aux 90 jours DSP2 par import CSV manuel au démarrage, ou partir de zéro ?
-4. **Fréquence de sync** — quotidienne suffit-elle, ou veux-tu du 4x/jour (limite GoCardless) ?
-5. **Multi-devise** — as-tu des comptes hors EUR (Rwanda notamment) ? Si oui, le modèle doit porter un taux de change et une devise de référence dès la V1.
+1. **Consolidation perso/pro** — ✅ **Tranché :** vues `Consolidé`, `Personnel` et `Professionnel` (EURL + SCI) avec sélecteur sur le dashboard, le budget et la projection.
+2. **Compte courant d'associé** — ✅ **Tranché (pour la V1) :** enum `COMPTE_COURANT_ASSOCIE` conservé dans le schéma, logique créance/dette perso↔société reportée (non implémentée en V1).
+3. **Profondeur d'historique** — ✅ **Tranché :** démarrage sur l'historique renvoyé par la banque sans reconstitution pré-90 jours (la reconstitution par import CSV relève de V2.1).
+4. **Fréquence de sync** — ✅ **Tranché :** synchronisation quotidienne via Vercel Cron (`/api/cron/sync` à 06h00 UTC) + bouton de synchronisation manuelle sur la fiche compte.
+5. **Multi-devise** — ✅ **Tranché :** `EUR` uniquement (`currency = "EUR"` figé).
