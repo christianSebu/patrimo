@@ -32,18 +32,33 @@ export function alertesPlafonds(
   return alertes;
 }
 
+export type Operation = { id: string; label: string; amount: number; compte: string; accountId: string; bookingDate: Date };
+
+// Pas l'id : une opération en attente est recréée (nouvel id) à chaque synchro.
+const cleOperation = (type: string, t: Operation) =>
+  `${type}:${t.accountId}:${t.bookingDate.toISOString().slice(0, 10)}:${t.amount.toFixed(2)}:${t.label}`;
+const lienOperation = (t: Operation) => `/comptes/${t.accountId}?onglet=transactions`;
+
 // Sorties d'au moins `seuil` euros parmi les nouvelles transactions.
-export function alertesDepenses(
-  transactions: { id: string; label: string; amount: number; compte: string; accountId: string; bookingDate: Date }[],
-  seuil: number
-): Alerte[] {
+export function alertesDepenses(transactions: Operation[], seuil: number): Alerte[] {
   return transactions
     .filter((t) => t.amount <= -seuil)
     .map((t) => ({
-      // Pas l'id : une opération en attente est recréée (nouvel id) à chaque synchro.
-      cle: `depense:${t.accountId}:${t.bookingDate.toISOString().slice(0, 10)}:${t.amount.toFixed(2)}:${t.label}`,
+      cle: cleOperation("depense", t),
       titre: `Dépense de ${formatEUR(-t.amount)}`,
       corps: `${t.label} · ${t.compte}`,
-      url: `/comptes/${t.accountId}?onglet=transactions`,
+      url: lienOperation(t),
+    }));
+}
+
+// Toutes les entrées d'argent parmi les nouvelles transactions.
+export function alertesVirementsRecus(transactions: Operation[]): Alerte[] {
+  return transactions
+    .filter((t) => t.amount > 0)
+    .map((t) => ({
+      cle: cleOperation("virement", t),
+      titre: `Virement reçu : ${formatEUR(t.amount)}`,
+      corps: `${t.label} · ${t.compte}`,
+      url: lienOperation(t),
     }));
 }

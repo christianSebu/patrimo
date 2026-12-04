@@ -648,6 +648,7 @@ model ReglagesAlertes {
   seuilDepense        Decimal @default(300) @db.Decimal(18, 2)
   consentements       Boolean @default(true)
   synchroEchec        Boolean @default(true)
+  virementsRecus      Boolean @default(true)
 }
 
 // Alertes déjà envoyées, pour ne jamais répéter la même (clé du type

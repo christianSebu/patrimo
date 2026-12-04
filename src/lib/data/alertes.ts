@@ -1,6 +1,7 @@
 import webpush from "web-push";
+import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
-import { alertesPlafonds, alertesDepenses, type Alerte } from "@/lib/alertes";
+import { alertesPlafonds, alertesDepenses, alertesVirementsRecus, type Alerte, type Operation } from "@/lib/alertes";
 import { debutDuMois, jourParis, moisVersParam, periodeBudget } from "@/lib/budget-calcul";
 import { getBudgetOverview } from "@/lib/data/budget";
 import type { OwnerFilter } from "@/lib/data/dashboard";
@@ -74,26 +75,44 @@ async function alertesDesPlafonds(maintenant: Date): Promise<Alerte[]> {
 
 // Opérations importées par cette synchro ET datées de la semaine : une
 // reconnexion qui réimporte un an d'historique ne doit pas déclencher une
-// alerte par vieille opération. Dépenses ou opérations pas encore classées
-// seulement — jamais un virement interne ni un versement d'épargne.
-const FENETRE_DEPENSES_JOURS = 7;
+// alerte par vieille opération. Jamais un virement entre tes comptes ni une
+// opération mise de côté.
+const FENETRE_ALERTES_JOURS = 7;
 
-async function alertesDesDepenses(depuis: Date, seuil: number): Promise<Alerte[]> {
-  const nouvelles = await prisma.transaction.findMany({
+async function nouvellesOperations(depuis: Date, filtre: Prisma.TransactionWhereInput): Promise<Operation[]> {
+  const transactions = await prisma.transaction.findMany({
     where: {
       createdAt: { gte: depuis },
-      bookingDate: { gte: new Date(jourParis(new Date()).getTime() - FENETRE_DEPENSES_JOURS * 86_400_000) },
+      bookingDate: { gte: new Date(jourParis(new Date()).getTime() - FENETRE_ALERTES_JOURS * 86_400_000) },
       isInternalTransfer: false,
       miseDeCote: false,
-      account: { includeInBudget: true },
-      OR: [{ categoryId: null }, { category: { type: "DEPENSE" } }],
+      ...filtre,
     },
     select: { id: true, label: true, amount: true, accountId: true, bookingDate: true, account: { select: { label: true } } },
   });
-  return alertesDepenses(
-    nouvelles.map((t) => ({ id: t.id, label: t.label, amount: Number(t.amount), compte: t.account.label, accountId: t.accountId, bookingDate: t.bookingDate })),
-    seuil
-  );
+  return transactions.map((t) => ({
+    id: t.id,
+    label: t.label,
+    amount: Number(t.amount),
+    compte: t.account.label,
+    accountId: t.accountId,
+    bookingDate: t.bookingDate,
+  }));
+}
+
+// Dépenses des comptes de la vie courante, ou opérations pas encore classées
+// — jamais un versement d'épargne.
+async function alertesDesDepenses(depuis: Date, seuil: number): Promise<Alerte[]> {
+  const operations = await nouvellesOperations(depuis, {
+    account: { includeInBudget: true },
+    OR: [{ categoryId: null }, { category: { type: "DEPENSE" } }],
+  });
+  return alertesDepenses(operations, seuil);
+}
+
+// Toutes les entrées d'argent, sur tous les comptes.
+async function alertesDesVirementsRecus(depuis: Date): Promise<Alerte[]> {
+  return alertesVirementsRecus(await nouvellesOperations(depuis, { amount: { gt: 0 } }));
 }
 
 async function alertesDesConsentements(): Promise<Alerte[]> {
@@ -132,6 +151,7 @@ export async function envoyerAlertesDuMatin(debutSynchro: Date, resultats: SyncR
   const alertes = [
     ...(reglages.plafonds ? await alertesDesPlafonds(maintenant) : []),
     ...(reglages.depenseInhabituelle ? await alertesDesDepenses(debutSynchro, Number(reglages.seuilDepense)) : []),
+    ...(reglages.virementsRecus ? await alertesDesVirementsRecus(debutSynchro) : []),
     ...(reglages.consentements ? await alertesDesConsentements() : []),
     ...(reglages.synchroEchec ? alerteSynchro(resultats, maintenant) : []),
   ];

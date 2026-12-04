@@ -44,6 +44,7 @@ export async function enregistrerReglagesAlertes(formData: FormData) {
     seuilDepense,
     consentements: formData.get("consentements") === "on",
     synchroEchec: formData.get("synchroEchec") === "on",
+    virementsRecus: formData.get("virementsRecus") === "on",
   };
   await prisma.reglagesAlertes.upsert({ where: { id: "reglages" }, update: reglages, create: reglages });
   revalidatePath("/parametres");

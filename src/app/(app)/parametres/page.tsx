@@ -11,6 +11,7 @@ import { EnTete } from "@/components/mise-en-page";
 const ALERTES = [
   { nom: "plafonds", titre: "Plafonds de budget", detail: "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse." },
   { nom: "depenseInhabituelle", titre: "Grosses dépenses", detail: "Une nouvelle dépense atteint le seuil ci-dessous." },
+  { nom: "virementsRecus", titre: "Virements reçus", detail: "De l'argent arrive sur un de tes comptes, quel que soit le montant." },
   { nom: "consentements", titre: "Consentements bancaires", detail: "Une banque est à reconnecter, ou son accès a expiré." },
   { nom: "synchroEchec", titre: "Synchro en échec", detail: "Un compte n'a pas pu être mis à jour ce matin." },
 ] as const;

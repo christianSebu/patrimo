@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alertesPlafonds, alertesDepenses } from "./alertes";
+import { alertesPlafonds, alertesDepenses, alertesVirementsRecus } from "./alertes";
 import { formatEUR } from "./format";
 
 const lignes = [
@@ -50,4 +50,14 @@ test("dépense inhabituelle : seulement les sorties d'au moins le seuil", () => 
 test("dépense en attente recréée à chaque synchro (nouvel id) : même alerte, envoyée une fois", () => {
   const op = (id: string) => ({ id, label: "Carte · garage", amount: -450, compte: "CB", accountId: "c1", bookingDate: new Date("2026-12-03") });
   assert.equal(alertesDepenses([op("lundi")], 300)[0].cle, alertesDepenses([op("mardi")], 300)[0].cle);
+});
+
+test("virements reçus : toutes les entrées d'argent, quel que soit le montant", () => {
+  const op = (id: string, amount: number, label: string) => ({ id, label, amount, compte: "Compte courant", accountId: "c1", bookingDate: new Date("2026-12-03") });
+  const alertes = alertesVirementsRecus([op("a", 2450.12, "VIR SALAIRE"), op("b", 3, "REMB"), op("c", -40, "Carte")]);
+  assert.deepEqual(alertes.map((a) => a.titre), [`Virement reçu : ${formatEUR(2450.12)}`, `Virement reçu : ${formatEUR(3)}`]);
+  assert.equal(alertes[0].corps, "VIR SALAIRE · Compte courant");
+  assert.equal(alertes[0].url, "/comptes/c1?onglet=transactions");
+  // Clé stable, distincte de celle d'une dépense.
+  assert.equal(alertes[0].cle, "virement:c1:2026-12-03:2450.12:VIR SALAIRE");
 });
