@@ -134,6 +134,17 @@ export default async function CompteDetailPage({
       {onglet === "apercu" && (
         <>
         <Carte>
+          <Titre>Évolution sur 12 mois</Titre>
+          {historique.length < 2 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Pas encore assez d&apos;historique pour tracer une courbe.</p>
+          ) : (
+            <div className="mt-3 h-56">
+              <NetWorthChart data={historique} label={`Évolution du solde de ${account.label}, mois par mois`} />
+            </div>
+          )}
+        </Carte>
+
+        <Carte>
           <Titre>Valeur actuelle</Titre>
           <div className="mt-1 flex flex-wrap items-baseline gap-2">
             <div className="text-4xl font-semibold tracking-tight tabular-nums">
@@ -488,16 +499,6 @@ export default async function CompteDetailPage({
           </div>
         )}
 
-        <Carte>
-          <Titre>Évolution sur 12 mois</Titre>
-          {historique.length < 2 ? (
-            <p className="mt-2 text-sm text-muted-foreground">Pas encore assez d&apos;historique pour tracer une courbe.</p>
-          ) : (
-            <div className="mt-3 h-56">
-              <NetWorthChart data={historique} label={`Évolution du solde de ${account.label}, mois par mois`} />
-            </div>
-          )}
-        </Carte>
         </>
       )}
 
