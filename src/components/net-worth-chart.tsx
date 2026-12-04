@@ -9,7 +9,13 @@ export type NetWorthHistoryPoint = { month: string; netWorth: number };
 
 // Sans cadre : posée dans la carte « Patrimoine net » du tableau de bord (#40),
 // qui lui donne sa hauteur.
-export function NetWorthChart({ data }: { data: NetWorthHistoryPoint[] }) {
+export function NetWorthChart({
+  data,
+  label = "Évolution du patrimoine net, mois par mois",
+}: {
+  data: NetWorthHistoryPoint[];
+  label?: string;
+}) {
   const { hidden } = usePrivacy();
   // Recharts génère des ids internes (clip-path) qui peuvent différer entre
   // le rendu serveur et le premier rendu client, ce qui casse l'hydratation
@@ -30,7 +36,7 @@ export function NetWorthChart({ data }: { data: NetWorthHistoryPoint[] }) {
   }
 
   return (
-    <div className="h-full" role="img" aria-label="Évolution du patrimoine net, mois par mois">
+    <div className="h-full" role="img" aria-label={label}>
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <defs>
@@ -46,7 +52,8 @@ export function NetWorthChart({ data }: { data: NetWorthHistoryPoint[] }) {
             axisLine={false}
             tickLine={false}
             width={56}
-            tickFormatter={(v) => `${Math.round(v / 1000)}k`}
+            // En milliers seulement à partir de 10 000 € : un livret à 800 € ne s'affiche pas « 1k ».
+            tickFormatter={(v) => (Math.abs(v) >= 10_000 ? `${Math.round(v / 1000)}k` : Math.round(v).toLocaleString("fr-FR"))}
           />
           <Tooltip
             formatter={(value) => formatEUR(Number(value))}

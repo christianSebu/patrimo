@@ -7,6 +7,8 @@ import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Carte, Titre, Selecteur } from "@/components/mise-en-page";
 import { listTransactions, listCategoriesFlat } from "@/lib/data/transactions";
 import { ListeTransactions, OptionsCategories } from "@/components/transactions";
+import { NetWorthChart } from "@/components/net-worth-chart";
+import { soldesMensuels } from "@/lib/historique-compte";
 import { performanceLigne, performanceEnveloppe } from "@/lib/performance";
 import { coutFrais, fraisPonderes } from "@/lib/projection";
 import {
@@ -51,6 +53,10 @@ export default async function CompteDetailPage({
   const boundMerge = mergeAccountAction.bind(null, account.id);
   const boundAddPosition = addPositionAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
+  const historique = soldesMensuels(
+    account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, balance: Number(s.balance) })),
+    new Date()
+  );
   // Coût des frais du contrat (#34), au rendement médian de la projection.
   const fraisCompte =
     account.fraisGestion !== null && Number(account.fraisGestion) > 0
@@ -482,25 +488,16 @@ export default async function CompteDetailPage({
           </div>
         )}
 
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Historique des valorisations</h2>
-          {!hasHistory ? (
-            <p className="text-sm text-muted-foreground">Aucune valorisation enregistrée.</p>
+        <Carte>
+          <Titre>Évolution sur 12 mois</Titre>
+          {historique.length < 2 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Pas encore assez d&apos;historique pour tracer une courbe.</p>
           ) : (
-            <table className="w-full text-sm">
-              <tbody className="divide-y divide-border">
-                {account.balanceSnapshots.map((snapshot) => (
-                  <tr key={snapshot.id}>
-                    <td className="py-1.5 text-muted-foreground">{formatDate(snapshot.valuationDate)}</td>
-                    <td className="py-1.5 text-right tabular-nums">
-                      <Amount value={snapshot.balance.toString()} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="mt-3 h-56">
+              <NetWorthChart data={historique} label={`Évolution du solde de ${account.label}, mois par mois`} />
+            </div>
           )}
-        </div>
+        </Carte>
         </>
       )}
 

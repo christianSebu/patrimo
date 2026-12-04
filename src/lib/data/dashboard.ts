@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
+import { accountValueAt } from "@/lib/historique-compte";
 import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import { performanceEnveloppe, type Performance } from "@/lib/performance";
@@ -17,15 +18,6 @@ export async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | u
   const types: OwnerType[] = filter === "PERSONNEL" ? ["PERSONNEL"] : ["EURL", "SCI"];
   const owners = await prisma.owner.findMany({ where: { type: { in: types } } });
   return owners.map((o) => o.id);
-}
-
-// Valeur d'un compte à une date donnée : dernier BALANCE_SNAPSHOT <= date.
-// 0 si aucun (compte pas encore valorisé, ou pas encore existant, à cette date).
-function accountValueAt(snapshots: { valuationDate: Date; balance: number }[], date: Date): number {
-  const past = snapshots
-    .filter((s) => s.valuationDate.getTime() <= date.getTime())
-    .sort((a, b) => b.valuationDate.getTime() - a.valuationDate.getTime());
-  return past.length > 0 ? past[0].balance : 0;
 }
 
 // Même principe pour un bien immobilier : dernière PROPERTY_VALUATION <= date.

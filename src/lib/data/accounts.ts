@@ -48,7 +48,7 @@ export async function getAccountDetail(id: string) {
     include: {
       owner: true,
       institution: true,
-      balanceSnapshots: { orderBy: { valuationDate: "desc" }, take: 24 },
+      balanceSnapshots: { orderBy: { valuationDate: "desc" } },
       holdings: { orderBy: { createdAt: "asc" }, include: { assetClass: true } },
     },
   });
