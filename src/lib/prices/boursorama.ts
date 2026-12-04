@@ -17,10 +17,11 @@ function parseFrenchNumber(raw: string): number {
   return Number(raw.trim().replace(/\s/g, "").replace(",", "."));
 }
 
-// Liens de cotation trouvés dans la page de recherche — actions, trackers
-// (ETF) et OPCVM (fonds) partagent le même motif d'URL.
-function extractQuoteHrefs(html: string): string[] {
-  const matches = html.matchAll(/href="(\/bourse\/[a-z]+\/cours\/[^"?]+\/)"/g);
+// Liens de cotation trouvés dans la page de recherche : /cours/1zMBG/ pour
+// une action, /bourse/trackers/cours/… ou /bourse/opcvm/cours/… pour un ETF
+// ou un fonds.
+export function extractQuoteHrefs(html: string): string[] {
+  const matches = html.matchAll(/href="((?:\/bourse\/[a-z]+)?\/cours\/[^"?/]+\/)"/g);
   const hrefs = [...matches].map((m) => m[1]);
   return [...new Set(hrefs)];
 }
@@ -46,6 +47,15 @@ export function extraireFraisCourants(html: string): number | null {
   return Number.isFinite(taux) && taux >= 0 && taux < 10 ? taux : null;
 }
 
+// Devise affichée à côté du cours ; le titre d'un tracker la donne aussi
+// (« … - EUR, Cours Tracker IWDA »), pas celui d'une action.
+export function coteEnEuros(html: string): boolean {
+  const devise = html.match(/c-faceplate__price-currency">\s*([A-Z]{3})\s*</)?.[1];
+  if (devise) return devise === "EUR";
+  const title = html.match(/<title>([^<]*)<\/title>/)?.[1] ?? "";
+  return /[\s-]EUR[,\s]/.test(title);
+}
+
 // Essaie chaque cotation trouvée pour l'ISIN jusqu'à en trouver une en EUR
 // (le titre de la page l'indique explicitement, ex. "... - EUR, Cours
 // Tracker IWDA, Cotation Bourse Euronext Amsterdam"). Plafonné à 5 essais
@@ -67,9 +77,8 @@ export async function getEurQuoteForIsin(isin: string): Promise<IsinQuote> {
     if (!quoteRes.ok) continue;
     const quoteHtml = await quoteRes.text();
 
-    const titleMatch = quoteHtml.match(/<title>([^<]*)<\/title>/);
-    const title = titleMatch?.[1]?.trim() ?? "";
-    if (!/[\s-]EUR[,\s]/.test(title)) continue; // pas la cotation en euros, on essaie la suivante
+    const title = quoteHtml.match(/<title>([^<]*)<\/title>/)?.[1]?.trim() ?? "";
+    if (!coteEnEuros(quoteHtml)) continue; // pas la cotation en euros, on essaie la suivante
 
     const priceMatch = quoteHtml.match(/data-ist-last>([\d\s.,]+)</);
     if (!priceMatch) continue;
