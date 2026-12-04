@@ -1,7 +1,7 @@
 import { cache } from "react";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
-import { accountValueAt } from "@/lib/historique-compte";
+import { valeurA } from "@/lib/historique-compte";
 import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import { performanceEnveloppe, type Performance } from "@/lib/performance";
@@ -18,14 +18,6 @@ export async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | u
   const types: OwnerType[] = filter === "PERSONNEL" ? ["PERSONNEL"] : ["EURL", "SCI"];
   const owners = await prisma.owner.findMany({ where: { type: { in: types } } });
   return owners.map((o) => o.id);
-}
-
-// Même principe pour un bien immobilier : dernière PROPERTY_VALUATION <= date.
-function propertyValueAt(valuations: { valuationDate: Date; value: number }[], date: Date): number {
-  const past = valuations
-    .filter((v) => v.valuationDate.getTime() <= date.getTime())
-    .sort((a, b) => b.valuationDate.getTime() - a.valuationDate.getTime());
-  return past.length > 0 ? past[0].value : 0;
 }
 
 // CRD d'un crédit à une date donnée — 0 si le prêt n'existait pas encore
@@ -101,8 +93,8 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   const byAssetClassMap = new Map<AssetBucket, number>();
 
   for (const account of accounts) {
-    const value = accountValueAt(
-      account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, balance: Number(s.balance) })),
+    const value = valeurA(
+      account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, value: Number(s.balance) })),
       at
     );
     if (value === 0) continue;
@@ -125,7 +117,7 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   }
 
   for (const property of properties) {
-    const value = propertyValueAt(
+    const value = valeurA(
       property.valuations.map((v) => ({ valuationDate: v.valuationDate, value: Number(v.value) })),
       at
     );
@@ -139,7 +131,7 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
   }
 
   for (const asset of otherAssets) {
-    const value = propertyValueAt(
+    const value = valeurA(
       asset.valuations.map((v) => ({ valuationDate: v.valuationDate, value: Number(v.value) })),
       at
     );

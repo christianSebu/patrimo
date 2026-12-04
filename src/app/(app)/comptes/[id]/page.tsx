@@ -54,7 +54,7 @@ export default async function CompteDetailPage({
   const boundAddPosition = addPositionAction.bind(null, account.id);
   const hasHistory = account.balanceSnapshots.length > 0;
   const historique = soldesMensuels(
-    account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, balance: Number(s.balance) })),
+    account.balanceSnapshots.map((s) => ({ valuationDate: s.valuationDate, value: Number(s.balance) })),
     new Date()
   );
   // Coût des frais du contrat (#34), au rendement médian de la projection.

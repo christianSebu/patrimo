@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { soldesMensuels } from "./historique-compte";
 
-const s = (iso: string, balance: number) => ({ valuationDate: new Date(iso), balance });
+const s = (iso: string, value: number) => ({ valuationDate: new Date(iso), value });
 
 test("un point par mois sur 12 mois : dernier solde connu à la date, depuis le premier relevé", () => {
   const points = soldesMensuels(

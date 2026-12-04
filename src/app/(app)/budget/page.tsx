@@ -454,7 +454,7 @@ export default async function BudgetPage({
       <section id="a-categoriser" className="scroll-mt-6 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-sm font-medium text-muted-foreground">
-            À catégoriser · {nonCategorisees.length} transaction{nonCategorisees.length > 1 ? "s" : ""}, tous comptes
+            À catégoriser · {nonCategorisees.length} transaction{nonCategorisees.length > 1 ? "s" : ""}, tous comptes et toutes dates
           </h2>
           <form action={recategorizeAction}>
             <BoutonEnvoi
