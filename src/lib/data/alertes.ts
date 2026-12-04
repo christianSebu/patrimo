@@ -88,10 +88,10 @@ async function alertesDesDepenses(depuis: Date, seuil: number): Promise<Alerte[]
       account: { includeInBudget: true },
       OR: [{ categoryId: null }, { category: { type: "DEPENSE" } }],
     },
-    select: { id: true, label: true, amount: true, account: { select: { label: true } } },
+    select: { id: true, label: true, amount: true, accountId: true, account: { select: { label: true } } },
   });
   return alertesDepenses(
-    nouvelles.map((t) => ({ id: t.id, label: t.label, amount: Number(t.amount), compte: t.account.label })),
+    nouvelles.map((t) => ({ id: t.id, label: t.label, amount: Number(t.amount), compte: t.account.label, accountId: t.accountId })),
     seuil
   );
 }

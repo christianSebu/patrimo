@@ -14,7 +14,9 @@ import {
   type TypePeriode,
 } from "@/lib/budget-calcul";
 import { enregistrerPlafondsAction, copierMoisPrecedentAction } from "./actions";
-import { mettreDeCoteAction } from "../transactions/actions";
+import { mettreDeCoteAction, recategorizeAction } from "@/components/transactions-actions";
+import { GroupesACategoriser, ListeTransactions } from "@/components/transactions";
+import { listTransactions, listCategoriesFlat, listGroupesACategoriser } from "@/lib/data/transactions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 
@@ -137,7 +139,7 @@ function SectionGroupes({
 export default async function BudgetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vue?: string; mois?: string; periode?: string }>;
+  searchParams: Promise<{ vue?: string; mois?: string; periode?: string; recategorized?: string }>;
 }) {
   const sp = await searchParams;
   const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(sp.vue as OwnerFilter)
@@ -153,7 +155,14 @@ export default async function BudgetPage({
     `/budget?vue=${changes.vue ?? filter}&mois=${moisVersParam(changes.mois ?? periode.mois)}&periode=${changes.periode ?? typePeriode}`;
   const pas = typePeriode === "annee" ? 12 : 1;
 
-  const overview = await getBudgetOverview(filter, periode);
+  // Outils communs à tous les comptes (ex-page Transactions) : catégorisation et mises de côté.
+  const [overview, groupes, nonCategorisees, misesDeCote, categories] = await Promise.all([
+    getBudgetOverview(filter, periode),
+    listGroupesACategoriser(),
+    listTransactions({ uncategorizedOnly: true }),
+    listTransactions({ miseDeCoteOnly: true }),
+    listCategoriesFlat(),
+  ]);
   const { actuel, precedent, plafonds } = overview;
   const taux = tauxEpargne(actuel);
   const excedent = Math.round((actuel.revenus - actuel.depenses) * 100) / 100;
@@ -239,7 +248,7 @@ export default async function BudgetPage({
 
       {overview.nonCategorisees.nombre > 0 && (
         <Link
-          href="/transactions?uncategorized=1"
+          href="#a-categoriser"
           className="block rounded-lg border border-alerte/40 bg-alerte/10 px-3 py-2 text-sm transition-colors hover:bg-alerte/15"
         >
           {overview.nonCategorisees.nombre} transaction{overview.nonCategorisees.nombre > 1 ? "s" : ""} non catégorisée
@@ -250,7 +259,7 @@ export default async function BudgetPage({
       )}
 
       {overview.misesDeCote > 0 && (
-        <Link href="/transactions?deCote=1" className="block text-xs text-muted-foreground hover:text-foreground hover:underline">
+        <Link href="#mises-de-cote" className="block text-xs text-muted-foreground hover:text-foreground hover:underline">
           {overview.misesDeCote} transaction{overview.misesDeCote > 1 ? "s" : ""} mise{overview.misesDeCote > 1 ? "s" : ""} de côté sur
           cette période, non comptée{overview.misesDeCote > 1 ? "s" : ""} — les voir ou les réintégrer →
         </Link>
@@ -443,6 +452,61 @@ export default async function BudgetPage({
         </details>
       )}
 
+      <section id="a-categoriser" className="scroll-mt-6 space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-medium text-muted-foreground">
+            À catégoriser · {nonCategorisees.length} transaction{nonCategorisees.length > 1 ? "s" : ""}, tous comptes
+          </h2>
+          <form action={recategorizeAction}>
+            <BoutonEnvoi
+              className="rounded-full border border-input px-4 py-1.5 text-xs transition-colors hover:bg-muted"
+              title="Réapplique les règles actuelles (par défaut + tiennes) aux transactions non catégorisées"
+            >
+              ↻ Recatégoriser
+            </BoutonEnvoi>
+          </form>
+        </div>
+        {sp.recategorized !== undefined && (
+          <p className="rounded-2xl border border-border bg-card px-4 py-2 text-sm text-muted-foreground">
+            {sp.recategorized === "0"
+              ? "Aucune transaction en attente ne correspond aux règles actuelles."
+              : `${sp.recategorized} transaction${Number(sp.recategorized) > 1 ? "s" : ""} catégorisée${Number(sp.recategorized) > 1 ? "s" : ""} automatiquement.`}
+          </p>
+        )}
+        {nonCategorisees.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Tout est catégorisé.</p>
+        ) : (
+          <>
+            {groupes.length > 0 && (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Par commerçant : une catégorie choisie ici crée une règle et s&apos;applique à tout le groupe, et aux
+                  mois suivants.
+                </p>
+                <GroupesACategoriser groupes={groupes} categories={categories} />
+              </>
+            )}
+            <details>
+              <summary className="cursor-pointer text-sm">Voir les transactions une par une</summary>
+              <div className="mt-3">
+                <ListeTransactions transactions={nonCategorisees} categories={categories} />
+              </div>
+            </details>
+          </>
+        )}
+      </section>
+
+      {misesDeCote.length > 0 && (
+        <details id="mises-de-cote" className="scroll-mt-6">
+          <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+            Mises de côté · {misesDeCote.length} transaction{misesDeCote.length > 1 ? "s" : ""}, hors budget et analyses
+          </summary>
+          <div className="mt-3">
+            <ListeTransactions transactions={misesDeCote} categories={categories} />
+          </div>
+        </details>
+      )}
+
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">Comptes pris en compte</h2>
@@ -475,7 +539,7 @@ export default async function BudgetPage({
             </div>
           )}
           <p className="text-xs text-muted-foreground">
-            Modifiable depuis la fiche de chaque compte (&laquo;&nbsp;Compte de la vie courante&nbsp;&raquo;).
+            Modifiable dans l&apos;onglet Paramètres de chaque compte (&laquo;&nbsp;Compte de la vie courante&nbsp;&raquo;).
           </p>
         </div>
       </div>

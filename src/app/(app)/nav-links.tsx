@@ -67,14 +67,6 @@ const ICONES = {
       <path d="M10 20v-5.5h4V20" />
     </>
   ),
-  transactions: (
-    <>
-      <path d="M4 8h15.5" />
-      <path d="M16 4.5 19.5 8 16 11.5" />
-      <path d="M20 16H4.5" />
-      <path d="M8 12.5 4.5 16 8 19.5" />
-    </>
-  ),
 };
 
 function Icone({ nom }: { nom: keyof typeof ICONES }) {
@@ -105,7 +97,6 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/projection", label: "Projection", icon: "projection" },
   { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
   { href: "/valorisation", label: "Valorisation", icon: "valorisation" },
-  { href: "/transactions", label: "Transactions", icon: "transactions" },
   { href: "/parametres", label: "Paramètres", icon: "parametres" },
 ];
 

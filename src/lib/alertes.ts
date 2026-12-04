@@ -34,7 +34,7 @@ export function alertesPlafonds(
 
 // Sorties d'au moins `seuil` euros parmi les nouvelles transactions.
 export function alertesDepenses(
-  transactions: { id: string; label: string; amount: number; compte: string }[],
+  transactions: { id: string; label: string; amount: number; compte: string; accountId: string }[],
   seuil: number
 ): Alerte[] {
   return transactions
@@ -43,6 +43,6 @@ export function alertesDepenses(
       cle: `depense:${t.id}`,
       titre: `Dépense de ${formatEUR(-t.amount)}`,
       corps: `${t.label} · ${t.compte}`,
-      url: "/transactions",
+      url: `/comptes/${t.accountId}?onglet=transactions`,
     }));
 }

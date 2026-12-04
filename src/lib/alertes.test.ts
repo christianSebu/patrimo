@@ -31,13 +31,15 @@ test("alertes de plafond : une catégorie plafonnée sans dépense ne déclenche
 test("dépense inhabituelle : seulement les sorties d'au moins le seuil", () => {
   const alertes = alertesDepenses(
     [
-      { id: "t1", label: "Carte · garage", amount: -450, compte: "Compte courant" },
-      { id: "t2", label: "Carte · boulangerie", amount: -4.2, compte: "Compte courant" },
-      { id: "t3", label: "Salaire", amount: 3200, compte: "Compte courant" },
-      { id: "t4", label: "Prélèvement assurance", amount: -300, compte: "Compte courant" },
+      { id: "t1", label: "Carte · garage", amount: -450, compte: "Compte courant", accountId: "c1" },
+      { id: "t2", label: "Carte · boulangerie", amount: -4.2, compte: "Compte courant", accountId: "c1" },
+      { id: "t3", label: "Salaire", amount: 3200, compte: "Compte courant", accountId: "c1" },
+      { id: "t4", label: "Prélèvement assurance", amount: -300, compte: "Compte courant", accountId: "c1" },
     ],
     300
   );
   assert.deepEqual(alertes.map((a) => a.cle), ["depense:t1", "depense:t4"]);
   assert.equal(alertes[0].titre, `Dépense de ${formatEUR(450)}`);
+  // La notification ouvre les transactions du compte concerné.
+  assert.equal(alertes[0].url, "/comptes/c1?onglet=transactions");
 });

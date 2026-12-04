@@ -273,7 +273,7 @@ export default async function Home({
         <Carte ordre={5} className="xl:col-span-4">
           <Titre>Santé financière</Titre>
           {health.nonCategorisees > 0 && (
-            <Link href="/transactions?uncategorized=1" className="mt-1 block text-xs text-alerte hover:underline">
+            <Link href="/budget#a-categoriser" className="mt-1 block text-xs text-alerte hover:underline">
               {health.nonCategorisees} transaction{health.nonCategorisees > 1 ? "s" : ""} non catégorisée
               {health.nonCategorisees > 1 ? "s" : ""} sur 3 mois : indicateurs sous-estimés
             </Link>
@@ -281,8 +281,8 @@ export default async function Home({
           {santeVide ? (
             <p className="mt-3 text-sm text-muted-foreground">
               Pas encore assez de transactions catégorisées — catégorise-les depuis{" "}
-              <Link href="/transactions" className="underline">
-                Transactions
+              <Link href="/budget#a-categoriser" className="underline">
+                Budget
               </Link>
               .
             </p>
