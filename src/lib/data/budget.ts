@@ -42,7 +42,6 @@ export type BudgetOverview = {
   revenuAttendu: number | null;
   categoriesDepense: { id: string; name: string }[];
   includedAccounts: BudgetAccountSummary[];
-  excludedAccounts: BudgetAccountSummary[];
 };
 
 const vide: AgregatBudget = { revenus: 0, depenses: 0, epargne: 0, parCategorie: [] };
@@ -62,19 +61,15 @@ export async function getBudgetOverview(filter: OwnerFilter, periode: Periode): 
     periode.type === "mois" ? prisma.budgetMois.findUnique({ where: { vue_mois: { vue: filter, mois: periode.mois } } }) : null,
   ]);
 
-  const includedAccounts: BudgetAccountSummary[] = [];
-  const excludedAccounts: BudgetAccountSummary[] = [];
-  for (const a of accounts) {
-    const summary = { id: a.id, label: a.label, institutionName: a.institution.name, includeInBudget: a.includeInBudget };
-    (a.includeInBudget ? includedAccounts : excludedAccounts).push(summary);
-  }
+  const includedAccounts: BudgetAccountSummary[] = accounts
+    .filter((a) => a.includeInBudget)
+    .map((a) => ({ id: a.id, label: a.label, institutionName: a.institution.name, includeInBudget: a.includeInBudget }));
 
   const base = {
     plafonds: new Map(plafondsMois.map((p) => [p.categoryId, Number(p.montant)])),
     revenuAttendu: budgetMois ? Number(budgetMois.revenuAttendu) : null,
     categoriesDepense,
     includedAccounts,
-    excludedAccounts,
   };
   const accountIds = includedAccounts.map((a) => a.id);
   if (accountIds.length === 0)

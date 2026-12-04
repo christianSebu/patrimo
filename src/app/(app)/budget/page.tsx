@@ -211,8 +211,7 @@ export default async function BudgetPage({
         description={
           <>
             Calculé uniquement sur les comptes de la vie courante — {overview.includedAccounts.length} compte
-            {overview.includedAccounts.length > 1 ? "s" : ""} pris en compte, {overview.excludedAccounts.length} exclu
-            {overview.excludedAccounts.length > 1 ? "s" : ""}.
+            {overview.includedAccounts.length > 1 ? "s" : ""} pris en compte.
           </>
         }
       >
@@ -515,22 +514,6 @@ export default async function BudgetPage({
           ) : (
             <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
               {overview.includedAccounts.map((a) => (
-                <Link key={a.id} href={`/comptes/${a.id}`} className="flex items-center justify-between px-3 py-2 transition-colors hover:bg-muted">
-                  <span>{a.label}</span>
-                  <span className="text-muted-foreground">{a.institutionName}</span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="space-y-2">
-          <h2 className="text-sm font-medium text-muted-foreground">Comptes exclus</h2>
-          {overview.excludedAccounts.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Aucun.</p>
-          ) : (
-            <div className="divide-y divide-border rounded-card border border-border bg-card text-sm shadow-[var(--shadow-card)]">
-              {overview.excludedAccounts.map((a) => (
                 <Link key={a.id} href={`/comptes/${a.id}`} className="flex items-center justify-between px-3 py-2 transition-colors hover:bg-muted">
                   <span>{a.label}</span>
                   <span className="text-muted-foreground">{a.institutionName}</span>
