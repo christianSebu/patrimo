@@ -31,15 +31,23 @@ test("alertes de plafond : une catégorie plafonnée sans dépense ne déclenche
 test("dépense inhabituelle : seulement les sorties d'au moins le seuil", () => {
   const alertes = alertesDepenses(
     [
-      { id: "t1", label: "Carte · garage", amount: -450, compte: "Compte courant", accountId: "c1" },
-      { id: "t2", label: "Carte · boulangerie", amount: -4.2, compte: "Compte courant", accountId: "c1" },
-      { id: "t3", label: "Salaire", amount: 3200, compte: "Compte courant", accountId: "c1" },
-      { id: "t4", label: "Prélèvement assurance", amount: -300, compte: "Compte courant", accountId: "c1" },
+      { id: "t1", label: "Carte · garage", amount: -450, compte: "Compte courant", accountId: "c1", bookingDate: new Date("2026-12-03") },
+      { id: "t2", label: "Carte · boulangerie", amount: -4.2, compte: "Compte courant", accountId: "c1", bookingDate: new Date("2026-12-03") },
+      { id: "t3", label: "Salaire", amount: 3200, compte: "Compte courant", accountId: "c1", bookingDate: new Date("2026-12-03") },
+      { id: "t4", label: "Prélèvement assurance", amount: -300, compte: "Compte courant", accountId: "c1", bookingDate: new Date("2026-12-03") },
     ],
     300
   );
-  assert.deepEqual(alertes.map((a) => a.cle), ["depense:t1", "depense:t4"]);
+  assert.deepEqual(alertes.map((a) => a.cle), [
+    "depense:c1:2026-12-03:-450.00:Carte · garage",
+    "depense:c1:2026-12-03:-300.00:Prélèvement assurance",
+  ]);
   assert.equal(alertes[0].titre, `Dépense de ${formatEUR(450)}`);
   // La notification ouvre les transactions du compte concerné.
   assert.equal(alertes[0].url, "/comptes/c1?onglet=transactions");
+});
+
+test("dépense en attente recréée à chaque synchro (nouvel id) : même alerte, envoyée une fois", () => {
+  const op = (id: string) => ({ id, label: "Carte · garage", amount: -450, compte: "CB", accountId: "c1", bookingDate: new Date("2026-12-03") });
+  assert.equal(alertesDepenses([op("lundi")], 300)[0].cle, alertesDepenses([op("mardi")], 300)[0].cle);
 });

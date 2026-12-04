@@ -34,13 +34,14 @@ export function alertesPlafonds(
 
 // Sorties d'au moins `seuil` euros parmi les nouvelles transactions.
 export function alertesDepenses(
-  transactions: { id: string; label: string; amount: number; compte: string; accountId: string }[],
+  transactions: { id: string; label: string; amount: number; compte: string; accountId: string; bookingDate: Date }[],
   seuil: number
 ): Alerte[] {
   return transactions
     .filter((t) => t.amount <= -seuil)
     .map((t) => ({
-      cle: `depense:${t.id}`,
+      // Pas l'id : une opération en attente est recréée (nouvel id) à chaque synchro.
+      cle: `depense:${t.accountId}:${t.bookingDate.toISOString().slice(0, 10)}:${t.amount.toFixed(2)}:${t.label}`,
       titre: `Dépense de ${formatEUR(-t.amount)}`,
       corps: `${t.label} · ${t.compte}`,
       url: `/comptes/${t.accountId}?onglet=transactions`,
