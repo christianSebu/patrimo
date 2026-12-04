@@ -123,6 +123,15 @@ const COINGECKO_ID: Record<CryptoChain, string> = {
   XRP: "ripple",
 };
 
+// Crypto d'une position saisie dans un compte (crypto détenue sur une
+// plateforme, sans adresse de wallet) : code Trade Republic « XF000BTC0017 »
+// ou symbole seul « BTC ». null pour un vrai ISIN : cours Boursorama.
+export function chaineDepuisCode(code: string): CryptoChain | null {
+  const symbole = code.trim().toUpperCase().match(/^(?:XF000([A-Z]{3})\d{4}|([A-Z]{3}))$/);
+  const chaine = symbole?.[1] ?? symbole?.[2];
+  return chaine && chaine in COINGECKO_ID ? (chaine as CryptoChain) : null;
+}
+
 export async function getEurPrice(chain: CryptoChain): Promise<number> {
   const id = COINGECKO_ID[chain];
   const res = await fetch(

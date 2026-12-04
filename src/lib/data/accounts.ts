@@ -3,7 +3,7 @@ import { jourParis } from "@/lib/budget-calcul";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 import { defaultAssetClassNameFor, inclusDansBudgetParDefaut } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
-import { getChainBalance, getEurPrice } from "@/lib/wallet/client";
+import { getChainBalance, getEurPrice, chaineDepuisCode } from "@/lib/wallet/client";
 import { getEurQuoteForIsin } from "@/lib/prices/boursorama";
 
 export async function listOwners() {
@@ -400,7 +400,9 @@ export async function refreshAccountPositions(accountId: string): Promise<Refres
 
   for (const holding of holdings) {
     try {
-      const quote = await getEurQuoteForIsin(holding.isin!);
+      // Crypto détenue sur une plateforme (Trade Republic…) : cours CoinGecko.
+      const chaine = chaineDepuisCode(holding.isin!);
+      const quote = chaine ? { price: await getEurPrice(chaine), fraisCourants: null } : await getEurQuoteForIsin(holding.isin!);
       const quantity = Number(holding.quantity ?? 0);
       const totalValue = quantity * quote.price;
       await prisma.holding.update({

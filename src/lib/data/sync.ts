@@ -72,7 +72,9 @@ export async function runDailySync(): Promise<DailySyncReport> {
         connection: { status: { not: "EXPIRED" } },
       },
     }),
-    prisma.account.findMany({ where: { accountType: "CRYPTO", isActive: true } }),
+    // Wallets seulement : une crypto détenue sur une plateforme (sans adresse)
+    // est une position, rafraîchie avec les autres ci-dessous.
+    prisma.account.findMany({ where: { accountType: "CRYPTO", isActive: true, cryptoAddress: { not: null } } }),
     // PEA/assurance-vie/PER avec au moins une position ISIN saisie
     // manuellement (pas de DSP2 pour le détail des lignes) — cf.
     // src/lib/prices/boursorama.ts.

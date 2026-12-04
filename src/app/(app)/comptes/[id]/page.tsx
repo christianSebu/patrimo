@@ -82,7 +82,11 @@ export default async function CompteDetailPage({
     : null;
   const coutFraisFonds = lignesAvecFrais.reduce((s, h) => s + (Number(h.totalValue) * Number(h.fraisCourants)) / 100, 0);
   const isCrypto = account.accountType === "CRYPTO";
+  // Wallet suivi par son adresse, ou crypto détenue sur une plateforme (Trade
+  // Republic…) suivie ligne par ligne, comme un compte-titres.
+  const isWallet = isCrypto && account.cryptoAddress !== null;
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
+  const avecPositions = isInvestment || (isCrypto && !isWallet);
   const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
   // Un seul holding par wallet crypto (cf. refreshCryptoBalance), quantité
   // en unité native (BTC/ETH/SOL/XRP), jamais affichée jusqu'ici — seule la
@@ -194,7 +198,7 @@ export default async function CompteDetailPage({
           </p>
         )}
 
-        {isCrypto && (
+        {isWallet && (
           <div className="space-y-2">
             <div className="flex items-center justify-between gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
               <div className="min-w-0">
@@ -224,7 +228,7 @@ export default async function CompteDetailPage({
           </div>
         )}
 
-        {isInvestment && (
+        {avecPositions && (
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-medium text-muted-foreground">Positions</h2>
@@ -408,11 +412,11 @@ export default async function CompteDetailPage({
 
             <form action={boundAddPosition} className="flex flex-wrap items-end gap-2">
               <div className="space-y-1">
-                <label className="text-xs font-medium">ISIN</label>
+                <label className="text-xs font-medium">{isCrypto ? "Crypto (BTC, ETH, SOL, XRP)" : "ISIN"}</label>
                 <input
                   name="isin"
                   required
-                  placeholder="IE00B4L5Y983"
+                  placeholder={isCrypto ? "BTC" : "IE00B4L5Y983"}
                   className="w-36 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
                 />
               </div>
@@ -455,6 +459,7 @@ export default async function CompteDetailPage({
               </BoutonEnvoi>
             </form>
             <p className="text-xs text-muted-foreground">
+              {isCrypto && "Cours des cryptos récupéré chaque matin sur CoinGecko. "}
               Prix récupéré automatiquement sur Boursorama à partir de l&apos;ISIN (cotation en euros) — pas de DSP2
               disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité et PRU (prix de revient unitaire, sur
               le relevé de ta banque) modifiables dans le tableau, validés par OK. Sans PRU, aucune plus-value n&apos;est
