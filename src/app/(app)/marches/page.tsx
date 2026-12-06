@@ -9,11 +9,13 @@ const INDICES = [
   ["CAC40", "CAC 40"],
   ["SBF120", "SBF 120"],
   ["SX5E", "Euro Stoxx 50"],
+  ["SXXP", "Stoxx Europe 600"],
   ["DAX", "DAX"],
   ["UK100", "FTSE 100"],
   ["SPX500", "S&P 500"],
   ["NASDAQ100", "Nasdaq 100"],
   ["DJDJI", "Dow Jones"],
+  ["NI225", "Nikkei 225"],
 ] as const;
 
 const VUES = { indices: "Indices", crypto: "Cryptos", portefeuille: "Mon portefeuille" } as const;
