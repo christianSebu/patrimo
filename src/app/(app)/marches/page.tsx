@@ -56,7 +56,7 @@ export default async function MarchesPage({
               />
             </div>
           </div>
-          <div className="h-[70vh] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
+          <div className="h-[calc(100dvh-17rem)] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
             <HeatmapTradingView marche="actions" indice={indice} />
           </div>
           <p className="text-xs text-muted-foreground">Données TradingView, en différé. Regroupées par secteur ; molette ou pincement pour zoomer.</p>
@@ -65,7 +65,7 @@ export default async function MarchesPage({
 
       {vue === "crypto" && (
         <>
-          <div className="h-[70vh] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
+          <div className="h-[calc(100dvh-17rem)] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
             <HeatmapTradingView marche="crypto" />
           </div>
           <p className="text-xs text-muted-foreground">Données TradingView : variation sur 24 h, taille selon la capitalisation.</p>

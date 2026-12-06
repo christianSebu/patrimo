@@ -37,7 +37,7 @@ export function CartePlacements({ groupes, echelle }: { groupes: GroupePlacement
 
   return (
     <div className="space-y-2">
-      <div ref={zone} className="relative h-[60vh] min-h-96 overflow-hidden rounded-card" role="img" aria-label="Carte des placements par enveloppe">
+      <div ref={zone} className="relative h-[calc(100dvh-19rem)] min-h-96 overflow-hidden rounded-card" role="img" aria-label="Carte des placements par enveloppe">
         {blocs.map((bloc, g) => {
           const groupe = groupes[g];
           const avecEntete = bloc.h > ENTETE * 2.5;
