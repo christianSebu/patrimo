@@ -5,13 +5,13 @@ import { carteParEnveloppe, type ModeCarte } from "@/lib/carte-placements";
 import { lignesPlacements } from "@/lib/data/carte-placements";
 
 // Indices proposés par la carte de TradingView (codes vérifiés le 06/12/2026).
+// Pas de FTSE 100 : la version intégrée le remplace toujours par le S&P 500.
 const INDICES = [
   ["CAC40", "CAC 40"],
   ["SBF120", "SBF 120"],
   ["SX5E", "Euro Stoxx 50"],
   ["SXXP", "Stoxx Europe 600"],
   ["DAX", "DAX"],
-  ["UK100", "FTSE 100"],
   ["SPX500", "S&P 500"],
   ["NASDAQ100", "Nasdaq 100"],
   ["DJDJI", "Dow Jones"],

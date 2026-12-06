@@ -11,6 +11,16 @@ const PAGES = {
   crypto: "https://www.tradingview-widget.com/embed-widget/crypto-coins-heatmap/?locale=fr",
 };
 
+// La carte lit l'indice, la taille, la couleur et le regroupement dans
+// l'adresse (dataset, size, color, group) avant le hash : sans eux, elle
+// retombe sur le S&P 500.
+function parametres(r: { dataSource?: string; blockSize: string; blockColor: string; grouping?: string }): string {
+  const p = new URLSearchParams({ size: r.blockSize, color: r.blockColor });
+  if (r.dataSource) p.set("dataset", r.dataSource);
+  if (r.grouping) p.set("group", r.grouping);
+  return p.toString();
+}
+
 function themeCourant(): "dark" | "light" {
   const force = document.documentElement.getAttribute("data-theme");
   if (force === "dark" || force === "light") return force;
@@ -44,7 +54,7 @@ export function HeatmapTradingView({ marche, indice }: { marche: "actions" | "cr
     <iframe
       key={`${marche}-${indice}-${theme}`}
       title={marche === "actions" ? `Carte du marché : ${indice}` : "Carte du marché des cryptos"}
-      src={`${PAGES[marche]}#${encodeURIComponent(JSON.stringify(reglages))}`}
+      src={`${PAGES[marche]}&${parametres(reglages)}#${encodeURIComponent(JSON.stringify(reglages))}`}
       className="block h-full w-full border-0"
     />
   );
