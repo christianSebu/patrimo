@@ -9,6 +9,7 @@ import {
   setPropertyActive,
   deletePropertyIfEmpty,
   estimatePropertyViaEstima,
+  submitPropertyValuations,
 } from "@/lib/data/properties";
 import type { EstimaPropertyType, EstimaPropertyCondition } from "@/generated/prisma/enums";
 
@@ -127,4 +128,15 @@ export async function deletePropertyAction(propertyId: string) {
   await deletePropertyIfEmpty(propertyId);
   revalidatePath("/biens");
   redirect("/biens");
+}
+
+// Valeur saisie à la main (ex-page Valorisation), datée du jour.
+export async function valoriserBienAction(propertyId: string, formData: FormData) {
+  await exigerSession();
+  const brut = String(formData.get("value") ?? "").replace(/\s/g, "").replace(",", ".");
+  const value = Number(brut);
+  if (brut === "" || !Number.isFinite(value) || value < 0) throw new Error("Merci de saisir une valeur.");
+  await submitPropertyValuations([{ propertyId, value }]);
+  revalidatePath("/actifs");
+  revalidatePath(`/biens/${propertyId}`);
 }

@@ -38,14 +38,6 @@ export async function listProperties() {
   });
 }
 
-export async function listPropertiesForValuation() {
-  return prisma.property.findMany({
-    where: { isActive: true },
-    include: { owner: true },
-    orderBy: [{ owner: { type: "asc" } }, { label: "asc" }],
-  });
-}
-
 export type CreatePropertyInput = {
   ownerId: string;
   label: string;

@@ -60,13 +60,6 @@ const ICONES = {
       <path d="M9.5 12.5h5M9.5 16h5" />
     </>
   ),
-  valorisation: (
-    <>
-      <path d="M3.5 10.5 12 3.5l8.5 7" />
-      <path d="M5.5 9v11h13V9" />
-      <path d="M10 20v-5.5h4V20" />
-    </>
-  ),
 };
 
 function Icone({ nom }: { nom: keyof typeof ICONES }) {
@@ -96,7 +89,6 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/recurrents", label: "Récurrents", icon: "recurrents" },
   { href: "/projection", label: "Projection", icon: "projection" },
   { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
-  { href: "/valorisation", label: "Valorisation", icon: "valorisation" },
   { href: "/parametres", label: "Paramètres", icon: "parametres" },
 ];
 

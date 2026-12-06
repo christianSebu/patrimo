@@ -1,14 +1,6 @@
 import { prisma } from "@/lib/db";
 import { defaultAssetClassNameFor } from "@/lib/account-labels";
 
-export async function listManualAccountsForValuation() {
-  return prisma.account.findMany({
-    where: { feedMode: "MANUAL", isActive: true },
-    include: { owner: true, institution: true },
-    orderBy: [{ owner: { type: "asc" } }, { label: "asc" }],
-  });
-}
-
 export type ValuationEntry = { accountId: string; balance: number };
 
 // "Tout valider" (spec §6.2) : crée un BALANCE_SNAPSHOT daté du jour pour

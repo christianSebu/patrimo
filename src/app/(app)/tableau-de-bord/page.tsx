@@ -165,16 +165,17 @@ export default async function Home({
             );
           })}
           {staleWarnings.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-              <span>
-                À valoriser :{" "}
-                {staleWarnings
-                  .map((a) => `${a.label} (${a.lastValuedAt ? `depuis le ${formatDate(a.lastValuedAt)}` : "jamais"})`)
-                  .join(" · ")}
-              </span>
-              <Link href="/valorisation" className="shrink-0 rounded-full border border-current px-3 py-0.5 text-xs">
-                Valoriser
-              </Link>
+            <div>
+              À valoriser :{" "}
+              {staleWarnings.map((a, i) => (
+                <span key={a.id}>
+                  {i > 0 && " · "}
+                  <Link href={`/comptes/${a.id}`} className="underline">
+                    {a.label}
+                  </Link>{" "}
+                  ({a.lastValuedAt ? `depuis le ${formatDate(a.lastValuedAt)}` : "jamais"})
+                </span>
+              ))}
             </div>
           )}
         </div>

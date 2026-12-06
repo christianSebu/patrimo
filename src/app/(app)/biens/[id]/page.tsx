@@ -11,8 +11,10 @@ import {
   setPropertyActiveAction,
   deletePropertyAction,
   estimatePropertyAction,
+  valoriserBienAction,
 } from "../actions";
 import { EstimaFields } from "@/components/estima-fields";
+import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete } from "@/components/mise-en-page";
 
 export default async function BienDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -53,6 +55,18 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
           valeur={Number(property.currentValue)}
           restesDus={property.loans.map((loan) => currentRemainingCapital(loan))}
         />
+        <form action={valoriserBienAction.bind(null, property.id)} className="mt-3 flex items-center gap-2">
+          <input
+            name="value"
+            type="text"
+            inputMode="decimal"
+            required
+            aria-label="Nouvelle valeur du bien"
+            placeholder="Nouvelle valeur (€)"
+            className="w-full rounded-lg border border-input bg-transparent px-3 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+          />
+          <BoutonEnvoi className="shrink-0 rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted">Valoriser</BoutonEnvoi>
+        </form>
         <form
           action={async () => {
             "use server";

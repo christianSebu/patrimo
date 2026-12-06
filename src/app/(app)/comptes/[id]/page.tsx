@@ -19,6 +19,7 @@ import {
   refreshCryptoBalanceAction,
   reconnectAccountAction,
   synchroniserCompteAction,
+  valoriserCompteAction,
   addPositionAction,
   deletePositionAction,
   updatePositionQuantityAction,
@@ -87,6 +88,8 @@ export default async function CompteDetailPage({
   const isWallet = isCrypto && account.cryptoAddress !== null;
   const isInvestment = categoryForAccountType(account.accountType) === "INVESTISSEMENTS";
   const avecPositions = isInvestment || (isCrypto && !isWallet);
+  // Compte manuel sans lignes ni wallet (livret…) : solde saisi à la main.
+  const soldeManuel = account.feedMode === "MANUAL" && !isCrypto && !account.holdings.some((h) => h.isin);
   const cashHolding = account.holdings.find((h) => h.isin === null && h.assetClass.bucket === "LIQUIDITES");
   // Un seul holding par wallet crypto (cf. refreshCryptoBalance), quantité
   // en unité native (BTC/ETH/SOL/XRP), jamais affichée jusqu'ici — seule la
@@ -165,6 +168,20 @@ export default async function CompteDetailPage({
           <div className="text-xs text-muted-foreground">
             {account.lastValuedAt ? `au ${formatDate(account.lastValuedAt)}` : "jamais valorisé"}
           </div>
+          {soldeManuel && (
+            <form action={valoriserCompteAction.bind(null, account.id)} className="mt-3 flex items-center gap-2">
+              <input
+                name="balance"
+                type="text"
+                inputMode="decimal"
+                required
+                aria-label="Nouveau solde du compte"
+                placeholder="Nouveau solde (€)"
+                className="w-full rounded-lg border border-input bg-transparent px-3 py-1.5 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+              />
+              <BoutonEnvoi className="shrink-0 rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted">Mettre à jour</BoutonEnvoi>
+            </form>
+          )}
           {account.feedMode === "API_SYNC" && !isCrypto && (
             <div className="mt-4 flex flex-wrap gap-2">
               <form action={synchroniserCompteAction.bind(null, account.id)}>

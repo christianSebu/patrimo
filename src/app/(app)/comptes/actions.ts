@@ -23,6 +23,7 @@ import { startConnection } from "@/lib/data/connections";
 import { synchroniserCompteBancaire } from "@/lib/data/sync";
 import { validateAddressForChain } from "@/lib/wallet/client";
 import { getBaseUrl } from "@/lib/base-url";
+import { submitValuations } from "@/lib/data/valuations";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 
 function parseOptionalNumber(value: FormDataEntryValue | null): number | undefined {
@@ -266,4 +267,15 @@ export async function refreshPositionsAction(accountId: string) {
     redirect(`/comptes/${accountId}?positionError=${encodeURIComponent(message)}`);
   }
   redirect(`/comptes/${accountId}`);
+}
+
+// Solde saisi à la main d'un compte manuel sans lignes (livret…), ex-page Valorisation.
+export async function valoriserCompteAction(accountId: string, formData: FormData) {
+  await exigerSession();
+  const brut = String(formData.get("balance") ?? "").replace(/\s/g, "").replace(",", ".");
+  const balance = Number(brut);
+  if (brut === "" || !Number.isFinite(balance)) throw new Error("Merci de saisir un solde.");
+  await submitValuations([{ accountId, balance }]);
+  revalidatePath("/comptes");
+  revalidatePath(`/comptes/${accountId}`);
 }
