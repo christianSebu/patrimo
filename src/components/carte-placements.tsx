@@ -19,7 +19,21 @@ function couleur(variation: number | null, echelle: number): string {
 const pourcent = (v: number | null) =>
   v === null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
 
-export function CartePlacements({ groupes, echelle }: { groupes: GroupePlacement[]; echelle: number }) {
+// Capitalisation d'une société (carte d'un indice) : publique, jamais masquée.
+const milliards = (v: number) => `${(v / 1e9).toLocaleString("fr-FR", { maximumFractionDigits: v < 1e10 ? 1 : 0 })} Md€`;
+
+export function CartePlacements({
+  groupes,
+  echelle,
+  valeur = "montant",
+  libelle = "Carte des placements par enveloppe",
+}: {
+  groupes: GroupePlacement[];
+  echelle: number;
+  // « montant » : valeur d'une ligne du patrimoine (masquée en mode confidentialité).
+  valeur?: "montant" | "capitalisation";
+  libelle?: string;
+}) {
   const zone = useRef<HTMLDivElement>(null);
   const [taille, setTaille] = useState({ w: 0, h: 0 });
   const [choisie, setChoisie] = useState<CasePlacement | null>(null);
@@ -37,7 +51,7 @@ export function CartePlacements({ groupes, echelle }: { groupes: GroupePlacement
 
   return (
     <div className="space-y-2">
-      <div ref={zone} className="relative h-[calc(100dvh-19rem)] min-h-96 overflow-hidden rounded-card" role="img" aria-label="Carte des placements par enveloppe">
+      <div ref={zone} className="relative h-[calc(100dvh-19rem)] min-h-96 overflow-hidden rounded-card" role="img" aria-label={libelle}>
         {blocs.map((bloc, g) => {
           const groupe = groupes[g];
           const avecEntete = bloc.h > ENTETE * 2.5;
@@ -96,7 +110,7 @@ export function CartePlacements({ groupes, echelle }: { groupes: GroupePlacement
           <>
             <span className="font-medium">{choisie.name}</span>
             <span className="text-muted-foreground"> · {choisie.enveloppe} · </span>
-            <Amount value={choisie.size} />
+            {valeur === "montant" ? <Amount value={choisie.size} /> : milliards(choisie.size)}
             <span className={choisie.variation === null ? "text-muted-foreground" : choisie.variation < 0 ? "text-negatif" : "text-positif"}>
               {" "}
               · {pourcent(choisie.variation)}

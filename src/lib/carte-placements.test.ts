@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carteParEnveloppe, disposer, type LignePlacement } from "./carte-placements";
+import { carteParEnveloppe, carteParSecteur, disposer, type LignePlacement } from "./carte-placements";
 
 const l = (o: Partial<LignePlacement>): LignePlacement => ({
   enveloppe: "PEA",
@@ -47,4 +47,23 @@ test("disposition : aires proportionnelles aux valeurs, cases dans la zone, sans
 test("disposition : rien à placer, ou total nul", () => {
   assert.deepEqual(disposer([], { x: 0, y: 0, w: 1, h: 1 }), []);
   assert.deepEqual(disposer([0], { x: 0, y: 0, w: 1, h: 1 }), [{ x: 0, y: 0, w: 0, h: 0 }]);
+});
+
+test("carte d'un indice : par secteur, plus gros secteur d'abord, sociétés sans capitalisation écartées", () => {
+  const carte = carteParSecteur([
+    { ticker: "OR", nom: "L'Oréal", secteur: "Consommation", capitalisation: 246e9, variation: 1.46 },
+    { ticker: "MC", nom: "LVMH", secteur: "Consommation", capitalisation: 300e9, variation: -0.5 },
+    { ticker: "SU", nom: "Schneider", secteur: "Industrie", capitalisation: 130e9, variation: null },
+    { ticker: "X", nom: "Sans cap", secteur: null, capitalisation: null, variation: 1 },
+  ]);
+  assert.deepEqual(carte.map((g) => g.name), ["Consommation", "Industrie"]);
+  assert.deepEqual(carte[0].children.map((c) => [c.name, c.enveloppe, c.variation]), [
+    ["MC", "LVMH", -0.5],
+    ["OR", "L'Oréal", 1.46],
+  ]);
+});
+
+test("carte d'un indice : code chiffré (Tokyo) remplacé par le nom de la société", () => {
+  const [g] = carteParSecteur([{ ticker: "8306", nom: "Mitsubishi UFJ", secteur: "Finance", capitalisation: 1e11, variation: -2.5 }]);
+  assert.equal(g.children[0].name, "Mitsubishi UFJ");
 });

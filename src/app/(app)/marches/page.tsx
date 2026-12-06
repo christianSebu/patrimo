@@ -1,21 +1,26 @@
 import { EnTete, Selecteur } from "@/components/mise-en-page";
 import { HeatmapTradingView } from "@/components/heatmap-tradingview";
 import { CartePlacements } from "@/components/carte-placements";
-import { carteParEnveloppe, type ModeCarte } from "@/lib/carte-placements";
+import { carteParEnveloppe, carteParSecteur, type ModeCarte } from "@/lib/carte-placements";
 import { lignesPlacements } from "@/lib/data/carte-placements";
+import { chargerIndice } from "@/lib/indices-marche";
 
-// Indices proposés par la carte de TradingView (codes vérifiés le 06/12/2026).
-// Pas de FTSE 100 : la version intégrée le remplace toujours par le S&P 500.
+// Indices de la page. « tradingview » : carte intégrée de TradingView (seuls
+// les indices que sa version gratuite a le droit d'afficher) ; « maison » :
+// carte dessinée ici à partir de leur service de cours (Euronext, Stoxx, Tokyo).
 const INDICES = [
-  ["CAC40", "CAC 40"],
-  ["SBF120", "SBF 120"],
-  ["SX5E", "Euro Stoxx 50"],
-  ["SXXP", "Stoxx Europe 600"],
-  ["DAX", "DAX"],
-  ["SPX500", "S&P 500"],
-  ["NASDAQ100", "Nasdaq 100"],
-  ["DJDJI", "Dow Jones"],
-  ["NI225", "Nikkei 225"],
+  ["CAC40", "CAC 40", "maison"],
+  ["SBF120", "SBF 120", "maison"],
+  ["SX5E", "Euro Stoxx 50", "maison"],
+  ["SXXP", "Stoxx Europe 600", "maison"],
+  ["DAX", "DAX", "tradingview"],
+  ["FTSEMIB", "FTSE MIB", "tradingview"],
+  ["IBEX35", "IBEX 35", "tradingview"],
+  ["SIXSMI", "SMI", "tradingview"],
+  ["SPX500", "S&P 500", "tradingview"],
+  ["NASDAQ100", "Nasdaq 100", "tradingview"],
+  ["DJDJI", "Dow Jones", "tradingview"],
+  ["NI225", "Nikkei 225", "maison"],
 ] as const;
 
 const VUES = { indices: "Indices", crypto: "Cryptos", portefeuille: "Mon portefeuille" } as const;
@@ -31,7 +36,15 @@ export default async function MarchesPage({
 }) {
   const sp = await searchParams;
   const vue: Vue = sp.vue && sp.vue in VUES ? (sp.vue as Vue) : "indices";
-  const indice = INDICES.find(([code]) => code === sp.indice)?.[0] ?? "CAC40";
+  const [indice, nomIndice, sourceIndice] = INDICES.find(([code]) => code === sp.indice) ?? INDICES[0];
+  // Carte maison : une erreur du service de cours s'affiche à la place de la carte.
+  const carteIndice =
+    vue === "indices" && sourceIndice === "maison"
+      ? await chargerIndice(indice).then(
+          (societes) => ({ groupes: carteParSecteur(societes), erreur: null }),
+          (e: unknown) => ({ groupes: [], erreur: e instanceof Error ? e.message : "Erreur inconnue." })
+        )
+      : null;
   const mode: ModeCarte = sp.mode === "achat" ? "achat" : "jour";
   const groupes = vue === "portefeuille" ? carteParEnveloppe(await lignesPlacements(), mode) : [];
 
@@ -58,10 +71,23 @@ export default async function MarchesPage({
               />
             </div>
           </div>
-          <div className="h-[calc(100dvh-17rem)] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
-            <HeatmapTradingView marche="actions" indice={indice} />
-          </div>
-          <p className="text-xs text-muted-foreground">Données TradingView, en différé. Regroupées par secteur ; molette ou pincement pour zoomer.</p>
+          {carteIndice ? (
+            carteIndice.erreur ? (
+              <p className="rounded-2xl border border-destructive/30 bg-destructive/10 px-4 py-2 text-sm text-destructive">
+                Carte du {nomIndice} indisponible : {carteIndice.erreur}
+              </p>
+            ) : (
+              <CartePlacements groupes={carteIndice.groupes} echelle={3} valeur="capitalisation" libelle={`Carte du ${nomIndice} par secteur`} />
+            )
+          ) : (
+            <div className="h-[calc(100dvh-17rem)] min-h-[480px] overflow-hidden rounded-card border border-border bg-card">
+              <HeatmapTradingView marche="actions" indice={indice} />
+            </div>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Données TradingView, en différé. Regroupées par secteur, taille selon la capitalisation boursière
+            {carteIndice ? " ; survole ou touche une case pour le détail." : " ; molette ou pincement pour zoomer."}
+          </p>
         </>
       )}
 

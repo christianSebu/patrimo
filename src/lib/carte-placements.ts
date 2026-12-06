@@ -20,18 +20,45 @@ function variation(l: LignePlacement, mode: ModeCarte): number | null {
   return l.cours !== null && l.pru ? Math.round((l.cours / l.pru - 1) * 10_000) / 100 : null;
 }
 
-export function carteParEnveloppe(lignes: LignePlacement[], mode: ModeCarte): GroupePlacement[] {
+// Cases regroupées par `groupe`, plus grosse d'abord, groupes du plus lourd au plus léger.
+function regrouper(cases: (CasePlacement & { groupe: string })[]): GroupePlacement[] {
   const groupes = new Map<string, CasePlacement[]>();
-  for (const l of lignes) {
-    if (l.valeur <= 0) continue;
-    const cases = groupes.get(l.enveloppe) ?? [];
-    cases.push({ name: l.label, size: l.valeur, variation: variation(l, mode), enveloppe: l.enveloppe });
-    groupes.set(l.enveloppe, cases);
+  for (const { groupe, ...c } of cases) {
+    if (c.size <= 0) continue;
+    groupes.set(groupe, [...(groupes.get(groupe) ?? []), c]);
   }
   const total = (cases: CasePlacement[]) => cases.reduce((s, c) => s + c.size, 0);
   return [...groupes]
     .map(([name, cases]) => ({ name, children: cases.sort((a, b) => b.size - a.size) }))
     .sort((a, b) => total(b.children) - total(a.children));
+}
+
+export function carteParEnveloppe(lignes: LignePlacement[], mode: ModeCarte): GroupePlacement[] {
+  return regrouper(
+    lignes.map((l) => ({ groupe: l.enveloppe, name: l.label, size: l.valeur, variation: variation(l, mode), enveloppe: l.enveloppe }))
+  );
+}
+
+// Société d'un indice (page Marchés) : capitalisation en euros, variation du jour en %.
+export type SocieteIndice = {
+  ticker: string;
+  nom: string;
+  secteur: string | null;
+  capitalisation: number | null;
+  variation: number | null;
+};
+
+// Carte d'un indice : une case par société (code affiché, nom en détail), par secteur.
+export function carteParSecteur(societes: SocieteIndice[]): GroupePlacement[] {
+  return regrouper(
+    societes.map((s) => ({
+      groupe: s.secteur ?? "Autres",
+      name: /^\d+$/.test(s.ticker) ? s.nom : s.ticker, // Tokyo : codes chiffrés illisibles
+      size: s.capitalisation ?? 0,
+      variation: s.variation,
+      enveloppe: s.nom,
+    }))
+  );
 }
 
 export type Rect = { x: number; y: number; w: number; h: number };
