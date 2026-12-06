@@ -3,7 +3,7 @@ import { jourParis } from "@/lib/budget-calcul";
 import type { AccountType, FiscalEnvelope, CryptoChain } from "@/generated/prisma/client";
 import { defaultAssetClassNameFor, inclusDansBudgetParDefaut } from "@/lib/account-labels";
 import { encrypt } from "@/lib/crypto";
-import { getChainBalance, getEurPrice, chaineDepuisCode } from "@/lib/wallet/client";
+import { getChainBalance, getEurQuoteCrypto, chaineDepuisCode } from "@/lib/wallet/client";
 import { getEurQuoteForIsin } from "@/lib/prices/boursorama";
 
 export async function listOwners() {
@@ -189,9 +189,9 @@ export async function refreshCryptoBalance(accountId: string) {
     throw new Error("Ce compte n'est pas un wallet crypto.");
   }
 
-  const [nativeBalance, eurPrice] = await Promise.all([
+  const [nativeBalance, { price: eurPrice, variation }] = await Promise.all([
     getChainBalance(account.cryptoChain, account.cryptoAddress),
-    getEurPrice(account.cryptoChain),
+    getEurQuoteCrypto(account.cryptoChain),
   ]);
   const eurValue = nativeBalance * eurPrice;
   const valuationDate = jourParis(new Date());
@@ -217,6 +217,7 @@ export async function refreshCryptoBalance(accountId: string) {
       label: account.label,
       quantity: nativeBalance,
       unitValue: eurPrice,
+      variationJour: variation,
       totalValue: eurValue,
       valuationDate,
     };
@@ -402,13 +403,19 @@ export async function refreshAccountPositions(accountId: string): Promise<Refres
     try {
       // Crypto détenue sur une plateforme (Trade Republic…) : cours CoinGecko.
       const chaine = chaineDepuisCode(holding.isin!);
-      const quote = chaine ? { price: await getEurPrice(chaine), fraisCourants: null } : await getEurQuoteForIsin(holding.isin!);
+      const quote = chaine ? { ...(await getEurQuoteCrypto(chaine)), fraisCourants: null } : await getEurQuoteForIsin(holding.isin!);
       const quantity = Number(holding.quantity ?? 0);
       const totalValue = quantity * quote.price;
       await prisma.holding.update({
         where: { id: holding.id },
         // Frais absents de la page : la dernière valeur connue est gardée.
-        data: { unitValue: quote.price, totalValue, valuationDate, ...(quote.fraisCourants !== null && { fraisCourants: quote.fraisCourants }) },
+        data: {
+          unitValue: quote.price,
+          totalValue,
+          valuationDate,
+          variationJour: quote.variation,
+          ...(quote.fraisCourants !== null && { fraisCourants: quote.fraisCourants }),
+        },
       });
       updated++;
     } catch (error) {

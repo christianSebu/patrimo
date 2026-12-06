@@ -363,6 +363,9 @@ model Holding {
   // maximum d'un ETF), lus sur Boursorama avec le cours — déjà inclus dans le
   // cours ; servent à la projection et à l'affichage (issue #34). null = inconnus.
   fraisCourants Decimal?   @db.Decimal(6, 3)
+  // Variation du cours en % à la dernière mise à jour (Boursorama : séance
+  // du jour ; CoinGecko : 24 h) — couleur de la carte des placements.
+  variationJour Decimal?   @db.Decimal(8, 3)
   totalValue    Decimal    @db.Decimal(18, 2)
   valuationDate DateTime   @db.Date
   createdAt     DateTime   @default(now())

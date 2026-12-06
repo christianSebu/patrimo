@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { extraireFraisCourants, extractQuoteHrefs, coteEnEuros } from "./boursorama";
+import { extraireFraisCourants, extractQuoteHrefs, coteEnEuros, extraireVariation } from "./boursorama";
 
 // Extraits réels des pages Boursorama (02/12/2026), balises comprises.
 test("ETF : « Frais de gestion maximum » (Amundi MSCI ACWI)", () => {
@@ -31,4 +31,12 @@ test("cotation en euros : devise affichée à côté du cours, ou titre d'un tra
   assert.equal(coteEnEuros(`<title>MERCEDES-BENZ GROUP Cours Action MBG, Cotation Bourse XETRA</title><span class="c-faceplate__price-currency"> EUR</span>`), true);
   assert.equal(coteEnEuros(`<title>AMAZON.COM Cours Action AMZN</title><span class="c-faceplate__price-currency"> USD</span>`), false);
   assert.equal(coteEnEuros(`<title>iShares Core MSCI World - EUR, Cours Tracker IWDA</title>`), true);
+});
+
+test("variation du jour : celle de la valeur, la première de la page (les bandeaux d'indices suivent)", () => {
+  const html = `<span class="c-instrument c-instrument--variation" data-ist-variation>-1,23%</span>
+    <span data-ist-variation>+0,66%</span>`;
+  assert.equal(extraireVariation(html), -1.23);
+  assert.equal(extraireVariation(`<span data-ist-variation>+0,66%</span>`), 0.66);
+  assert.equal(extraireVariation(`<p>rien</p>`), null);
 });

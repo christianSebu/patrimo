@@ -26,7 +26,16 @@ export function extractQuoteHrefs(html: string): string[] {
   return [...new Set(hrefs)];
 }
 
-export type IsinQuote = { price: number; label: string; fraisCourants: number | null };
+export type IsinQuote = { price: number; label: string; fraisCourants: number | null; variation: number | null };
+
+// Variation du jour en % de la valeur : la première de la page, comme le
+// cours (les bandeaux d'indices et de devises viennent après).
+export function extraireVariation(html: string): number | null {
+  const m = html.match(/data-ist-variation>\s*([+-]?[\d\s,.]+)\s*%/);
+  if (!m) return null;
+  const v = parseFrenchNumber(m[1]);
+  return Number.isFinite(v) ? v : null;
+}
 
 // Frais annuels du support (%), lus sur la même page que le cours : « Frais
 // courant(s) dont frais de gestion 1,51 % » pour un fonds (chiffre réel),
@@ -85,7 +94,7 @@ export async function getEurQuoteForIsin(isin: string): Promise<IsinQuote> {
     const price = parseFrenchNumber(priceMatch[1]);
     if (!Number.isFinite(price) || price <= 0) continue;
 
-    return { price, label: title, fraisCourants: extraireFraisCourants(quoteHtml) };
+    return { price, label: title, fraisCourants: extraireFraisCourants(quoteHtml), variation: extraireVariation(quoteHtml) };
   }
 
   throw new Error(`Aucune cotation en EUR trouvée sur Boursorama pour l'ISIN ${isin}.`);

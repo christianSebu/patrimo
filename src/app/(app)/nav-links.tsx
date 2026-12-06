@@ -47,6 +47,13 @@ const ICONES = {
       <path d="M15 8.5h5.5V14" />
     </>
   ),
+  marches: (
+    <>
+      <rect x="3.5" y="3.5" width="10" height="17" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="9" rx="1.5" />
+      <rect x="13.5" y="12.5" width="7" height="8" rx="1.5" />
+    </>
+  ),
   parametres: (
     <>
       <circle cx="12" cy="12" r="3" />
@@ -88,6 +95,7 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/budget", label: "Budget", icon: "budget" },
   { href: "/recurrents", label: "Récurrents", icon: "recurrents" },
   { href: "/projection", label: "Projection", icon: "projection" },
+  { href: "/marches", label: "Marchés", icon: "marches" },
   { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
   { href: "/parametres", label: "Paramètres", icon: "parametres" },
 ];

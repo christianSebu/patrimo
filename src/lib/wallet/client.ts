@@ -132,15 +132,33 @@ export function chaineDepuisCode(code: string): CryptoChain | null {
   return chaine && chaine in COINGECKO_ID ? (chaine as CryptoChain) : null;
 }
 
-export async function getEurPrice(chain: CryptoChain): Promise<number> {
+type CoursCrypto = { price: number; variation: number | null };
+
+// Une crypto suivie à la fois en wallet et chez Trade Republic serait demandée
+// deux fois par mise à jour : CoinGecko (offre gratuite) répond 429 au-delà de
+// quelques appels rapprochés. Cours gardé 5 minutes, échec non gardé.
+const DUREE_CACHE_MS = 5 * 60_000;
+const cache = new Map<CryptoChain, { depuis: number; cours: Promise<CoursCrypto> }>();
+
+// Cours EUR et variation sur 24 h (en %, null si absente).
+export function getEurQuoteCrypto(chain: CryptoChain): Promise<CoursCrypto> {
+  const enCache = cache.get(chain);
+  if (enCache && Date.now() - enCache.depuis < DUREE_CACHE_MS) return enCache.cours;
+  const cours = lireCoursCrypto(chain);
+  cache.set(chain, { depuis: Date.now(), cours });
+  cours.catch(() => cache.delete(chain));
+  return cours;
+}
+
+async function lireCoursCrypto(chain: CryptoChain): Promise<CoursCrypto> {
   const id = COINGECKO_ID[chain];
   const res = await fetch(
-    `https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=eur`,
+    `https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=eur&include_24hr_change=true`,
     withTimeout(8000)
   );
   if (!res.ok) throw new Error(`CoinGecko ${res.status} : impossible de lire le cours.`);
-  const data = (await res.json()) as Record<string, { eur: number }>;
+  const data = (await res.json()) as Record<string, { eur: number; eur_24h_change?: number }>;
   const price = data[id]?.eur;
   if (price === undefined) throw new Error("Cours introuvable dans la réponse CoinGecko.");
-  return price;
+  return { price, variation: data[id].eur_24h_change ?? null };
 }
