@@ -106,3 +106,20 @@ export function disposer(valeurs: number[], zone: Rect): Rect[] {
   }
   return cases;
 }
+
+// Couleurs d'une case, à la façon des cartes de TradingView : paliers francs
+// (pas de dégradé délavé), du plus pâle au plus foncé quand la variation
+// grandit. Mêmes teintes en thème clair et sombre, comme chez TradingView.
+export const PALETTE_VARIATION = {
+  baisse: ["#f7848e", "#f23645", "#c1222f", "#8c1a24"],
+  hausse: ["#7fd3a5", "#42bd7f", "#089981", "#056656"],
+} as const;
+
+// `echelle` (en %) : variation à partir de laquelle la couleur est la plus
+// foncée ; paliers à un tiers et deux tiers ; gris en dessous d'un quinzième.
+export function couleurVariation(variation: number | null, echelle: number): { fond: string; texte: string } {
+  const ecart = variation === null ? 0 : Math.abs(variation);
+  if (variation === null || ecart < echelle / 15) return { fond: "var(--color-muted)", texte: "var(--color-foreground)" };
+  const palier = ecart < echelle / 3 ? 0 : ecart < (2 * echelle) / 3 ? 1 : ecart < echelle ? 2 : 3;
+  return { fond: PALETTE_VARIATION[variation < 0 ? "baisse" : "hausse"][palier], texte: "#ffffff" };
+}

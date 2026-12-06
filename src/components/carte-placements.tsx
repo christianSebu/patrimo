@@ -1,20 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { disposer, type CasePlacement, type GroupePlacement } from "@/lib/carte-placements";
+import { couleurVariation, disposer, type CasePlacement, type GroupePlacement } from "@/lib/carte-placements";
 import { Amount } from "@/components/amount";
 
 const ENTETE = 20; // hauteur du nom de l'enveloppe au-dessus de ses cases
 const ECART = 2;
-
-// Variation → couleur : rouge (baisse) ou vert (hausse) mêlé au fond de carte,
-// d'autant plus franc que la variation approche `echelle` (en %) ; gris si inconnue.
-function couleur(variation: number | null, echelle: number): string {
-  if (variation === null) return "var(--color-muted)";
-  if (variation === 0) return "color-mix(in oklab, var(--color-muted) 70%, var(--color-card))";
-  const intensite = Math.round(30 + 70 * Math.min(Math.abs(variation) / echelle, 1));
-  return `color-mix(in oklab, var(--color-${variation < 0 ? "negatif" : "positif"}) ${intensite}%, var(--color-card))`;
-}
 
 const pourcent = (v: number | null) =>
   v === null ? "—" : `${v > 0 ? "+" : ""}${v.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} %`;
@@ -83,13 +74,14 @@ export function CartePlacements({
                     onFocus={() => setChoisie(c)}
                     onClick={() => setChoisie(c)}
                     aria-label={`${c.name}, ${c.enveloppe}, ${pourcent(c.variation)}`}
-                    className="absolute overflow-hidden rounded-[3px] p-1.5 text-left text-foreground outline-offset-[-2px] transition-[filter] duration-150 hover:brightness-110"
+                    className="absolute overflow-hidden rounded-[3px] p-1.5 text-left outline-offset-[-2px] transition-[filter] duration-150 hover:brightness-110"
                     style={{
                       left: r.x + 1,
                       top: r.y + 1,
                       width: Math.max(r.w - 2, 0),
                       height: Math.max(r.h - 2, 0),
-                      background: couleur(c.variation, echelle),
+                      background: couleurVariation(c.variation, echelle).fond,
+                      color: couleurVariation(c.variation, echelle).texte,
                     }}
                   >
                     {lisible && (

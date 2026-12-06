@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { carteParEnveloppe, carteParSecteur, disposer, type LignePlacement } from "./carte-placements";
+import { carteParEnveloppe, carteParSecteur, couleurVariation, disposer, PALETTE_VARIATION, type LignePlacement } from "./carte-placements";
 
 const l = (o: Partial<LignePlacement>): LignePlacement => ({
   enveloppe: "PEA",
@@ -66,4 +66,18 @@ test("carte d'un indice : par secteur, plus gros secteur d'abord, sociétés san
 test("carte d'un indice : code chiffré (Tokyo) remplacé par le nom de la société", () => {
   const [g] = carteParSecteur([{ ticker: "8306", nom: "Mitsubishi UFJ", secteur: "Finance", capitalisation: 1e11, variation: -2.5 }]);
   assert.equal(g.children[0].name, "Mitsubishi UFJ");
+});
+
+test("couleur façon TradingView : paliers francs, rouge dès qu'on baisse, gris seulement autour de 0", () => {
+  // Échelle 3 % : paliers à 1 % et 2 % (un tiers et deux tiers de l'échelle) et 3 %.
+  assert.equal(couleurVariation(-0.4, 3).fond, PALETTE_VARIATION.baisse[0]);
+  assert.equal(couleurVariation(-1.2, 3).fond, PALETTE_VARIATION.baisse[1]);
+  assert.equal(couleurVariation(-2.5, 3).fond, PALETTE_VARIATION.baisse[2]);
+  assert.equal(couleurVariation(-7.8, 3).fond, PALETTE_VARIATION.baisse[3]);
+  assert.equal(couleurVariation(1.3, 3).fond, PALETTE_VARIATION.hausse[1]);
+  assert.equal(couleurVariation(0.02, 3).fond, "var(--color-muted)");
+  assert.equal(couleurVariation(null, 3).fond, "var(--color-muted)");
+  // Texte blanc sur les couleurs franches, couleur du thème sur le gris.
+  assert.equal(couleurVariation(-2.5, 3).texte, "#ffffff");
+  assert.equal(couleurVariation(null, 3).texte, "var(--color-foreground)");
 });
