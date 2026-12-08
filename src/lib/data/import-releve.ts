@@ -49,18 +49,21 @@ export async function apercuImport(accountId: string, texte: string, reglages: R
 export async function importerReleve(accountId: string, texte: string, reglages: Reglages, nomFichier: string) {
   const { lu, nouvelles } = await analyser(accountId, texte, reglages);
   await prisma.$transaction(async (tx) => {
-    const imp = await tx.importReleve.create({ data: { accountId, nomFichier: nomFichier.slice(0, 200), nbOperations: nouvelles.length } });
-    await tx.transaction.createMany({
-      data: nouvelles.map((o) => ({
-        accountId,
-        bookingDate: o.bookingDate,
-        valueDate: o.bookingDate,
-        amount: o.amount,
-        label: o.label,
-        categoryId: o.categoryId,
-        importReleveId: imp.id,
-      })),
-    });
+    // Rien de nouveau (réimport) : pas d'import vide dans la liste.
+    if (nouvelles.length > 0) {
+      const imp = await tx.importReleve.create({ data: { accountId, nomFichier: nomFichier.slice(0, 200), nbOperations: nouvelles.length } });
+      await tx.transaction.createMany({
+        data: nouvelles.map((o) => ({
+          accountId,
+          bookingDate: o.bookingDate,
+          valueDate: o.bookingDate,
+          amount: o.amount,
+          label: o.label,
+          categoryId: o.categoryId,
+          importReleveId: imp.id,
+        })),
+      });
+    }
     await tx.account.update({ where: { id: accountId }, data: { importCsv: reglages as unknown as Prisma.InputJsonValue } });
     if (lu.solde) {
       const { date, valeur } = lu.solde;
