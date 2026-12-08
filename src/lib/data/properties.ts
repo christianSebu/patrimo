@@ -170,7 +170,7 @@ export async function estimatePropertyViaEstima(propertyId: string) {
 
   if (!property.address || !property.estimaPropertyType || !property.surface || !property.rooms) {
     throw new EstimaValuationUnavailableError(
-      "Adresse, type de bien, surface et nombre de pièces sont requis pour estimer via Estima."
+      "Adresse, type de bien, surface et nombre de pièces sont requis pour l'estimation automatique."
     );
   }
 

@@ -80,6 +80,56 @@ npm run dev    # http://localhost:3000
 La région de `vercel.json` (`lhr1`, Londres) est à rapprocher de celle de la
 base de données.
 
+## Estimation automatique de l'immobilier
+
+Facultative. Sans `ESTIMA_API_URL` ni `ESTIMA_API_TOKEN`, la valeur des biens
+se saisit à la main. Avec, chaque bien dont l'adresse, le type, la surface et
+le nombre de pièces sont renseignés est estimé le 1er de chaque mois (et à la
+demande, bouton « Estimer automatiquement »).
+
+Le service par défaut est [Estima](https://github.com/christianSebu/Estima)
+(ventes DVF, France entière, à héberger soi-même). **Tout autre estimateur
+convient** s'il expose ce contrat, directement ou via un petit service
+intermédiaire :
+
+```http
+POST {ESTIMA_API_URL}/api/valuations
+Authorization: Bearer {ESTIMA_API_TOKEN}
+Content-Type: application/json
+
+{
+  "address": "1 place de l'Hôtel de Ville 75004 Paris",
+  "propertyType": "APPARTEMENT",      // ou "MAISON"
+  "surface": 45,                      // m²
+  "rooms": 2,                         // pièces principales
+  "floor": 0,                         // facultatif, 0 = rez-de-chaussée
+  "hasElevator": false,               // facultatif
+  "hasOutdoor": false,                // facultatif (balcon, terrasse, jardin)
+  "hasParking": true,                 // facultatif
+  "condition": "BON_ETAT",            // facultatif : NEUF | BON_ETAT | A_RENOVER
+  "dpeClass": "D",                    // facultatif : A à G
+  "sourceApp": "patrimo",             // toujours "patrimo"
+  "externalRef": "clx…"               // identifiant du bien dans Patrimo
+}
+```
+
+Réponse attendue (HTTP 200 ou 201) :
+
+```json
+{
+  "valuation": {
+    "estimatedValue": 450000,     // valeur estimée en euros
+    "pricePerSqm": 10000,          // prix au m² retenu
+    "confidenceScore": 0.72,      // entre 0 et 1 (sous 0,2 : affichée « peu fiable »)
+    "comparablesUsed": 24         // nombre de ventes de référence (0 si non applicable)
+  }
+}
+```
+
+En cas d'échec, répondre avec un statut d'erreur et `{ "error": "message" }` :
+le message s'affiche tel quel et la dernière valeur du bien est conservée.
+Patrimo attend la réponse 30 secondes au plus.
+
 ## Enable Banking
 
 Enable Banking donne accès, via DSP2, aux comptes de la plupart des banques

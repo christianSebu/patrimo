@@ -82,7 +82,7 @@ export default async function NouveauBienPage() {
 
         <div className="space-y-3 border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">
-            Caractéristiques optionnelles — nécessaires pour la valorisation automatique via Estima
+            Caractéristiques optionnelles — nécessaires pour l&apos;estimation automatique
             (adresse + type + surface + pièces requis).
           </p>
           <EstimaFields />

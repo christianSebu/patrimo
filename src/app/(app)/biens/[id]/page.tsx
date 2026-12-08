@@ -81,7 +81,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
               disabled={!canEstimateViaEstima}
               className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
             >
-              Estimer via Estima
+              Estimer automatiquement
             </button>
             {!canEstimateViaEstima && (
               <p className="mt-1 text-xs text-muted-foreground">
@@ -171,7 +171,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
 
         <div className="space-y-3 border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">
-            Caractéristiques optionnelles — nécessaires pour la valorisation automatique via Estima.
+            Caractéristiques optionnelles — nécessaires pour l&apos;estimation automatique.
           </p>
           <EstimaFields
             defaultValues={{
@@ -215,7 +215,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
                             : "ml-2 text-muted-foreground"
                         }
                       >
-                        Estima
+                        Estimation auto
                         {v.confidenceScore != null && ` · confiance ${Math.round(v.confidenceScore * 100)}%`}
                         {v.confidenceScore != null && v.confidenceScore < 0.2 && " (peu fiable)"}
                       </span>
