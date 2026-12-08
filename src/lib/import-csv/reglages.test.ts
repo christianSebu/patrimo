@@ -40,3 +40,15 @@ test("date ISO, date à deux chiffres, date impossible", () => {
   assert.equal(lireDate("31/02/2026", "JJ/MM/AAAA"), null);
   assert.equal(lireDate("2026-11-03", "JJ/MM/AAAA"), null);
 });
+
+import { validerReglages } from "./reglages";
+
+test("validerReglages : accepte des réglages détectés, refuse le reste", () => {
+  const { reglages } = detecterReglages(releve);
+  assert.deepEqual(validerReglages(JSON.parse(JSON.stringify(reglages))), reglages);
+  assert.equal(validerReglages({ ...reglages, separateur: "|" }), null);
+  assert.equal(validerReglages({ ...reglages, colDate: -1 }), null);
+  assert.equal(validerReglages({ ...reglages, formatDate: "MM/JJ/AAAA" }), null);
+  assert.equal(validerReglages({ ...reglages, montant: { mode: "autre" } }), null);
+  assert.equal(validerReglages(null), null);
+});

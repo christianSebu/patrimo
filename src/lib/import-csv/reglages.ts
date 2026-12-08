@@ -95,3 +95,40 @@ export function detecterReglages(texte: string): { reglages: Reglages; entetes: 
     entetes,
   };
 }
+
+const colonneValide = (v: unknown): v is number => Number.isInteger(v) && (v as number) >= 0 && (v as number) < 200;
+
+// Réglages reçus du navigateur (Server Action) : forme vérifiée, sinon null.
+export function validerReglages(x: unknown): Reglages | null {
+  if (!x || typeof x !== "object") return null;
+  const r = x as Record<string, unknown>;
+  const m = r.montant as Record<string, unknown> | undefined;
+  const montant: Reglages["montant"] | null =
+    m?.mode === "signe" && colonneValide(m.col)
+      ? { mode: "signe", col: m.col }
+      : m?.mode === "debitCredit" && colonneValide(m.colDebit) && colonneValide(m.colCredit)
+        ? { mode: "debitCredit", colDebit: m.colDebit, colCredit: m.colCredit }
+        : null;
+  if (
+    !montant ||
+    ![";", ",", "\t"].includes(r.separateur as string) ||
+    !colonneValide(r.lignesIgnorees) ||
+    !colonneValide(r.colDate) ||
+    !colonneValide(r.colLibelle) ||
+    !(r.colSolde === null || colonneValide(r.colSolde)) ||
+    !FORMATS_DATE.includes(r.formatDate as FormatDate) ||
+    typeof r.inverserSigne !== "boolean"
+  ) {
+    return null;
+  }
+  return {
+    separateur: r.separateur as string,
+    lignesIgnorees: r.lignesIgnorees,
+    colDate: r.colDate,
+    colLibelle: r.colLibelle,
+    montant,
+    colSolde: r.colSolde as number | null,
+    formatDate: r.formatDate as FormatDate,
+    inverserSigne: r.inverserSigne,
+  };
+}

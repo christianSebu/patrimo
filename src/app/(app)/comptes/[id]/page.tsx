@@ -1,3 +1,7 @@
+import { ImportReleve } from "@/components/import-releve";
+import { listerImports } from "@/lib/data/import-releve";
+import { validerReglages } from "@/lib/import-csv/reglages";
+import { annulerImportAction } from "./import-actions";
 import { notFound } from "next/navigation";
 import { getAccountDetail, listOwners, listApiSyncAccounts } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } from "@/lib/account-labels";
@@ -100,8 +104,9 @@ export default async function CompteDetailPage({
   // wallets crypto, jamais concernés par une connexion bancaire) — les
   // doublons à absorber sont les comptes créés automatiquement par une
   // connexion bancaire (§5.4).
-  // Seuls les comptes connectés à une banque ont des transactions.
-  const aTransactions = account.feedMode === "API_SYNC" && !isCrypto;
+  // Transactions : synchronisées (comptes connectés) ou importées d'un relevé CSV (comptes manuels, #37).
+  const aTransactions = !isCrypto;
+  const importable = account.feedMode === "MANUAL" && !isCrypto;
   const onglet = sp.onglet === "parametres" || (sp.onglet === "transactions" && aTransactions) ? sp.onglet : "apercu";
   const onglets = [
     { href: `/comptes/${account.id}`, label: "Aperçu", actif: onglet === "apercu" },
@@ -122,6 +127,7 @@ export default async function CompteDetailPage({
           listCategoriesFlat(),
         ])
       : [[], []];
+  const imports = onglet === "transactions" && importable ? await listerImports(account.id) : [];
 
   const mergeCandidates =
     onglet === "parametres" && account.feedMode === "MANUAL" && !isCrypto
@@ -526,6 +532,32 @@ export default async function CompteDetailPage({
 
       {onglet === "transactions" && (
         <>
+          {importable && (
+            <>
+              <ImportReleve
+                accountId={account.id}
+                reglagesMemorises={validerReglages(account.importCsv)}
+                categories={categories}
+              />
+              {imports.length > 0 && (
+                <div className="rounded-card border border-border bg-card p-4 text-sm shadow-[var(--shadow-card)]">
+                  <h2 className="mb-2 text-sm font-medium">Derniers imports</h2>
+                  <ul className="divide-y divide-border">
+                    {imports.map((imp) => (
+                      <li key={imp.id} className="flex items-center justify-between gap-3 py-1.5">
+                        <span>
+                          {imp.nomFichier} · {imp.nbOperations} opération(s) · {formatDate(imp.createdAt)}
+                        </span>
+                        <form action={annulerImportAction.bind(null, imp.id)}>
+                          <BoutonEnvoi className="text-xs text-destructive hover:underline">Annuler</BoutonEnvoi>
+                        </form>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </>
+          )}
           <form method="GET" className="flex flex-wrap items-end gap-3 rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
             <input type="hidden" name="onglet" value="transactions" />
             <div className="space-y-1">
