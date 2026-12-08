@@ -127,8 +127,9 @@ Réponse attendue (HTTP 200 ou 201) :
 ```
 
 En cas d'échec, répondre avec un statut d'erreur et `{ "error": "message" }` :
-le message s'affiche tel quel et la dernière valeur du bien est conservée.
-Patrimo attend la réponse 30 secondes au plus.
+la dernière valeur du bien est conservée et le message apparaît dans le
+résultat de la tâche mensuelle (`/api/cron/property-valuations`). Patrimo
+attend la réponse 30 secondes au plus.
 
 ## Enable Banking
 
