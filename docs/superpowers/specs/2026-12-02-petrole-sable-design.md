@@ -23,7 +23,7 @@ Christian trouve que l'application « fait vieux » : violet, cartes en verre tr
 ## À éviter absolument
 
 - Changer le fonctionnement d'une page.
-- Du bleu (réservé à l'appli de gestion locative) ou du violet.
+- Du bleu ou du violet.
 - Une couleur d'accent confondable avec le vert des gains, le rouge des pertes ou l'ambre des alertes.
 - Un texte sous 4,5:1 de contraste, en clair comme en sombre.
 

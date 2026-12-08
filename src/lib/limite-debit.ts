@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/db";
 
-// Limite des essais de mot de passe par adresse IP (issue #18, repris de
-// l'appli de gestion locative). Compteur en base, fiable avec plusieurs instances serverless.
+// Limite des essais de mot de passe par adresse IP (issue #18). Compteur en
+// base, fiable avec plusieurs instances serverless.
 // Pas de verrou par compte : mono-utilisateur, il suffirait de 5 mauvais
-// essais d'un inconnu pour bloquer Christian.
+// essais d'un inconnu pour bloquer le propriétaire.
 const MAX_TENTATIVES = 20;
 const FENETRE_MINUTES = 15;
 

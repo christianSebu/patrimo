@@ -21,7 +21,7 @@
 /*
  * Patrimo — design system « Pétrole et sable » (#39, décembre 2026).
  * Clair : fond sable, accent pétrole ; sombre : fond pétrole profond, accent
- * sable — ni bleu (l'appli de gestion locative) ni violet, distinct du vert/rouge des gains et
+ * sable — ni bleu ni violet, distinct du vert/rouge des gains et
  * pertes. Cartes à plat posées dans un « plateau » (double bord : --plateau,
  * --liseret, --reflet), plus de verre ni de dégradé. Contrastes vérifiés par
  * src/lib/theme-contrast.test.ts. Tokens nommés à la shadcn pour rester

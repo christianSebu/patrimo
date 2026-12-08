@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- Ni bleu (réservé à l'appli de gestion locative) ni violet ; aucun accent confondable avec le vert des gains, le rouge des pertes ou l'ambre des alertes.
+- Ni bleu ni violet ; aucun accent confondable avec le vert des gains, le rouge des pertes ou l'ambre des alertes.
 - Texte ≥ 4,5:1 de contraste, en clair comme en sombre.
 - Aucune nouvelle dépendance ; aucune page réorganisée ; pas de menu flottant ni d'animation au défilement.
 - Palette (spec) — sombre : fond `#0c1a1c`, cartes `#122426`, contours `#23393c`, texte `#eef3f1`, accent sable `#e6d3b0` (texte dessus `#0c1a1c`) ; clair : fond `#f5f1ea`, cartes `#fffdf8`, contours `#e5ddd0`, texte `#10302f`, accent pétrole `#145c5a` (texte dessus `#ffffff`).
