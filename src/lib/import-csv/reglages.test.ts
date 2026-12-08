@@ -1,9 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { detecterReglages, lireDate, lireMontant } from "./reglages";
+import { releve } from "./fixtures";
 
-export const releve =
-  "Banque X\nCompte 123\n\nDate;Libellé;Débit;Crédit;Solde\n03/11/2026;CARREFOUR;54,20;;1 245,80\n05/11/2026;VIR SALAIRE;;2 300,00;3 545,80\nSolde au 30/11/2026;;;;3 545,80\n";
 
 test("relevé avec préambule : en-tête et colonnes débit/crédit trouvés", () => {
   const { reglages, entetes } = detecterReglages(releve);
