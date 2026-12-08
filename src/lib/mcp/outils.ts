@@ -107,8 +107,9 @@ export function resumer(lignes: LigneTransaction[], limite: number) {
 
 export async function rechercherTransactions(f: FiltreRecherche) {
   const limite = Math.min(200, Math.max(1, f.limite ?? 50));
+  const where = filtreTransactions(f); // paramètres validés avant toute requête
   const lignes = await prisma.transaction.findMany({
-    where: filtreTransactions(f),
+    where,
     orderBy: { bookingDate: "desc" },
     select: {
       bookingDate: true,

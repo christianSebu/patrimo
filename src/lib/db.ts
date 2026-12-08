@@ -28,12 +28,18 @@ function poolConfigFromUrl(databaseUrl: string): PoolConfig {
   };
 }
 
-function createPrismaClient() {
-  const adapter = new PrismaPg(poolConfigFromUrl(process.env.DATABASE_URL!));
-  return new PrismaClient({ adapter });
+// Sans DATABASE_URL (clone neuf, tests des fonctions pures), le module se
+// charge quand même : seul un accès à la base lève une erreur explicite.
+export function creerPrisma(databaseUrl: string | undefined): PrismaClient {
+  if (databaseUrl) return new PrismaClient({ adapter: new PrismaPg(poolConfigFromUrl(databaseUrl)) });
+  return new Proxy({} as PrismaClient, {
+    get() {
+      throw new Error("DATABASE_URL manquante : copiez .env.example en .env et renseignez la base (voir README).");
+    },
+  });
 }
 
-export const prisma = globalForPrisma.prisma ?? createPrismaClient();
+export const prisma = globalForPrisma.prisma ?? creerPrisma(process.env.DATABASE_URL);
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
