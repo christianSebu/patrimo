@@ -14,6 +14,7 @@ import {
   valoriserBienAction,
 } from "../actions";
 import { EstimaFields } from "@/components/estima-fields";
+import { estimaConfigure } from "@/lib/estima/client";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete } from "@/components/mise-en-page";
 
@@ -67,27 +68,29 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
           />
           <BoutonEnvoi className="shrink-0 rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted">Valoriser</BoutonEnvoi>
         </form>
-        <form
-          action={async () => {
-            "use server";
-            await estimatePropertyAction(property.id);
-          }}
-          className="mt-3"
-        >
-          <button
-            type="submit"
-            disabled={!canEstimateViaEstima}
-            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+        {estimaConfigure() && (
+          <form
+            action={async () => {
+              "use server";
+              await estimatePropertyAction(property.id);
+            }}
+            className="mt-3"
           >
-            Estimer via Estima
-          </button>
-          {!canEstimateViaEstima && (
-            <p className="mt-1 text-xs text-muted-foreground">
-              Renseigne l&apos;adresse, le type de bien, la surface et le nombre de pièces ci-dessous pour
-              activer l&apos;estimation automatique.
-            </p>
-          )}
-        </form>
+            <button
+              type="submit"
+              disabled={!canEstimateViaEstima}
+              className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              Estimer via Estima
+            </button>
+            {!canEstimateViaEstima && (
+              <p className="mt-1 text-xs text-muted-foreground">
+                Renseigne l&apos;adresse, le type de bien, la surface et le nombre de pièces ci-dessous pour
+                activer l&apos;estimation automatique.
+              </p>
+            )}
+          </form>
+        )}
       </div>
 
       {hasLoans && (

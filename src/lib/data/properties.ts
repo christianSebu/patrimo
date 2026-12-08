@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { requestEstimaValuation } from "@/lib/estima/client";
+import { estimaConfigure, requestEstimaValuation } from "@/lib/estima/client";
 import type { EstimaPropertyType, EstimaPropertyCondition } from "@/generated/prisma/enums";
 
 export async function listPropertiesByOwner() {
@@ -225,6 +225,7 @@ export type MonthlyEstimaResult =
 // bien est isolé dans son propre try/catch — un échec (Estima en panne,
 // secteur sans données DVF) ne bloque pas les autres.
 export async function runMonthlyEstimaValuations(): Promise<MonthlyEstimaResult[]> {
+  if (!estimaConfigure()) return [];
   const properties = await prisma.property.findMany({
     where: {
       isActive: true,

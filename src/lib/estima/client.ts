@@ -24,6 +24,12 @@ export interface EstimaValuationResult {
 
 export class EstimaError extends Error {}
 
+// Estima est facultatif : sans URL ni jeton, Patrimo n'en montre rien et la
+// valorisation des biens reste manuelle.
+export function estimaConfigure(env: Record<string, string | undefined> = process.env): boolean {
+  return Boolean(env.ESTIMA_API_URL && env.ESTIMA_API_TOKEN);
+}
+
 // Appelle le service Estima (voir specs-module-valorisation-immobiliere.md,
 // repo séparé github.com/christianSebu/Estima) pour valoriser un bien à
 // partir de ses caractéristiques. `sourceApp` est fixé à "patrimo" ici —
