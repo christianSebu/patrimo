@@ -1,48 +1,135 @@
 # Patrimo
 
-Agrégateur patrimonial personnel (Finary-like), mono-utilisateur (EUR uniquement). Voir [spec-patrimo-v1.md](./spec-patrimo-v1.md) pour la spécification complète et l'état d'avancement.
+Suivi de patrimoine personnel, à héberger soi-même : comptes bancaires
+synchronisés, placements, crypto, immobilier et crédits réunis sur un seul
+tableau de bord, avec budget et projections. Conçu pour la France (DSP2, PEA,
+assurance-vie, SCI…), en euros, pour **une seule personne** par installation.
 
-Stack : Next.js 16 (App Router) + React 19 + TypeScript, Prisma 7 + PostgreSQL (Neon), Tailwind CSS 4, Recharts, NextAuth v5 (Credentials), Enable Banking (DSP2), Estima, Resend.
+Stack : Next.js 16 (App Router), React 19, TypeScript, Prisma 7 + PostgreSQL,
+Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 
-## Setup local
+## Fonctionnalités
+
+- **Patrimoine consolidé ou séparé** : vues Consolidé, Personnel et
+  Professionnel (EURL, SCI).
+- **Comptes bancaires** synchronisés chaque jour via Enable Banking (DSP2), ou
+  saisis à la main.
+- **Placements** : PEA, PEA-PME, CTO, assurance-vie, PER ; positions par ISIN
+  valorisées automatiquement (cours en euros, PRU, plus-values, frais courants).
+- **Crypto** : wallets en self-custody (BTC, ETH, SOL, XRP) par adresse
+  publique, et crypto détenue sur une plateforme.
+- **Immobilier** : biens valorisés chaque mois via
+  [Estima](https://github.com/christianSebu/Estima) (facultatif).
+- **Crédits** : amortissable, in fine, paliers, différés, remboursements
+  anticipés, révisions de taux ; tableau d'amortissement calculé.
+- **Budget** : catégorisation par règles, virements internes, abonnements
+  récurrents, plafonds mensuels, alertes (email, notification sur téléphone).
+- **Projection** à 10 et 20 ans selon plusieurs scénarios, frais compris.
+- **Marchés** : cartes de chaleur des grands indices.
+
+## Installation
+
+### 1. Prérequis
+
+- Node.js 20 ou plus récent.
+- Une base PostgreSQL. [Neon](https://neon.tech) (offre gratuite) convient ;
+  tout Postgres 15+ aussi.
+- Facultatif : un compte [Enable Banking](https://enablebanking.com) pour la
+  synchronisation bancaire, [Resend](https://resend.com) pour les emails, une
+  instance d'[Estima](https://github.com/christianSebu/Estima) pour
+  l'immobilier.
+
+### 2. Code et configuration
 
 ```bash
+git clone https://github.com/christianSebu/patrimo.git
+cd patrimo
 npm install
+cp .env.example .env
 ```
 
-### Base de données
+Remplir `.env` : chaque variable y est expliquée, avec la commande qui génère
+les secrets. Seules `DATABASE_URL`, `AUTH_SECRET`, `AUTH_ALLOWED_EMAIL`,
+`ENCRYPTION_KEY` et `CRON_SECRET` sont obligatoires.
 
-Neon (Postgres managé), même base en dev et en prod pour l'instant. `DATABASE_URL` dans `.env` (jamais commitée) pointe dessus.
-
-> Le Postgres local embarqué (`npx prisma dev`) a été essayé puis abandonné : déconnexions fréquentes en cours de session (`ECONNREFUSED`, `Connection terminated unexpectedly`). Ne pas y revenir sans bonne raison.
+### 3. Base de données et compte
 
 ```bash
-npx prisma migrate deploy   # applique les migrations en attente (jamais migrate dev sur Neon — voir note ci-dessous)
-npx prisma db seed          # peuple catégories + classes d'actifs + détenteurs
+npx prisma migrate deploy   # crée les tables
+npx prisma db seed          # catégories, classes d'actifs, détenteurs (Personnel, EURL, SCI)
+npm run creer-compte -- moi@exemple.fr   # même adresse que AUTH_ALLOWED_EMAIL ; mot de passe demandé au clavier
 ```
 
-**Pour une nouvelle migration de schéma :** `prisma migrate dev` fonctionne normalement sur un vrai Postgres comme Neon (contrairement à l'ancien setup local). L'écrire, puis `npx prisma migrate deploy` pour l'appliquer.
-
-### Développement
+### 4. Lancer
 
 ```bash
-npm run dev      # serveur de dev sur http://localhost:3000
-npm run build    # build de production
-npm test         # tests unitaires (tsx --test sur src/lib/**/*.test.ts)
-npm run lint     # eslint
-npx tsc --noEmit # vérification des types
+npm run dev    # http://localhost:3000
 ```
 
-## Périmètre couvert
+### 5. Déployer sur Vercel
 
-- **Patrimoine consolidé / séparé** : vues `Consolidé`, `Personnel` et `Professionnel` (`EURL`, `SCI`).
-- **Actifs** : comptes bancaires synchronisés via Enable Banking (DSP2), comptes d'épargne et placements manuels (`PEA`, `PEA-PME`, `CTO`, `Assurance-vie`, `PER`), valorisation des positions ISIN via Boursorama (cours EUR, PRU/plus-values, frais courants), wallets crypto self-custody (`BTC`, `ETH`, `SOL`, `XRP`), immobilier physique (valorisation mensuelle via Estima) et autres actifs.
-- **Passif** : crédits (`amortissable`, `in fine`, `paliers`, `dégressif`), différés, événements de cycle de vie (pause, modulation, remboursement anticipé, révision de taux, recalage), comparateur amortissable / in fine, liaison à un bien ou autre actif.
-- **Budget & Stratégie** : transactions catégorisées par règles regex (avec `montantMax` optionnel), détection de virements internes et d'abonnements récurrents, plafonds mensuels, projection multi-scénarios à 10/20 ans (avec impact des frais).
+1. Importer le dépôt dans Vercel.
+2. Copier les variables de `.env` dans *Project Settings → Environment
+   Variables*.
+3. Déployer. Les tâches planifiées de `vercel.json` s'activent seules :
+   synchronisation bancaire chaque jour à 6 h (UTC), valorisation immobilière
+   le 1er du mois.
+4. Quand une mise à jour du code ajoute une migration :
+   `npx prisma migrate deploy` avec la `DATABASE_URL` de production.
 
-## Notes d'architecture
+La région de `vercel.json` (`lhr1`, Londres) est à rapprocher de celle de la
+base de données.
 
-- Prisma 7 requiert un driver adapter explicite (`@prisma/adapter-pg`) — voir `src/lib/db.ts` pour le client singleton (compatible hot-reload Next.js en dev).
-- Le client généré sort dans `src/generated/prisma` (exclu de git, régénéré par `npx prisma generate`).
-- Auth mono-utilisateur par email + mot de passe (`scrypt`, limitation de débit par IP hashée via `TentativeAcces`) et vérification de session systématique (`exigerSession()`) dans les Server Actions.
-- Décisions d'architecture V1 (consolidation perso/pro, multi-devise, compte courant d'associé, etc.) : voir le bloc « État » et le chapitre 12 de `spec-patrimo-v1.md`.
+## Enable Banking
+
+Enable Banking donne accès, via DSP2, aux comptes de la plupart des banques
+européennes.
+
+1. Créer un compte sur [enablebanking.com](https://enablebanking.com) et une
+   application dans le *Control Panel*, environnement **Production**.
+2. Garder la clé privée `.pem` générée : l'identifiant de l'application est
+   `ENABLE_BANKING_APP_ID`, la clé encodée en base64 est
+   `ENABLE_BANKING_PRIVATE_KEY_B64`.
+3. URL de redirection à déclarer :
+   `https://<votre-domaine>/comptes/connecter/callback` (et
+   `http://localhost:3000/comptes/connecter/callback` pour le développement).
+4. Pour un usage personnel, activer l'application en liant vos propres comptes
+   depuis le Control Panel. Vérifiez les conditions d'Enable Banking : un
+   service ouvert à d'autres personnes relève d'un autre cadre (statut de
+   prestataire d'information sur les comptes).
+
+Le consentement DSP2 dure 90 jours : Patrimo prévient par email avant
+l'expiration et propose de reconnecter le compte.
+
+## Sécurité
+
+- Un seul compte, limité à `AUTH_ALLOWED_EMAIL`. Mot de passe haché (scrypt),
+  tentatives de connexion limitées par adresse IP.
+- Les IBAN sont chiffrés en base (AES-256-GCM, `ENCRYPTION_KEY`). Patrimo ne
+  voit jamais vos identifiants bancaires : la connexion se fait chez la
+  banque.
+- Les tâches planifiées refusent toute requête sans `CRON_SECRET`.
+
+## Développement
+
+```bash
+npm test          # tests unitaires
+npm run lint
+npx tsc --noEmit  # types
+npm run build
+```
+
+Nouvelle migration : modifier `prisma/schema.prisma`, puis
+`npx prisma migrate dev --name <nom>` sur une base de développement.
+
+Notes d'architecture :
+
+- Prisma 7 avec adaptateur `@prisma/adapter-pg` (`src/lib/db.ts`) ;
+  configuration dans `prisma7.config.ts`, client généré dans
+  `src/generated/prisma` (hors git, régénéré à l'installation).
+- Chaque Server Action vérifie la session (`exigerSession()`).
+- Spécification complète et décisions : [spec-patrimo-v1.md](./spec-patrimo-v1.md).
+
+## Licence
+
+Voir [LICENSE](./LICENSE).

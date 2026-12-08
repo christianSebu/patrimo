@@ -20,7 +20,7 @@ function configurerVapid(): boolean {
   const publique = process.env.VAPID_PUBLIC_KEY;
   const privee = process.env.VAPID_PRIVATE_KEY;
   if (!publique || !privee) return false;
-  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? "https://patrimo.example.com", publique, privee);
+  webpush.setVapidDetails(process.env.VAPID_SUBJECT ?? `mailto:${process.env.AUTH_ALLOWED_EMAIL ?? "admin@example.com"}`, publique, privee);
   return true;
 }
 

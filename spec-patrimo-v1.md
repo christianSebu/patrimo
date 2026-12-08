@@ -11,7 +11,7 @@
 
 ## État au 03/12/2026
 
-**Chapitre 11 (L1→L10) et la majorité de la roadmap V2 livrés, déployés en production** : https://patrimo.example.com (repo github.com/christianSebu/patrimo).
+**Chapitre 11 (L1→L10) et la majorité de la roadmap V2 livrés, déployés en production** (déploiement Vercel, repo github.com/christianSebu/patrimo).
 
 ### Écarts et évolutions par rapport à la spec initiale
 
