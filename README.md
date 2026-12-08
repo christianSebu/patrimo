@@ -138,7 +138,8 @@ le protocole MCP : vous posez vos questions en langage courant, Claude répond
 avec les chiffres de Patrimo. Aucune clé d'API : c'est votre abonnement Claude
 qui sert.
 
-1. Générer un secret (32 caractères au moins) : `openssl rand -hex 32`, et
+1. Générer un secret (32 caractères au moins) : `openssl rand -hex 32`, ou
+   sous Windows `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`, et
    le mettre dans `MCP_SECRET` (`.env`, puis variables Vercel ; redéployer).
 2. Dans Claude : *Paramètres → Connecteurs → Ajouter un connecteur
    personnalisé*, adresse `https://<votre-domaine>/api/mcp/<MCP_SECRET>`.
