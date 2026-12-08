@@ -131,6 +131,32 @@ la dernière valeur du bien est conservée et le message apparaît dans le
 résultat de la tâche mensuelle (`/api/cron/property-valuations`). Patrimo
 attend la réponse 30 secondes au plus.
 
+## Assistant Claude (MCP)
+
+Patrimo peut se brancher sur Claude (claude.ai, appli Claude, Claude Code) par
+le protocole MCP : vous posez vos questions en langage courant, Claude répond
+avec les chiffres de Patrimo. Aucune clé d'API : c'est votre abonnement Claude
+qui sert.
+
+1. Générer un secret (32 caractères au moins) : `openssl rand -hex 32`, et
+   le mettre dans `MCP_SECRET` (`.env`, puis variables Vercel ; redéployer).
+2. Dans Claude : *Paramètres → Connecteurs → Ajouter un connecteur
+   personnalisé*, adresse `https://<votre-domaine>/api/mcp/<MCP_SECRET>`.
+3. Exemples : « Quel est mon patrimoine net et comment a-t-il évolué cette
+   année ? », « Combien ai-je dépensé en Uber depuis janvier ? », « Aide-moi à
+   catégoriser mes transactions. »
+
+Outils : `patrimoine`, `budget`, `rechercher_transactions`, `comptes`,
+`credits`, `biens`, `a_categoriser` en lecture seule, et `categoriser`,
+seule écriture possible (une catégorie existante sur un groupe de
+transactions, avec règle facultative ; Claude doit vous demander votre accord
+avant). Les IBAN, connexions bancaires et adresses de wallets ne sont jamais
+transmis.
+
+**L'adresse donne accès à vos données financières : gardez-la secrète.** En cas
+de doute, changez `MCP_SECRET` et redéployez : l'ancienne adresse cesse de
+fonctionner. Sans `MCP_SECRET`, le serveur est désactivé.
+
 ## Enable Banking
 
 Enable Banking donne accès, via DSP2, aux comptes de la plupart des banques
