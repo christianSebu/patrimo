@@ -10,6 +10,7 @@ export const config = {
   // façon : appelé par le scheduler Vercel (pas de session), protégé par
   // CRON_SECRET dans la route elle-même plutôt que par ce middleware.
   // sw.js (service worker des alertes, #36) : chargé par le navigateur, sans session.
+  // api/mcp (#35) : appelé par Claude, protégé par MCP_SECRET dans la route.
   matcher: [
     "/((?!api/auth|api/icon|api/cron|api/mcp|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico).*)",
   ],

@@ -348,6 +348,12 @@ export async function listGroupesACategoriser(limite = 30) {
     select: { id: true, label: true, amount: true },
     orderBy: { bookingDate: "desc" },
   });
+  return grouperParCommercant(pending, 2).slice(0, limite);
+}
+
+// Transactions non catégorisées regroupées par commerçant (cleCommercant), les
+// plus nombreuses d'abord. minimum = 2 pour la page Budget, 1 pour le MCP.
+export function grouperParCommercant(pending: { id: string; label: string; amount: Prisma.Decimal | number }[], minimum: number) {
   const groupes = new Map<string, { cle: string; exempleId: string; exempleLibelle: string; nombre: number; total: number }>();
   for (const t of pending) {
     const cle = cleCommercant(t.label);
@@ -360,9 +366,8 @@ export async function listGroupesACategoriser(limite = 30) {
     }
   }
   return [...groupes.values()]
-    .filter((g) => g.nombre >= 2)
-    .sort((a, b) => b.nombre - a.nombre)
-    .slice(0, limite);
+    .filter((g) => g.nombre >= minimum)
+    .sort((a, b) => b.nombre - a.nombre);
 }
 
 // §7.4 fin — catégorisation manuelle, avec apprentissage optionnel : crée
