@@ -11,7 +11,10 @@ export const config = {
   // CRON_SECRET dans la route elle-même plutôt que par ce middleware.
   // sw.js (service worker des alertes, #36) : chargé par le navigateur, sans session.
   // api/mcp (#35) : appelé par Claude, protégé par MCP_SECRET dans la route.
+  // .well-known, register, authorize, token : adresses de découverte OAuth que
+  // Claude sonde ; redirigées vers /connexion, elles lui faisaient croire à un
+  // service OAuth. Hors middleware, elles répondent 404 (pas d'OAuth ici).
   matcher: [
-    "/((?!api/auth|api/icon|api/cron|api/mcp|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico).*)",
+    "/((?!api/auth|api/icon|api/cron|api/mcp|\\.well-known|register|authorize|token|manifest.webmanifest|sw.js|_next/static|_next/image|favicon.ico).*)",
   ],
 };
