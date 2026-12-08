@@ -94,17 +94,17 @@ enum ConnectionStatus {
 }
 
 model Connection {
-  id               String           @id @default(cuid())
-  institutionId    String
-  institution      Institution      @relation(fields: [institutionId], references: [id])
-  requisitionId    String
-  agreementId      String
-  consentGivenAt   DateTime
-  consentExpiresAt DateTime
-  status           ConnectionStatus @default(PENDING)
-  lastSyncAt       DateTime?
-  lastError        String?
-  createdAt        DateTime         @default(now())
+  id                String           @id @default(cuid())
+  institutionId     String
+  institution       Institution      @relation(fields: [institutionId], references: [id])
+  requisitionId     String
+  agreementId       String
+  consentGivenAt    DateTime
+  consentExpiresAt  DateTime
+  status            ConnectionStatus @default(PENDING)
+  lastSyncAt        DateTime?
+  lastError         String?
+  createdAt         DateTime         @default(now())
   // §5.4 — email d'alerte envoyé une seule fois au passage du seuil J-7, pas
   // rechaque jour jusqu'à expiration.
   expiryAlertSentAt DateTime?
@@ -163,44 +163,47 @@ enum FiscalEnvelope {
 }
 
 model Account {
-  id             String         @id @default(cuid())
-  ownerId        String
-  owner          Owner          @relation(fields: [ownerId], references: [id])
-  institutionId  String
-  institution    Institution    @relation(fields: [institutionId], references: [id])
-  connectionId   String?
-  connection     Connection?    @relation(fields: [connectionId], references: [id])
-  label          String
-  iban           String? // chiffré en base applicative (AES-256-GCM), voir §3.3
+  id                String         @id @default(cuid())
+  ownerId           String
+  owner             Owner          @relation(fields: [ownerId], references: [id])
+  institutionId     String
+  institution       Institution    @relation(fields: [institutionId], references: [id])
+  connectionId      String?
+  connection        Connection?    @relation(fields: [connectionId], references: [id])
+  label             String
+  iban              String? // chiffré en base applicative (AES-256-GCM), voir §3.3
   // Identifiant du compte côté Enable Banking (ebAccount.uid) — nécessaire
   // pour resynchroniser soldes/transactions après la connexion initiale
   // (§L7/L9). Pas d'équivalent GoCardless, jamais migré : ajouté ici direct.
   externalAccountId String?
   // Wallet crypto uniquement (accountType = CRYPTO) — adresse publique, pas
   // de secret à protéger (contrairement à l'IBAN), donc stockée en clair.
-  cryptoChain    CryptoChain?
-  cryptoAddress  String?
-  accountType    AccountType
-  feedMode       FeedMode
-  fiscalEnvelope FiscalEnvelope @default(AUCUNE)
-  currentBalance Decimal        @default(0) @db.Decimal(18, 2)
-  currency       String         @default("EUR") // V1 : EUR uniquement, décision Ch.12
-  isActive       Boolean        @default(true)
-  lastValuedAt   DateTime?
-  createdAt      DateTime       @default(now())
+  cryptoChain       CryptoChain?
+  cryptoAddress     String?
+  accountType       AccountType
+  feedMode          FeedMode
+  fiscalEnvelope    FiscalEnvelope @default(AUCUNE)
+  currentBalance    Decimal        @default(0) @db.Decimal(18, 2)
+  currency          String         @default("EUR") // V1 : EUR uniquement, décision Ch.12
+  isActive          Boolean        @default(true)
+  lastValuedAt      DateTime?
+  createdAt         DateTime       @default(now())
 
   // § module Budget — tous les comptes ne servent pas la vie de tous les
   // jours (un PEA ou une SCI n'entrent pas dans un calcul de budget/épargne
   // courante). Décoché explicitement par l'utilisateur, pas de détection
   // automatique — mais initialisé selon le type de compte à la création
   // (voir categorizeAccountType) puis librement modifiable.
-  includeInBudget Boolean @default(true)
+  includeInBudget Boolean  @default(true)
   // Frais de gestion annuels du contrat, en % (assurance-vie, PER…) — issue
   // #34 : coût annuel, manque à gagner cumulé, rendement net de la projection.
-  fraisGestion   Decimal? @db.Decimal(6, 3)
+  fraisGestion    Decimal? @db.Decimal(6, 3)
 
   balanceSnapshots BalanceSnapshot[]
   transactions     Transaction[]
+  // Import CSV (#37) : derniers réglages de correspondance des colonnes.
+  importCsv        Json?
+  importsReleve    ImportReleve[]
   holdings         Holding[]
   loans            Loan[]
 
@@ -299,29 +302,46 @@ model CategorizationRule {
 }
 
 model Transaction {
-  id                 String    @id @default(cuid())
+  id                 String        @id @default(cuid())
   accountId          String
-  account            Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  account            Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
   externalId         String? // clé de déduplication côté API
-  bookingDate        DateTime  @db.Date
-  valueDate          DateTime  @db.Date
-  amount             Decimal   @db.Decimal(18, 2)
-  currency           String    @default("EUR")
+  bookingDate        DateTime      @db.Date
+  valueDate          DateTime      @db.Date
+  amount             Decimal       @db.Decimal(18, 2)
+  currency           String        @default("EUR")
   label              String
   counterparty       String?
   categoryId         String?
-  category           Category? @relation(fields: [categoryId], references: [id])
-  isInternalTransfer Boolean   @default(false)
+  category           Category?     @relation(fields: [categoryId], references: [id])
+  isInternalTransfer Boolean       @default(false)
   // Opération pas encore comptabilisée (statut PDNG/HOLD/SCHD) : supprimée et
   // réimportée à chaque synchro, jusqu'à sa version comptabilisée.
-  enAttente          Boolean   @default(false)
+  enAttente          Boolean       @default(false)
   // Mise de côté par l'utilisateur (dépense avancée puis remboursée…) :
   // ignorée par le budget, la santé financière, les récurrents et la projection.
-  miseDeCote         Boolean   @default(false)
-  createdAt          DateTime  @default(now())
+  miseDeCote         Boolean       @default(false)
+  // Import CSV d'origine (#37) : annuler l'import supprime ses opérations.
+  importReleveId     String?
+  importReleve       ImportReleve? @relation(fields: [importReleveId], references: [id], onDelete: Cascade)
+  createdAt          DateTime      @default(now())
 
   @@unique([accountId, externalId])
   @@index([accountId, bookingDate])
+  @@index([importReleveId])
+}
+
+// Un relevé CSV importé sur un compte manuel (#37).
+model ImportReleve {
+  id           String        @id @default(cuid())
+  accountId    String
+  account      Account       @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  nomFichier   String
+  nbOperations Int
+  createdAt    DateTime      @default(now())
+  transactions Transaction[]
+
+  @@index([accountId, createdAt])
 }
 
 // ---------------------------------------------------------------------------
@@ -424,18 +444,18 @@ enum EstimaPropertyCondition {
 }
 
 model PropertyValuation {
-  id            String        @id @default(cuid())
-  propertyId    String
-  property      Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
-  valuationDate DateTime      @db.Date
-  value         Decimal       @db.Decimal(18, 2)
-  source        BalanceSource
+  id              String        @id @default(cuid())
+  propertyId      String
+  property        Property      @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  valuationDate   DateTime      @db.Date
+  value           Decimal       @db.Decimal(18, 2)
+  source          BalanceSource
   // Renseignés uniquement pour source = "API" (Estima) — la spec Estima
   // (§4 point 5) demande d'afficher clairement un score de confiance bas
   // côté appli consommatrice.
   confidenceScore Float?
   comparablesUsed Int?
-  createdAt     DateTime      @default(now())
+  createdAt       DateTime      @default(now())
 
   @@unique([propertyId, valuationDate])
   @@index([propertyId, valuationDate])

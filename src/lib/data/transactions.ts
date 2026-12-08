@@ -6,7 +6,7 @@ import type { EbTransaction } from "@/lib/enablebanking/client";
 // §7.4 — ordre d'application : règles USER (priorité utilisateur haute)
 // avant les règles DEFAULT livrées avec l'app, priority desc au sein d'une
 // même source. Premier motif qui matche gagne.
-async function loadRulesOrdered() {
+export async function loadRulesOrdered() {
   const rules = await prisma.categorizationRule.findMany({ orderBy: { priority: "desc" } });
   const user = rules.filter((r) => r.source === "USER");
   const def = rules.filter((r) => r.source === "DEFAULT");
@@ -92,7 +92,7 @@ export function cleRepli(date: Date, montant: number | Prisma.Decimal, libelle: 
   return `${date.toISOString()}|${new Prisma.Decimal(montant).toFixed(2)}|${libelle}`;
 }
 
-type CleTransaction = { externalId?: string | null; bookingDate: Date; amount: number | Prisma.Decimal; label: string };
+export type CleTransaction = { externalId?: string | null; bookingDate: Date; amount: number | Prisma.Decimal; label: string };
 
 // Transactions reçues absentes de la base : par externalId quand la banque en
 // fournit un, sinon par clé de repli *comptée* (aucune de nos banques n'envoie
