@@ -132,4 +132,4 @@ Notes d'architecture :
 
 ## Licence
 
-Voir [LICENSE](./LICENSE).
+[AGPL-3.0](./LICENSE) : libre d'utiliser, modifier et redistribuer ; toute version modifiée proposée comme service en ligne doit publier son code sous la même licence.
