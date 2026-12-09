@@ -1,9 +1,19 @@
-import NextAuth from "next-auth";
+import NextAuth, { CredentialsSignin } from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 import { authConfig } from "@/lib/auth.config";
 import { verifyPassword } from "@/lib/password";
 import { limiteAtteinte } from "@/lib/limite-debit";
+import { exigeSecondFacteur, verifierSecondFacteur } from "@/lib/data/deux-facteurs";
+
+// Double authentification : le formulaire affiche le champ code (requis) ou un
+// message (invalide) selon ce code d'erreur.
+class CodeRequis extends CredentialsSignin {
+  code = "2fa_requis";
+}
+class CodeInvalide extends CredentialsSignin {
+  code = "2fa_invalide";
+}
 
 const allowedEmail = process.env.AUTH_ALLOWED_EMAIL?.toLowerCase();
 
@@ -14,6 +24,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       credentials: {
         email: { label: "Email", type: "email" },
         password: { label: "Mot de passe", type: "password" },
+        code: { label: "Code de double authentification", type: "text" },
       },
       async authorize(credentials, request) {
         const email = typeof credentials?.email === "string" ? credentials.email.toLowerCase() : null;
@@ -27,6 +38,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
 
         const isValid = await verifyPassword(password, user.passwordHash);
         if (!isValid) return null;
+
+        // Après le mot de passe seulement : un mot de passe faux ne révèle pas si la 2FA existe.
+        if (exigeSecondFacteur(user)) {
+          const code = typeof credentials?.code === "string" ? credentials.code.trim() : "";
+          if (!code) throw new CodeRequis();
+          if (!(await verifierSecondFacteur(email, code))) throw new CodeInvalide();
+        }
 
         return { id: user.id, email: user.email, name: user.name };
       },
