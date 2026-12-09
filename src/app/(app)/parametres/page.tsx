@@ -6,7 +6,7 @@ import { ChangePasswordForm } from "./change-password-form";
 import { NameForm } from "./name-form";
 import { AlertesAppareil } from "./alertes-appareil";
 import { enregistrerReglagesAlertes } from "./alertes-actions";
-import { EnTete } from "@/components/mise-en-page";
+import { EnTete, Selecteur } from "@/components/mise-en-page";
 import { listerSocietes } from "@/lib/data/societes";
 import { MesSocietes } from "./societes";
 import { DeuxFacteurs } from "./deux-facteurs";
@@ -20,24 +20,44 @@ const ALERTES = [
   { nom: "synchroEchec", titre: "Synchro en échec", detail: "Un compte n'a pas pu être mis à jour ce matin." },
 ] as const;
 
-export default async function ParametresPage() {
+const ONGLETS = [
+  { valeur: "profil", libelle: "Profil" },
+  { valeur: "societes", libelle: "Sociétés" },
+  { valeur: "alertes", libelle: "Alertes" },
+  { valeur: "mot-de-passe", libelle: "Mot de passe" },
+  { valeur: "deux-facteurs", libelle: "Double authentification" },
+] as const;
+type Onglet = (typeof ONGLETS)[number]["valeur"];
+
+// Mon compte (lien sur le nom, en bas du menu) : un onglet par sujet, seules
+// les données de l'onglet ouvert sont chargées.
+export default async function ParametresPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+  const { onglet: demande } = await searchParams;
+  const onglet: Onglet = ONGLETS.some((o) => o.valeur === demande) ? (demande as Onglet) : "profil";
   const session = await auth();
-  const [user, reglages] = await Promise.all([
-    session?.user?.email
-      ? prisma.authUser.findUnique({ where: { email: session.user.email }, select: { name: true } })
-      : null,
-    lireReglagesAlertes(),
-  ]);
-  const deuxFacteurs = session?.user?.email ? await etatDeuxFacteurs(session.user.email) : { actif: false, codesRestants: 0 };
-  const [societes, personnel] = await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })]);
+  const email = session?.user?.email;
+  const user = onglet === "profil" && email ? await prisma.authUser.findUnique({ where: { email }, select: { name: true } }) : null;
+  const reglages = onglet === "alertes" ? await lireReglagesAlertes() : null;
+  const deuxFacteurs = onglet === "deux-facteurs" && email ? await etatDeuxFacteurs(email) : { actif: false, codesRestants: 0 };
+  const [societes, personnel] =
+    onglet === "societes"
+      ? await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })])
+      : [[], null];
 
   return (
     <div className="space-y-8">
-      <EnTete etiquette="Compte et alertes" titre="Paramètres" />
+      <EnTete etiquette="Mon compte" titre="Paramètres" />
+      <Selecteur
+        label="Sections des paramètres"
+        options={ONGLETS.map((o) => ({ href: `/parametres?onglet=${o.valeur}`, label: o.libelle, actif: o.valeur === onglet }))}
+      />
+      {onglet === "profil" && (
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Nom affiché</h2>
         <NameForm defaultName={user?.name ?? ""} />
       </div>
+      )}
+      {onglet === "societes" && (
       <div className="space-y-2">
         <div>
           <h2 className="text-sm font-medium text-muted-foreground">Mes sociétés</h2>
@@ -48,15 +68,20 @@ export default async function ParametresPage() {
         </div>
         <MesSocietes societes={societes} personnelId={personnel?.id ?? ""} />
       </div>
+      )}
+      {onglet === "mot-de-passe" && (
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Mot de passe</h2>
         <ChangePasswordForm />
       </div>
+      )}
+      {onglet === "deux-facteurs" && (
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Double authentification</h2>
         <DeuxFacteurs actif={deuxFacteurs.actif} codesRestants={deuxFacteurs.codesRestants} />
       </div>
-
+      )}
+      {onglet === "alertes" && reglages && (
       <div className="max-w-xl space-y-4">
         <div>
           <h2 className="text-sm font-medium text-muted-foreground">Alertes sur le téléphone</h2>
@@ -93,6 +118,7 @@ export default async function ParametresPage() {
           </BoutonEnvoi>
         </form>
       </div>
+      )}
     </div>
   );
 }

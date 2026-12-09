@@ -39,7 +39,7 @@ function ContenuMenu({ displayName }: { displayName: string | null | undefined }
           <ThemeToggle />
           <PrivacyToggle />
         </div>
-        <Link href="/parametres" className="block truncate rounded-lg px-3 py-2 transition-colors hover:bg-muted hover:text-foreground">
+        <Link href="/parametres" title="Mon compte et paramètres" className="block truncate rounded-lg px-3 py-2 transition-colors hover:bg-muted hover:text-foreground">
           {displayName}
         </Link>
         <Deconnexion className="w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-negatif/10 hover:text-negatif" />
