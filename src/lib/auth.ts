@@ -5,6 +5,8 @@ import { authConfig } from "@/lib/auth.config";
 import { verifyPassword } from "@/lib/password";
 import { codesFauxDepasses, limiteAtteinte, noterCodeFaux } from "@/lib/limite-debit";
 import { exigeSecondFacteur, verifierSecondFacteur } from "@/lib/data/deux-facteurs";
+import { verifierConnexion } from "@/lib/data/cles-acces";
+import { COOKIE_DEFI, lireCookie } from "@/lib/defi-cookie";
 
 // Double authentification : le formulaire affiche le champ code (requis) ou un
 // message (invalide) selon ce code d'erreur.
@@ -54,6 +56,24 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         }
 
         return { id: user.id, email: user.email, name: user.name };
+      },
+    }),
+    // Clé d'accès (empreinte, visage) : vaut à elle seule deux facteurs, pas de
+    // code TOTP. Le défi vient du cookie de la requête, jamais du navigateur.
+    Credentials({
+      id: "cle-acces",
+      credentials: { reponse: { label: "Réponse WebAuthn", type: "text" } },
+      async authorize(credentials, request) {
+        if (await limiteAtteinte(request.headers)) return null;
+        const defi = lireCookie(request.headers.get("cookie"), COOKIE_DEFI);
+        if (!defi || typeof credentials?.reponse !== "string") return null;
+        let reponse;
+        try {
+          reponse = JSON.parse(credentials.reponse);
+        } catch {
+          return null;
+        }
+        return verifierConnexion(reponse, defi);
       },
     }),
   ],

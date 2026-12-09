@@ -11,6 +11,10 @@ import { listerSocietes } from "@/lib/data/societes";
 import { MesSocietes } from "./societes";
 import { DeuxFacteurs } from "./deux-facteurs";
 import { etatDeuxFacteurs } from "@/lib/data/deux-facteurs";
+import { headers } from "next/headers";
+import { listerCles } from "@/lib/data/cles-acces";
+import { nomAppareil, siteWebAuthn } from "@/lib/cles-acces";
+import { ClesAcces } from "./cles-acces";
 
 const ALERTES = [
   { nom: "plafonds", titre: "Plafonds de budget", detail: "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse." },
@@ -42,6 +46,8 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
       : null;
   const reglages = onglet === "alertes" ? await lireReglagesAlertes() : null;
   const deuxFacteurs = onglet === "deux-facteurs" && email ? await etatDeuxFacteurs(email) : { actif: false, codesRestants: 0 };
+  const cles = onglet === "deux-facteurs" && email && siteWebAuthn() ? await listerCles(email) : null;
+  const appareil = nomAppareil((await headers()).get("user-agent") ?? "");
   const [societes, personnel] =
     onglet === "societes"
       ? await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })])
@@ -82,6 +88,12 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Double authentification</h2>
         <DeuxFacteurs actif={deuxFacteurs.actif} codesRestants={deuxFacteurs.codesRestants} />
+        {cles && (
+          <>
+            <h2 className="pt-4 text-sm font-medium text-muted-foreground">Clés d&apos;accès (empreinte, visage)</h2>
+            <ClesAcces cles={cles} nomParDefaut={appareil} totpActif={deuxFacteurs.actif} />
+          </>
+        )}
       </div>
       )}
       {onglet === "alertes" && reglages && (
