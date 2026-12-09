@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { lireVue, optionsVues } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import { getBudgetOverview, type DetailBudget } from "@/lib/data/budget";
-import type { OwnerFilter } from "@/lib/data/dashboard";
 import { Amount } from "@/components/amount";
 import { formatDate } from "@/lib/format";
 import {
@@ -19,12 +20,6 @@ import { GroupesACategoriser, ListeTransactions } from "@/components/transaction
 import { listTransactions, listCategoriesFlat, listGroupesACategoriser } from "@/lib/data/transactions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
-
-const FILTERS: { value: OwnerFilter; label: string }[] = [
-  { value: "CONSOLIDE", label: "Consolidé" },
-  { value: "PERSONNEL", label: "Personnel" },
-  { value: "PROFESSIONNEL", label: "Professionnel" },
-];
 
 const PERIODES: Record<TypePeriode, string> = { mois: "Mois", "3mois": "3 mois", annee: "Année" };
 
@@ -142,9 +137,9 @@ export default async function BudgetPage({
   searchParams: Promise<{ vue?: string; mois?: string; periode?: string; recategorized?: string }>;
 }) {
   const sp = await searchParams;
-  const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(sp.vue as OwnerFilter)
-    ? (sp.vue as OwnerFilter)
-    : "CONSOLIDE";
+  const societes = await listerSocietesVue();
+  const filter = lireVue(sp.vue, societes);
+  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
   const typePeriode: TypePeriode = (TYPES_PERIODE as readonly string[]).includes(sp.periode ?? "")
     ? (sp.periode as TypePeriode)
     : "mois";

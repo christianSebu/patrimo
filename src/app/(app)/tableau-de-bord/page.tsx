@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { lireVue, optionsVues } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import type { ReactNode } from "react";
 import {
   getNetWorthSnapshot,
@@ -6,7 +8,6 @@ import {
   getFinancialHealthIndicators,
   getPerformancePlacements,
   getNetWorthHistory,
-  type OwnerFilter,
 } from "@/lib/data/dashboard";
 import { prisma } from "@/lib/db";
 import { listConnectionsNeedingAttention } from "@/lib/data/connections";
@@ -18,12 +19,6 @@ import { AssetClassDonut } from "@/components/asset-class-donut";
 import { BarreProportion } from "@/components/barre-proportion";
 import { EnTete, Selecteur, Carte, Titre, dateDuJour } from "@/components/mise-en-page";
 import { reconnectAccountAction } from "../comptes/actions";
-
-const FILTERS: { value: OwnerFilter; label: string }[] = [
-  { value: "CONSOLIDE", label: "Consolidé" },
-  { value: "PERSONNEL", label: "Personnel" },
-  { value: "PROFESSIONNEL", label: "Professionnel" },
-];
 
 // Mosaïque (#40) : une colonne sur téléphone et tablette, 12 colonnes à
 // partir de xl — avec la barre de menu de 240 px, plus tôt les cartes de
@@ -87,11 +82,9 @@ export default async function Home({
   searchParams: Promise<{ vue?: string }>;
 }) {
   const sp = await searchParams;
-  const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(
-    sp.vue as OwnerFilter
-  )
-    ? (sp.vue as OwnerFilter)
-    : "CONSOLIDE";
+  const societes = await listerSocietesVue();
+  const filter = lireVue(sp.vue, societes, "CONSOLIDE");
+  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
 
   const [
     snapshot,

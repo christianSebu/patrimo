@@ -1,22 +1,28 @@
 import { cache } from "react";
+import { idSocieteDeVue, type Vue } from "@/lib/vues";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { valeurA } from "@/lib/historique-compte";
 import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import { performanceEnveloppe, type Performance } from "@/lib/performance";
-import type { AssetBucket, FiscalEnvelope, OwnerType } from "@/generated/prisma/client";
+import type { AssetBucket, FiscalEnvelope } from "@/generated/prisma/client";
 
 function round2(n: number): number {
   return Math.round((n + Number.EPSILON) * 100) / 100;
 }
 
-export type OwnerFilter = "PERSONNEL" | "PROFESSIONNEL" | "CONSOLIDE";
+export type OwnerFilter = Vue;
 
+// Détenteurs d'une vue : undefined = tous. Une vue société ne vaut que pour
+// une société existante (sinon aucun détenteur, jamais le Personnel).
 export async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | undefined> {
   if (filter === "CONSOLIDE") return undefined;
-  const types: OwnerType[] = filter === "PERSONNEL" ? ["PERSONNEL"] : ["EURL", "SCI"];
-  const owners = await prisma.owner.findMany({ where: { type: { in: types } } });
+  const id = idSocieteDeVue(filter);
+  const owners = await prisma.owner.findMany({
+    where: id ? { id, type: { not: "PERSONNEL" } } : filter === "PERSONNEL" ? { type: "PERSONNEL" } : { type: { not: "PERSONNEL" } },
+    select: { id: true },
+  });
   return owners.map((o) => o.id);
 }
 

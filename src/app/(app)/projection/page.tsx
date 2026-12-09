@@ -1,16 +1,11 @@
 import Link from "next/link";
+import { lireVue, optionsVues } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import { getDonneesProjection } from "@/lib/data/projection";
-import type { OwnerFilter } from "@/lib/data/dashboard";
 import { projeter, coutFrais, SCENARIOS } from "@/lib/projection";
 import { Amount } from "@/components/amount";
 import { ProjectionChart } from "@/components/projection-chart";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
-
-const FILTERS: { value: OwnerFilter; label: string }[] = [
-  { value: "CONSOLIDE", label: "Consolidé" },
-  { value: "PERSONNEL", label: "Personnel" },
-  { value: "PROFESSIONNEL", label: "Professionnel" },
-];
 
 const champ =
   "w-28 rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm tabular-nums transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20";
@@ -21,9 +16,9 @@ export default async function ProjectionPage({
   searchParams: Promise<{ vue?: string; annees?: string; epargne?: string }>;
 }) {
   const sp = await searchParams;
-  const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(sp.vue as OwnerFilter)
-    ? (sp.vue as OwnerFilter)
-    : "PERSONNEL";
+  const societes = await listerSocietesVue();
+  const filter = lireVue(sp.vue, societes, "PERSONNEL");
+  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
   const annees = sp.annees === "10" ? 10 : 20;
   const donnees = await getDonneesProjection(filter, annees);
   const epargneSaisie = Number(String(sp.epargne ?? "").replace(",", "."));

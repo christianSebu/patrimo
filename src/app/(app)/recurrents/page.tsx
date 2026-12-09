@@ -1,17 +1,12 @@
 import { listRecurrents } from "@/lib/data/recurrents";
-import type { OwnerFilter } from "@/lib/data/dashboard";
+import { lireVue, optionsVues } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import type { Recurrent } from "@/lib/recurrents";
 import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { formatDate } from "@/lib/format";
 import { ignorerRecurrentAction } from "./actions";
 import { EnTete, Selecteur } from "@/components/mise-en-page";
-
-const FILTERS: { value: OwnerFilter; label: string }[] = [
-  { value: "CONSOLIDE", label: "Consolidé" },
-  { value: "PERSONNEL", label: "Personnel" },
-  { value: "PROFESSIONNEL", label: "Professionnel" },
-];
 
 function Ligne({ r, ignore }: { r: Recurrent; ignore: boolean }) {
   return (
@@ -49,9 +44,9 @@ function Ligne({ r, ignore }: { r: Recurrent; ignore: boolean }) {
 
 export default async function RecurrentsPage({ searchParams }: { searchParams: Promise<{ vue?: string }> }) {
   const sp = await searchParams;
-  const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(sp.vue as OwnerFilter)
-    ? (sp.vue as OwnerFilter)
-    : "PERSONNEL";
+  const societes = await listerSocietesVue();
+  const filter = lireVue(sp.vue, societes, "PERSONNEL");
+  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
   const { actifs, ignores } = await listRecurrents(filter);
   const totalMensuel = Math.round(actifs.reduce((s, r) => s + r.mensuel, 0) * 100) / 100;
   const prochaines = [...actifs].sort((a, b) => a.prochaine.getTime() - b.prochaine.getTime()).slice(0, 5);

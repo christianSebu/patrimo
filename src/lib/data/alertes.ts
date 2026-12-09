@@ -1,4 +1,6 @@
 import webpush from "web-push";
+import { libelleVue } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import type { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/db";
 import { alertesPlafonds, alertesDepenses, alertesVirementsRecus, type Alerte, type Operation } from "@/lib/alertes";
@@ -66,9 +68,10 @@ async function alertesDesPlafonds(maintenant: Date): Promise<Alerte[]> {
   const mois = debutDuMois(maintenant);
   const vues = await prisma.budgetPlafond.findMany({ where: { mois }, distinct: ["vue"], select: { vue: true } });
   const alertes: Alerte[] = [];
+  const societes = await listerSocietesVue();
   for (const { vue } of vues) {
     const overview = await getBudgetOverview(vue as OwnerFilter, periodeBudget(moisVersParam(mois), "mois", maintenant));
-    alertes.push(...alertesPlafonds(vue, moisVersParam(mois), overview.actuel.parCategorie, overview.plafonds));
+    alertes.push(...alertesPlafonds(vue, moisVersParam(mois), overview.actuel.parCategorie, overview.plafonds, libelleVue(vue, societes)));
   }
   return alertes;
 }

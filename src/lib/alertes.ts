@@ -1,4 +1,5 @@
 import { etatPlafond } from "@/lib/budget-calcul";
+import { libelleVue } from "@/lib/vues";
 import { formatEUR } from "@/lib/format";
 
 // Logique pure des alertes sur le téléphone (issue #36) : quoi envoyer. La
@@ -7,14 +8,13 @@ import { formatEUR } from "@/lib/format";
 
 export type Alerte = { cle: string; titre: string; corps: string; url: string };
 
-const VUES: Record<string, string> = { CONSOLIDE: "Consolidé", PERSONNEL: "Personnel", PROFESSIONNEL: "Professionnel" };
-
 // Plafonds du mois atteints à 80 % ou dépassés (même règle que la page Budget).
 export function alertesPlafonds(
   vue: string,
   mois: string,
   lignes: { categoryId: string; categoryName: string; value: number }[],
-  plafonds: Map<string, number>
+  plafonds: Map<string, number>,
+  libelle: string = libelleVue(vue, [])
 ): Alerte[] {
   const alertes: Alerte[] = [];
   for (const ligne of lignes) {
@@ -25,7 +25,7 @@ export function alertesPlafonds(
     alertes.push({
       cle: `plafond:${vue}:${mois}:${ligne.categoryId}:${etat}`,
       titre: `${etat === "depasse" ? "Plafond dépassé" : "Plafond à 80 %"} : ${ligne.categoryName}`,
-      corps: `${formatEUR(ligne.value)} dépensés sur ${formatEUR(plafond)} ce mois-ci (${VUES[vue] ?? vue}).`,
+      corps: `${formatEUR(ligne.value)} dépensés sur ${formatEUR(plafond)} ce mois-ci (${libelle}).`,
       url: `/budget?vue=${vue}&mois=${mois}&periode=mois`,
     });
   }

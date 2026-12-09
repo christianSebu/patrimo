@@ -61,3 +61,8 @@ test("virements reçus : toutes les entrées d'argent, quel que soit le montant"
   // Clé stable, distincte de celle d'une dépense.
   assert.equal(alertes[0].cle, "virement:c1:2026-12-03:2450.12:VIR SALAIRE");
 });
+
+test("plafond d'une vue société : le nom de la société dans l'alerte", () => {
+  const [a] = alertesPlafonds("SOCIETE:s1", "2026-12", [{ categoryId: "resto", categoryName: "Restaurants", value: 300 }], new Map([["resto", 250]]), "SCI — Les Tilleuls");
+  assert.match(a.corps, /SCI — Les Tilleuls/);
+});

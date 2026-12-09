@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { lireVue, optionsVues } from "@/lib/vues";
+import { listerSocietesVue } from "@/lib/data/societes";
 import { prisma } from "@/lib/db";
-import { getNetWorthSnapshot, resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
+import { getNetWorthSnapshot, resolveOwnerIds } from "@/lib/data/dashboard";
 import { getBudgetOverview } from "@/lib/data/budget";
 import { periodeBudget, tauxEpargne } from "@/lib/budget-calcul";
 import { resumeCredit } from "@/lib/rapport";
@@ -8,12 +10,6 @@ import { formatDate } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { BoutonImprimer } from "./bouton-imprimer";
-
-const FILTERS: { value: OwnerFilter; label: string }[] = [
-  { value: "CONSOLIDE", label: "Consolidé" },
-  { value: "PERSONNEL", label: "Personnel" },
-  { value: "PROFESSIONNEL", label: "Professionnel" },
-];
 
 function Ligne({ label, children, fort }: { label: string; children: React.ReactNode; fort?: boolean }) {
   return (
@@ -33,9 +29,9 @@ export default async function RapportPage({
   searchParams: Promise<{ vue?: string; annee?: string }>;
 }) {
   const sp = await searchParams;
-  const filter: OwnerFilter = (["PERSONNEL", "PROFESSIONNEL", "CONSOLIDE"] as OwnerFilter[]).includes(sp.vue as OwnerFilter)
-    ? (sp.vue as OwnerFilter)
-    : "CONSOLIDE";
+  const societes = await listerSocietesVue();
+  const filter = lireVue(sp.vue, societes, "CONSOLIDE");
+  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
   const maintenant = new Date();
   const anneeCourante = maintenant.getUTCFullYear();
   const anneeDemandee = Number(sp.annee);
