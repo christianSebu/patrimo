@@ -23,7 +23,11 @@ datasource db {
 model AuthUser {
   id           String   @id @default(cuid())
   email        String   @unique
+  // Nom affiché (« Prénom Nom »), recalculé à chaque mise à jour du profil.
   name         String?
+  prenom       String?
+  nom          String?
+  telephone    String?
   // scrypt (Node natif, cf. src/lib/password.ts) — jamais next-auth/Email,
   // remplacé par une connexion email + mot de passe (plus de lien magique).
   // Nullable uniquement le temps de la migration : l'authorize() du

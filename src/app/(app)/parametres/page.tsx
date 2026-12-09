@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { lireReglagesAlertes } from "@/lib/data/alertes";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { ChangePasswordForm } from "./change-password-form";
-import { NameForm } from "./name-form";
+import { ProfilForm } from "./profil-form";
 import { AlertesAppareil } from "./alertes-appareil";
 import { enregistrerReglagesAlertes } from "./alertes-actions";
 import { EnTete, Selecteur } from "@/components/mise-en-page";
@@ -36,7 +36,10 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
   const onglet: Onglet = ONGLETS.some((o) => o.valeur === demande) ? (demande as Onglet) : "profil";
   const session = await auth();
   const email = session?.user?.email;
-  const user = onglet === "profil" && email ? await prisma.authUser.findUnique({ where: { email }, select: { name: true } }) : null;
+  const user =
+    onglet === "profil" && email
+      ? await prisma.authUser.findUnique({ where: { email }, select: { prenom: true, nom: true, telephone: true } })
+      : null;
   const reglages = onglet === "alertes" ? await lireReglagesAlertes() : null;
   const deuxFacteurs = onglet === "deux-facteurs" && email ? await etatDeuxFacteurs(email) : { actif: false, codesRestants: 0 };
   const [societes, personnel] =
@@ -53,8 +56,8 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
       />
       {onglet === "profil" && (
       <div className="space-y-2">
-        <h2 className="text-sm font-medium text-muted-foreground">Nom affiché</h2>
-        <NameForm defaultName={user?.name ?? ""} />
+        <h2 className="text-sm font-medium text-muted-foreground">Profil</h2>
+        <ProfilForm profil={{ prenom: user?.prenom ?? "", nom: user?.nom ?? "", email: email ?? "", telephone: user?.telephone ?? "" }} />
       </div>
       )}
       {onglet === "societes" && (
