@@ -45,6 +45,24 @@ model AuthUser {
   // Mot de passe oublié : empreinte du jeton envoyé par email (un seul actif).
   reinitEmpreinte String?   @unique
   reinitExpire    DateTime?
+
+  clesAcces CleAcces[]
+}
+
+// Clé d'accès (empreinte, visage) d'un appareil : seule la clé publique est
+// conservée ; le compteur refuse une signature rejouée.
+model CleAcces {
+  id                  String    @id // identifiant de la clé, base64url
+  userId              String
+  user                AuthUser  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clePublique         Bytes
+  compteur            Int
+  transports          String[]
+  nom                 String
+  createdAt           DateTime  @default(now())
+  derniereUtilisation DateTime?
+
+  @@index([userId])
 }
 
 // Tentatives de connexion par IP (issue #18), pour limiter les essais de mot
