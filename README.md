@@ -188,13 +188,17 @@ l'expiration et propose de reconnecter le compte.
   tentatives de connexion limitées par adresse IP.
 - Double authentification facultative (Paramètres) : code à 6 chiffres d'une
   application d'authentification, codes de secours à usage unique ; 5 codes
-  faux bloquent l'étape du code 15 minutes.
+  faux bloquent l'étape du code 15 minutes. En cas de perte du téléphone et
+  des codes, `npm run creer-compte -- <email>` réinitialise le mot de passe et
+  désactive la double authentification.
+- Connexion par clé d'accès (empreinte, visage, code de l'appareil), à
+  enregistrer par appareil dans Paramètres → Double authentification. Une clé
+  est liée au domaine de l'application (`AUTH_URL`, ou l'adresse de
+  production Vercel) : changer de domaine oblige à réenregistrer les appareils.
 - Mot de passe oublié : lien envoyé par email (valable 30 minutes, une seule
   fois ; nécessite Resend), la double authentification restant exigée. Sans
   Resend : `npm run creer-compte -- <email>`.
-- Déconnexion après 15 minutes d'inactivité. En cas de
-  perte du téléphone et des codes, `npm run creer-compte -- <email>` réinitialise
-  le mot de passe et désactive la double authentification.
+- Déconnexion après 15 minutes d'inactivité.
 - Les IBAN sont chiffrés en base (AES-256-GCM, `ENCRYPTION_KEY`). Patrimo ne
   voit jamais vos identifiants bancaires : la connexion se fait chez la
   banque.
