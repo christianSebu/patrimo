@@ -4,7 +4,7 @@ import {
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";
-import type { AuthenticationResponseJSON, AuthenticatorTransportFuture, RegistrationResponseJSON } from "@simplewebauthn/server";
+import type { AuthenticationResponseJSON, RegistrationResponseJSON, WebAuthnCredential } from "@simplewebauthn/server";
 import { prisma } from "@/lib/db";
 import { siteWebAuthn } from "@/lib/cles-acces";
 
@@ -82,7 +82,7 @@ export async function verifierConnexion(reponse: AuthenticationResponseJSON, def
     expectedChallenge: defi,
     expectedOrigin: origine,
     expectedRPID: rpID,
-    credential: { id: cle.id, publicKey: new Uint8Array(cle.clePublique), counter: cle.compteur, transports: cle.transports as AuthenticatorTransportFuture[] },
+    credential: { id: cle.id, publicKey: new Uint8Array(cle.clePublique), counter: cle.compteur, transports: cle.transports as WebAuthnCredential["transports"] },
     requireUserVerification: true,
   }).catch(() => null);
   if (!r?.verified) return null;
