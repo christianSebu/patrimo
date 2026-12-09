@@ -3,6 +3,7 @@ import { Prisma } from "@/generated/prisma/client";
 import { getAccountTransactions } from "@/lib/enablebanking/client";
 import type { EbTransaction } from "@/lib/enablebanking/client";
 import { memeLibelle, normaliserLibelle } from "@/lib/data/doublons";
+import { profondeurSynchro } from "@/lib/data/fenetre-synchro";
 
 // §7.4 — ordre d'application : règles USER (priorité utilisateur haute)
 // avant les règles DEFAULT livrées avec l'app, priority desc au sein d'une
@@ -141,11 +142,10 @@ export function aInserer<T extends CleTransaction>(recues: T[], existantes: CleT
 // insère les nouvelles puis les catégorise via les règles. Suit la
 // pagination continuation_key, plafonnée par sécurité.
 //
-// date_from explicite à 1 an : sans lui, Enable Banking applique sa propre
-// fenêtre (constaté à 6 mois environ). BoursoBank et Crédit Agricole refusent
+// Fenêtre (fenetre-synchro.ts) : 1 an au premier chargement du compte (ou
+// avec `complet`), 45 jours ensuite. BoursoBank et Crédit Agricole refusent
 // au-delà de 90 jours hors authentification récente (422
-// WRONG_TRANSACTIONS_PERIOD — synchro muette du 21/09 au 02/12) : repli à 89.
-const HISTORY_DEPTH_DAYS = 365;
+// WRONG_TRANSACTIONS_PERIOD) : repli à 89 jours quand plus était demandé.
 const PROFONDEUR_REPLI_JOURS = 89;
 
 async function recupererTransactions(externalAccountId: string, jours: number) {
@@ -161,15 +161,16 @@ async function recupererTransactions(externalAccountId: string, jours: number) {
   return all;
 }
 
-export async function syncTransactionsForAccount(accountId: string) {
+export async function syncTransactionsForAccount(accountId: string, { complet = false }: { complet?: boolean } = {}) {
   const account = await prisma.account.findUniqueOrThrow({ where: { id: accountId } });
   if (account.feedMode !== "API_SYNC" || !account.externalAccountId) {
     throw new Error("Ce compte n'est pas synchronisé via une connexion bancaire.");
   }
   const uid = account.externalAccountId;
 
-  const all = await recupererTransactions(uid, HISTORY_DEPTH_DAYS).catch((error: unknown) =>
-    String(error).includes("WRONG_TRANSACTIONS_PERIOD")
+  const profondeur = profondeurSynchro(await prisma.transaction.count({ where: { accountId } }), complet);
+  const all = await recupererTransactions(uid, profondeur).catch((error: unknown) =>
+    String(error).includes("WRONG_TRANSACTIONS_PERIOD") && profondeur > PROFONDEUR_REPLI_JOURS
       ? recupererTransactions(uid, PROFONDEUR_REPLI_JOURS)
       : Promise.reject(error)
   );
