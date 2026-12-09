@@ -26,3 +26,20 @@ Reconnecte cette banque depuis Patrimo (fiche d'un de ses comptes, bouton "Recon
   });
   if (error) throw new Error(`Envoi de l'e-mail impossible : ${error.message}`);
 }
+
+export const resendConfigure = (env: Record<string, string | undefined> = process.env) => !!env.RESEND_API_KEY;
+
+export async function envoyerLienReinitialisation(to: string, lien: string) {
+  const { error } = await clientResend().emails.send({
+    from: process.env.AUTH_EMAIL_FROM ?? "Patrimo <onboarding@resend.dev>",
+    to,
+    subject: "Patrimo — réinitialisation du mot de passe",
+    text: `Une réinitialisation du mot de passe de Patrimo a été demandée.
+
+Pour choisir un nouveau mot de passe (lien valable 30 minutes, une seule fois) :
+${lien}
+
+Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : votre mot de passe ne change pas.`,
+  });
+  if (error) throw new Error(`Envoi de l'e-mail impossible : ${error.message}`);
+}

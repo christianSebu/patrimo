@@ -37,6 +37,10 @@ model AuthUser {
   totpActif      Boolean  @default(false)
   totpDernierPas Int?
   codesSecours   String[] @default([])
+
+  // Mot de passe oublié : empreinte du jeton envoyé par email (un seul actif).
+  reinitEmpreinte String?   @unique
+  reinitExpire    DateTime?
 }
 
 // Tentatives de connexion par IP (issue #18), pour limiter les essais de mot
