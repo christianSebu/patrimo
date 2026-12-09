@@ -9,6 +9,8 @@ import { enregistrerReglagesAlertes } from "./alertes-actions";
 import { EnTete } from "@/components/mise-en-page";
 import { listerSocietes } from "@/lib/data/societes";
 import { MesSocietes } from "./societes";
+import { DeuxFacteurs } from "./deux-facteurs";
+import { etatDeuxFacteurs } from "@/lib/data/deux-facteurs";
 
 const ALERTES = [
   { nom: "plafonds", titre: "Plafonds de budget", detail: "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse." },
@@ -26,6 +28,7 @@ export default async function ParametresPage() {
       : null,
     lireReglagesAlertes(),
   ]);
+  const deuxFacteurs = session?.user?.email ? await etatDeuxFacteurs(session.user.email) : { actif: false, codesRestants: 0 };
   const [societes, personnel] = await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })]);
 
   return (
@@ -48,6 +51,10 @@ export default async function ParametresPage() {
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Mot de passe</h2>
         <ChangePasswordForm />
+      </div>
+      <div className="space-y-2">
+        <h2 className="text-sm font-medium text-muted-foreground">Double authentification</h2>
+        <DeuxFacteurs actif={deuxFacteurs.actif} codesRestants={deuxFacteurs.codesRestants} />
       </div>
 
       <div className="max-w-xl space-y-4">

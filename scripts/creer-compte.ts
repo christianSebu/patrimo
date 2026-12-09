@@ -34,8 +34,11 @@ async function main() {
   if ((await demanderMotDePasse("Confirmation : ")) !== motDePasse) throw new Error("La confirmation ne correspond pas.");
 
   const passwordHash = await hashPassword(motDePasse);
-  await prisma.authUser.upsert({ where: { email }, create: { email, passwordHash }, update: { passwordHash } });
-  console.log(`Compte ${email} prêt : connectez-vous sur /connexion.`);
+  // Réinitialise aussi la double authentification : secours si le téléphone et
+  // les codes de secours sont perdus.
+  const sans2fa = { totpActif: false, totpSecret: null, totpDernierPas: null, codesSecours: [] };
+  await prisma.authUser.upsert({ where: { email }, create: { email, passwordHash }, update: { passwordHash, ...sans2fa } });
+  console.log(`Compte ${email} prêt (double authentification désactivée) : connectez-vous sur /connexion.`);
 }
 
 main()
