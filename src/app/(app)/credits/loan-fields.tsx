@@ -1,3 +1,5 @@
+import { libelleDetenteur } from "@/lib/societes";
+import type { OwnerType } from "@/generated/prisma/enums";
 import {
   LOAN_TYPE_LABELS,
   AMORTIZATION_TYPE_LABELS,
@@ -6,7 +8,7 @@ import {
 } from "@/lib/loan-labels";
 import { SUPPORTED_AMORTIZATION_TYPES } from "@/lib/loans/schedule";
 
-type Owner = { id: string; name: string; legalName: string | null };
+type Owner = { id: string; name: string; type: OwnerType };
 type Actif = { id: string; label: string };
 
 // Un crédit finance un seul actif, bien immobilier ou autre actif (voiture…) :
@@ -81,8 +83,7 @@ export function LoanFields({
         >
           {owners.map((owner) => (
             <option key={owner.id} value={owner.id}>
-              {owner.name}
-              {owner.legalName ? ` — ${owner.legalName}` : ""}
+              {libelleDetenteur(owner)}
             </option>
           ))}
         </select>

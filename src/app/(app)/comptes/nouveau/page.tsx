@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import { listOwners } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
 import { createAccountAction } from "../actions";
@@ -19,8 +20,7 @@ export default async function NouveauComptePage() {
           >
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
-                {owner.name}
-                {owner.legalName ? ` — ${owner.legalName}` : ""}
+                {libelleDetenteur(owner)}
               </option>
             ))}
           </select>

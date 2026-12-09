@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import { listOwners } from "@/lib/data/accounts";
 import { createCryptoAccountAction } from "../../actions";
 import { EnTete } from "@/components/mise-en-page";
@@ -38,8 +39,7 @@ export default async function NouveauWalletCryptoPage({
           >
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
-                {owner.name}
-                {owner.legalName ? ` — ${owner.legalName}` : ""}
+                {libelleDetenteur(owner)}
               </option>
             ))}
           </select>

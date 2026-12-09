@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import Link from "next/link";
 import { listLoansByOwner, currentRemainingCapital } from "@/lib/data/loans";
 import { AMORTIZATION_TYPE_LABELS } from "@/lib/loan-labels";
@@ -46,8 +47,7 @@ export default async function CreditsPage() {
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            {owner.name}
-            {owner.legalName ? ` — ${owner.legalName}` : ""}
+            {libelleDetenteur(owner)}
           </h2>
           {owner.loans.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun crédit.</p>

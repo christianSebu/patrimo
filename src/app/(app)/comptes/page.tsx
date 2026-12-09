@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import Link from "next/link";
 import { listAccountsByOwner } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS } from "@/lib/account-labels";
@@ -36,8 +37,7 @@ export default async function ComptesPage() {
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            {owner.name}
-            {owner.legalName ? ` — ${owner.legalName}` : ""}
+            {libelleDetenteur(owner)}
           </h2>
           {owner.accounts.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun compte.</p>

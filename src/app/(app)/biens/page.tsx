@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import Link from "next/link";
 import { listPropertiesByOwner } from "@/lib/data/properties";
 import { formatDate, freshnessOf, FRESHNESS_DOT } from "@/lib/format";
@@ -21,8 +22,7 @@ export default async function BiensPage() {
       {owners.map((owner) => (
         <section key={owner.id} className="space-y-2">
           <h2 className="text-sm font-medium text-muted-foreground">
-            {owner.name}
-            {owner.legalName ? ` — ${owner.legalName}` : ""}
+            {libelleDetenteur(owner)}
           </h2>
           {owner.properties.length === 0 ? (
             <p className="text-sm text-muted-foreground">Aucun bien.</p>

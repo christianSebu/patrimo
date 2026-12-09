@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import { listOwners } from "@/lib/data/accounts";
 import { createPropertyAction } from "../actions";
 import { EstimaFields } from "@/components/estima-fields";
@@ -19,8 +20,7 @@ export default async function NouveauBienPage() {
           >
             {owners.map((owner) => (
               <option key={owner.id} value={owner.id}>
-                {owner.name}
-                {owner.legalName ? ` — ${owner.legalName}` : ""}
+                {libelleDetenteur(owner)}
               </option>
             ))}
           </select>

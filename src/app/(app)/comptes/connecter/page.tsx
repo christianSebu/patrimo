@@ -1,3 +1,4 @@
+import { libelleDetenteur } from "@/lib/societes";
 import { listOwners } from "@/lib/data/accounts";
 import { listCachedInstitutions } from "@/lib/data/connections";
 import { startConnectionAction } from "./actions";
@@ -41,8 +42,7 @@ export default async function ConnecterBanquePage() {
             >
               {owners.map((owner) => (
                 <option key={owner.id} value={owner.id}>
-                  {owner.name}
-                  {owner.legalName ? ` — ${owner.legalName}` : ""}
+                  {libelleDetenteur(owner)}
                 </option>
               ))}
             </select>

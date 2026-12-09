@@ -47,17 +47,23 @@ model TentativeAcces {
 // Détenteurs & institutions
 // ---------------------------------------------------------------------------
 
+// Détenteur : Personnel (unique) ou une société, par forme juridique.
 enum OwnerType {
   PERSONNEL
   EURL
   SCI
+  SARL
+  SASU
+  SAS
+  EI
+  AUTRE
 }
 
 model Owner {
   id        String    @id @default(cuid())
+  // Nom affiché : « Personnel », ou le nom de la société (« Les Tilleuls »).
   name      String
   type      OwnerType
-  legalName String?
   createdAt DateTime  @default(now())
 
   accounts    Account[]
