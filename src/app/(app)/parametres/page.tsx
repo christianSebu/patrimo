@@ -7,6 +7,8 @@ import { NameForm } from "./name-form";
 import { AlertesAppareil } from "./alertes-appareil";
 import { enregistrerReglagesAlertes } from "./alertes-actions";
 import { EnTete } from "@/components/mise-en-page";
+import { listerSocietes } from "@/lib/data/societes";
+import { MesSocietes } from "./societes";
 
 const ALERTES = [
   { nom: "plafonds", titre: "Plafonds de budget", detail: "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse." },
@@ -24,6 +26,7 @@ export default async function ParametresPage() {
       : null,
     lireReglagesAlertes(),
   ]);
+  const societes = await listerSocietes();
 
   return (
     <div className="space-y-8">
@@ -31,6 +34,16 @@ export default async function ParametresPage() {
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Nom affiché</h2>
         <NameForm defaultName={user?.name ?? ""} />
+      </div>
+      <div className="space-y-2">
+        <div>
+          <h2 className="text-sm font-medium text-muted-foreground">Mes sociétés</h2>
+          <p className="text-xs text-muted-foreground">
+            Chaque société peut détenir comptes, biens, crédits et actifs, et a sa propre vue dans le tableau de bord, le
+            budget et la projection.
+          </p>
+        </div>
+        <MesSocietes societes={societes} />
       </div>
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Mot de passe</h2>
