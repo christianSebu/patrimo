@@ -39,8 +39,8 @@ export default async function ParametresPage() {
         <div>
           <h2 className="text-sm font-medium text-muted-foreground">Mes sociétés</h2>
           <p className="text-xs text-muted-foreground">
-            Chaque société peut détenir comptes, biens, crédits et actifs, et a sa propre vue dans le tableau de bord, le
-            budget et la projection.
+            Chaque société peut détenir comptes, biens, crédits et actifs ; elles sont regroupées dans la vue
+            Professionnel.
           </p>
         </div>
         <MesSocietes societes={societes} />

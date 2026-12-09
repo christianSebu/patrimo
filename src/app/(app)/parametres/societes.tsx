@@ -72,8 +72,8 @@ function LigneSociete({ societe }: { societe: Societe }) {
   );
 }
 
-// Paramètres → Mes sociétés : chaque société a sa propre vue (tableau de bord,
-// budget, projection…) et peut détenir comptes, biens, crédits et actifs.
+// Paramètres → Mes sociétés : chaque société peut détenir comptes, biens,
+// crédits et actifs ; toutes forment la vue Professionnel.
 export function MesSocietes({ societes }: { societes: Societe[] }) {
   const [etat, creer, enCours] = useActionState(creerSocieteAction, {});
   return (
