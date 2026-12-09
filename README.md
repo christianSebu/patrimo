@@ -187,7 +187,8 @@ l'expiration et propose de reconnecter le compte.
 - Un seul compte, limité à `AUTH_ALLOWED_EMAIL`. Mot de passe haché (scrypt),
   tentatives de connexion limitées par adresse IP.
 - Double authentification facultative (Paramètres) : code à 6 chiffres d'une
-  application d'authentification, codes de secours à usage unique. En cas de
+  application d'authentification, codes de secours à usage unique ; 5 codes
+  faux bloquent l'étape du code 15 minutes. En cas de
   perte du téléphone et des codes, `npm run creer-compte -- <email>` réinitialise
   le mot de passe et désactive la double authentification.
 - Les IBAN sont chiffrés en base (AES-256-GCM, `ENCRYPTION_KEY`). Patrimo ne

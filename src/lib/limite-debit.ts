@@ -3,8 +3,9 @@ import { prisma } from "@/lib/db";
 
 // Limite des essais de mot de passe par adresse IP (issue #18). Compteur en
 // base, fiable avec plusieurs instances serverless.
-// Pas de verrou par compte : mono-utilisateur, il suffirait de 5 mauvais
-// essais d'un inconnu pour bloquer le propriétaire.
+// Pas de verrou par compte sur le mot de passe : il suffirait de 5 mauvais
+// essais d'un inconnu pour bloquer le propriétaire. Le verrou par compte ne
+// porte que sur les codes de double authentification (plus bas).
 const MAX_TENTATIVES = 20;
 const FENETRE_MINUTES = 15;
 
@@ -27,4 +28,21 @@ export async function limiteAtteinte(headers: Headers): Promise<boolean> {
   if (recentes >= MAX_TENTATIVES) return true;
   await prisma.tentativeAcces.create({ data: { cle } });
   return false;
+}
+
+// Codes de double authentification faux, comptés par compte (toutes adresses
+// IP confondues) : seul quelqu'un qui connaît déjà le mot de passe atteint
+// l'étape du code, donc ce blocage ne peut pas servir à bloquer le propriétaire.
+export const MAX_CODES_FAUX = 5;
+export const codesFauxBloquent = (nbRecents: number) => nbRecents >= MAX_CODES_FAUX;
+
+const cleCompte = (userId: string) => `2fa:${userId}`;
+
+export async function codesFauxDepasses(userId: string): Promise<boolean> {
+  const depuis = new Date(Date.now() - FENETRE_MINUTES * 60_000);
+  return codesFauxBloquent(await prisma.tentativeAcces.count({ where: { cle: cleCompte(userId), createdAt: { gte: depuis } } }));
+}
+
+export async function noterCodeFaux(userId: string) {
+  await prisma.tentativeAcces.create({ data: { cle: cleCompte(userId) } });
 }

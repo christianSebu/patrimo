@@ -21,6 +21,9 @@ export async function signInWithPassword(_etat: EtatConnexion, formData: FormDat
   } catch (error) {
     if (error instanceof CredentialsSignin && error.code === "2fa_requis") return { etape: "code" };
     if (error instanceof CredentialsSignin && error.code === "2fa_invalide") return { etape: "code", erreur: "Code incorrect." };
+    if (error instanceof CredentialsSignin && error.code === "2fa_bloque") {
+      return { etape: "code", erreur: "Trop de codes incorrects : réessaie dans 15 minutes." };
+    }
     if (error instanceof AuthError) return { erreur: "Email ou mot de passe incorrect." };
     throw error;
   }

@@ -3,7 +3,7 @@ import Credentials from "next-auth/providers/credentials";
 import { prisma } from "@/lib/db";
 import { authConfig } from "@/lib/auth.config";
 import { verifyPassword } from "@/lib/password";
-import { limiteAtteinte } from "@/lib/limite-debit";
+import { codesFauxDepasses, limiteAtteinte, noterCodeFaux } from "@/lib/limite-debit";
 import { exigeSecondFacteur, verifierSecondFacteur } from "@/lib/data/deux-facteurs";
 
 // Double authentification : le formulaire affiche le champ code (requis) ou un
@@ -13,6 +13,9 @@ class CodeRequis extends CredentialsSignin {
 }
 class CodeInvalide extends CredentialsSignin {
   code = "2fa_invalide";
+}
+class CodeBloque extends CredentialsSignin {
+  code = "2fa_bloque";
 }
 
 const allowedEmail = process.env.AUTH_ALLOWED_EMAIL?.toLowerCase();
@@ -43,7 +46,11 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (exigeSecondFacteur(user)) {
           const code = typeof credentials?.code === "string" ? credentials.code.trim() : "";
           if (!code) throw new CodeRequis();
-          if (!(await verifierSecondFacteur(email, code))) throw new CodeInvalide();
+          if (await codesFauxDepasses(user.id)) throw new CodeBloque();
+          if (!(await verifierSecondFacteur(email, code))) {
+            await noterCodeFaux(user.id);
+            throw new CodeInvalide();
+          }
         }
 
         return { id: user.id, email: user.email, name: user.name };
