@@ -47,8 +47,13 @@ const STATUTS_IGNORES = new Set(["CNCL", "RJCT"]);
 // comptabilisation — chez une telle banque, une opération sans en avoir une
 // n'est pas encore comptabilisée (achats de la carte à débit différé CM
 // avant le relevé, virements instantanés du jour).
+// Certaines banques renvoient des opérations datées du 01/01/1970 (date
+// factice) : une date d'avant 2000 est traitée comme absente.
+const datePlausible = (d?: string) => (d && d >= "2000-01-01" ? d : undefined);
+
 export function mapEbTransaction(accountId: string, t: EbTransaction, banqueDateLaCompta: boolean) {
-  const dateStr = t.booking_date ?? t.transaction_date;
+  const dateCompta = datePlausible(t.booking_date);
+  const dateStr = dateCompta ?? datePlausible(t.transaction_date);
   // Sans date : aujourd'hui à minuit UTC, comme la colonne @db.Date. Avec
   // l'heure (ancien `new Date()`), la clé de repli changeait à chaque synchro
   // et l'opération était réinsérée (virements CM en 5 exemplaires le 02/12).
@@ -72,7 +77,7 @@ export function mapEbTransaction(accountId: string, t: EbTransaction, banqueDate
     currency: t.transaction_amount.currency,
     label,
     counterparty,
-    enAttente: STATUTS_EN_ATTENTE.has(t.status ?? "") || (banqueDateLaCompta && !t.booking_date),
+    enAttente: STATUTS_EN_ATTENTE.has(t.status ?? "") || (banqueDateLaCompta && !dateCompta),
   };
 }
 

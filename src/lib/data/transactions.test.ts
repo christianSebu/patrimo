@@ -149,3 +149,14 @@ test("aInserer : même libellé mais autre montant → inséré", () => {
   const enBase = { externalId: null, bookingDate: jour, amount: -9.9, label: "PRLV SEPA ASSUREUR VIE" };
   assert.equal(aInserer([{ bookingDate: jour, amount: -19.9, label: "PRLV SEPA ASSUREUR VIE Contrat 12345678" }], [enBase]).length, 1);
 });
+
+test("mapEbTransaction : date de comptabilisation 1970 (factice) traitée comme absente", () => {
+  const m = mapEbTransaction("a", eb({ status: "BOOK", booking_date: "1970-01-01", transaction_date: "2026-12-05" }), true);
+  assert.deepEqual(m.bookingDate, new Date("2026-12-05"));
+  assert.equal(m.enAttente, true); // remplacée par la version comptabilisée à la synchro suivante
+});
+
+test("mapEbTransaction : aucune date plausible → date du jour, jamais 1970", () => {
+  const m = mapEbTransaction("a", eb({ status: "BOOK", booking_date: "1970-01-01", transaction_date: "1970-01-01" }), true);
+  assert.ok(m.bookingDate.getUTCFullYear() >= 2026);
+});
