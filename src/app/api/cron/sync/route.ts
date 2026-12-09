@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cronAutorise } from "@/lib/cron-auth";
 import { runDailySync } from "@/lib/data/sync";
 
 // Appelé quotidiennement par Vercel Cron (voir vercel.json). Vercel ajoute
@@ -12,9 +13,8 @@ import { runDailySync } from "@/lib/data/sync";
 export const maxDuration = 300;
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get("authorization");
   // Fermé par défaut : sans CRON_SECRET configuré, personne ne peut déclencher la route.
-  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!cronAutorise(request.headers.get("authorization"))) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
