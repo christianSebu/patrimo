@@ -12,8 +12,8 @@ Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 
 - **Patrimoine personnel et professionnel** : déclarez vos sociétés (SCI, EURL,
   SARL, SASU, SAS, EI…) ; chaque compte, bien ou crédit appartient à vous ou à
-  l'une d'elles. Vues Consolidé, Personnel, Professionnel et une vue par
-  société (tableau de bord, budget, projection).
+  l'une d'elles. Vues Consolidé, Personnel et Professionnel (toutes les
+  sociétés).
 - **Comptes bancaires** synchronisés chaque jour via Enable Banking (DSP2), ou
   saisis à la main.
 - **Placements** : PEA, PEA-PME, CTO, assurance-vie, PER ; positions par ISIN

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { idSocieteDeVue, type Vue } from "@/lib/vues";
+import type { Vue } from "@/lib/vues";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { valeurA } from "@/lib/historique-compte";
@@ -14,13 +14,11 @@ function round2(n: number): number {
 
 export type OwnerFilter = Vue;
 
-// Détenteurs d'une vue : undefined = tous. Une vue société ne vaut que pour
-// une société existante (sinon aucun détenteur, jamais le Personnel).
+// Détenteurs d'une vue : undefined = tous ; Professionnel = toutes les sociétés.
 export async function resolveOwnerIds(filter: OwnerFilter): Promise<string[] | undefined> {
   if (filter === "CONSOLIDE") return undefined;
-  const id = idSocieteDeVue(filter);
   const owners = await prisma.owner.findMany({
-    where: id ? { id, type: { not: "PERSONNEL" } } : filter === "PERSONNEL" ? { type: "PERSONNEL" } : { type: { not: "PERSONNEL" } },
+    where: filter === "PERSONNEL" ? { type: "PERSONNEL" } : { type: { not: "PERSONNEL" } },
     select: { id: true },
   });
   return owners.map((o) => o.id);

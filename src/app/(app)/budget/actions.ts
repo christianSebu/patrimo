@@ -5,11 +5,10 @@ import { revalidatePath } from "next/cache";
 import { enregistrerPlafonds, copierMoisPrecedent } from "@/lib/data/budget";
 import { periodeBudget, moisDecale } from "@/lib/budget-calcul";
 import { lireVue } from "@/lib/vues";
-import { listerSocietesVue } from "@/lib/data/societes";
 
 // Vue et mois viennent du formulaire : revalidés ici, jamais pris tels quels.
 async function lireCible(vue: string, moisParam: string) {
-  const valide = lireVue(vue, await listerSocietesVue());
+  const valide = lireVue(vue, "CONSOLIDE");
   if (valide !== vue) throw new Error("Vue de budget inconnue.");
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(moisParam)) throw new Error("Mois invalide.");
   return { vue: valide, mois: periodeBudget(moisParam, "mois").mois };

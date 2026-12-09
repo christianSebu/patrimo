@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { lireVue, optionsVues } from "@/lib/vues";
-import { listerSocietesVue } from "@/lib/data/societes";
 import { getBudgetOverview, type DetailBudget } from "@/lib/data/budget";
 import { Amount } from "@/components/amount";
 import { formatDate } from "@/lib/format";
@@ -137,9 +136,8 @@ export default async function BudgetPage({
   searchParams: Promise<{ vue?: string; mois?: string; periode?: string; recategorized?: string }>;
 }) {
   const sp = await searchParams;
-  const societes = await listerSocietesVue();
-  const filter = lireVue(sp.vue, societes);
-  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
+  const filter = lireVue(sp.vue);
+  const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
   const typePeriode: TypePeriode = (TYPES_PERIODE as readonly string[]).includes(sp.periode ?? "")
     ? (sp.periode as TypePeriode)
     : "mois";

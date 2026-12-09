@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { lireVue, optionsVues } from "@/lib/vues";
-import { listerSocietesVue } from "@/lib/data/societes";
 import { prisma } from "@/lib/db";
 import { getNetWorthSnapshot, resolveOwnerIds } from "@/lib/data/dashboard";
 import { getBudgetOverview } from "@/lib/data/budget";
@@ -29,9 +28,8 @@ export default async function RapportPage({
   searchParams: Promise<{ vue?: string; annee?: string }>;
 }) {
   const sp = await searchParams;
-  const societes = await listerSocietesVue();
-  const filter = lireVue(sp.vue, societes, "CONSOLIDE");
-  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
+  const filter = lireVue(sp.vue, "CONSOLIDE");
+  const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
   const maintenant = new Date();
   const anneeCourante = maintenant.getUTCFullYear();
   const anneeDemandee = Number(sp.annee);

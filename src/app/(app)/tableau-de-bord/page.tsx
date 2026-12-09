@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { lireVue, optionsVues } from "@/lib/vues";
-import { listerSocietesVue } from "@/lib/data/societes";
 import type { ReactNode } from "react";
 import {
   getNetWorthSnapshot,
@@ -82,9 +81,8 @@ export default async function Home({
   searchParams: Promise<{ vue?: string }>;
 }) {
   const sp = await searchParams;
-  const societes = await listerSocietesVue();
-  const filter = lireVue(sp.vue, societes, "CONSOLIDE");
-  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
+  const filter = lireVue(sp.vue, "CONSOLIDE");
+  const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
 
   const [
     snapshot,

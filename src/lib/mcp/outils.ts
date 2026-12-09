@@ -1,5 +1,4 @@
 import { prisma } from "@/lib/db";
-import { vueSociete, type SocieteVue, type Vue } from "@/lib/vues";
 import { libelleDetenteur } from "@/lib/societes";
 import type { Prisma } from "@/generated/prisma/client";
 import { getNetWorthHistory, getNetWorthSnapshot, getNetWorthVariation, resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
@@ -240,17 +239,3 @@ export async function categoriser(cle: string, categorieId: string, creerRegle: 
   return { categorisees: ids.length, regleCreee: creerRegle };
 }
 
-// Vue demandée par Claude : CONSOLIDE / PERSONNEL / PROFESSIONNEL, ou le nom
-// d'une société (seul ou avec sa forme, sans tenir compte de la casse).
-export function vueMcp(valeur: string | undefined, societes: SocieteVue[]): Vue {
-  if (!valeur) return "CONSOLIDE";
-  const v = valeur.trim();
-  if (v === "CONSOLIDE" || v === "PERSONNEL" || v === "PROFESSIONNEL") return v;
-  const cherche = v.toLocaleLowerCase("fr");
-  const societe = societes.find(
-    (s) => s.name.toLocaleLowerCase("fr") === cherche || libelleDetenteur(s).toLocaleLowerCase("fr") === cherche
-  );
-  if (societe) return vueSociete(societe.id);
-  const noms = societes.map((s) => libelleDetenteur(s)).join(", ") || "aucune société déclarée";
-  throw new McpErreur(`Vue inconnue « ${valeur} ». Valeurs possibles : CONSOLIDE, PERSONNEL, PROFESSIONNEL, ou une société (${noms}).`);
-}

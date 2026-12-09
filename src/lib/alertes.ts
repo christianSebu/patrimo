@@ -14,7 +14,7 @@ export function alertesPlafonds(
   mois: string,
   lignes: { categoryId: string; categoryName: string; value: number }[],
   plafonds: Map<string, number>,
-  libelle: string = libelleVue(vue, [])
+  libelle: string = libelleVue(vue)
 ): Alerte[] {
   const alertes: Alerte[] = [];
   for (const ligne of lignes) {

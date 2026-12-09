@@ -1,11 +1,5 @@
 import { prisma } from "@/lib/db";
 import { FORMES_SOCIETE, trierDetenteurs, type FormeSociete } from "@/lib/societes";
-import { vueSociete, type SocieteVue } from "@/lib/vues";
-
-// Sociétés déclarées par l'utilisateur (tout détenteur autre que Personnel).
-export function listerSocietesVue(): Promise<SocieteVue[]> {
-  return prisma.owner.findMany({ where: { type: { not: "PERSONNEL" } }, select: { id: true, name: true, type: true } });
-}
 
 export class SocieteErreur extends Error {}
 
@@ -55,8 +49,7 @@ export async function modifierSociete(id: string, x: { nom: unknown; forme: unkn
   await prisma.owner.update({ where: { id }, data: { name: nom, type: forme } });
 }
 
-// Seulement une société vide ; ses plafonds et revenus attendus de budget
-// (vue SOCIETE:<id>) partent avec elle.
+// Seulement une société vide.
 export async function supprimerSociete(id: string) {
   await societeExistante(id);
   const n = await prisma.owner.findUniqueOrThrow({
@@ -65,10 +58,5 @@ export async function supprimerSociete(id: string) {
   });
   const total = n._count.accounts + n._count.properties + n._count.loans + n._count.otherAssets;
   if (total > 0) throw new SocieteErreur("Cette société détient encore des comptes, biens, crédits ou actifs : rattachez-les d'abord à un autre détenteur.");
-  const vue = vueSociete(id);
-  await prisma.$transaction([
-    prisma.budgetPlafond.deleteMany({ where: { vue } }),
-    prisma.budgetMois.deleteMany({ where: { vue } }),
-    prisma.owner.delete({ where: { id } }),
-  ]);
+  await prisma.owner.delete({ where: { id } });
 }

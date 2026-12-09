@@ -4,6 +4,12 @@
 Pro ; dans Pro, chaque utilisateur déclare ses sociétés ; **une vue par
 société** ; approche A (forme juridique choisie dans une liste fixe).
 
+> **Révision du 09/12/2026 (Christian, après essai en local) :** retour au
+> sélecteur d'origine **Consolidé · Personnel · Professionnel** — pas de vue
+> par société. On garde la gestion des sociétés (Paramètres → Mes sociétés,
+> formes juridiques) et le champ Détenteur groupé. Les sections « Vues » et
+> les mentions de vue par société ci-dessous ne s'appliquent plus.
+
 ## Pourquoi
 
 Patrimo est public : chaque installation correspond à une personne

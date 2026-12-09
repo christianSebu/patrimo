@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { lireVue, optionsVues } from "@/lib/vues";
-import { listerSocietesVue } from "@/lib/data/societes";
 import { getDonneesProjection } from "@/lib/data/projection";
 import { projeter, coutFrais, SCENARIOS } from "@/lib/projection";
 import { Amount } from "@/components/amount";
@@ -16,9 +15,8 @@ export default async function ProjectionPage({
   searchParams: Promise<{ vue?: string; annees?: string; epargne?: string }>;
 }) {
   const sp = await searchParams;
-  const societes = await listerSocietesVue();
-  const filter = lireVue(sp.vue, societes, "PERSONNEL");
-  const FILTERS = optionsVues(societes).map((o) => ({ value: o.valeur, label: o.libelle }));
+  const filter = lireVue(sp.vue, "PERSONNEL");
+  const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
   const annees = sp.annees === "10" ? 10 : 20;
   const donnees = await getDonneesProjection(filter, annees);
   const epargneSaisie = Number(String(sp.epargne ?? "").replace(",", "."));
