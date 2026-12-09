@@ -4,8 +4,8 @@
 détient chaque société (l'utilisateur ou une de ses sociétés, avec un
 pourcentage) et Patrimo calcule la part réelle de l'utilisateur, en suivant
 les détentions en cascade. Exemple : une EURL détenue à 100 % par
-l'utilisateur ; SCI détenue 10 % par l'utilisateur et 90 % par l'EURL → part
-réelle de la SCI = 10 % + 100 % × 90 % = 100 %.
+l'utilisateur ; une SCI détenue 10 % par l'utilisateur et 90 % par l'EURL →
+part réelle de la SCI = 10 % + 100 % × 90 % = 100 %.
 
 ## Pourquoi
 
