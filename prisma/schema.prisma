@@ -30,6 +30,13 @@ model AuthUser {
   // Credentials provider refuse toujours la connexion si absent.
   passwordHash String?
   createdAt    DateTime @default(now())
+
+  // Double authentification (TOTP), facultative. Secret chiffré (ENCRYPTION_KEY),
+  // en attente tant que totpActif est faux ; codes de secours en empreintes SHA-256.
+  totpSecret     String?
+  totpActif      Boolean  @default(false)
+  totpDernierPas Int?
+  codesSecours   String[] @default([])
 }
 
 // Tentatives de connexion par IP (issue #18), pour limiter les essais de mot
