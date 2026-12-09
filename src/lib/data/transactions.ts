@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { Prisma } from "@/generated/prisma/client";
 import { getAccountTransactions } from "@/lib/enablebanking/client";
 import type { EbTransaction } from "@/lib/enablebanking/client";
+import { memeLibelle, normaliserLibelle } from "@/lib/data/doublons";
 
 // §7.4 — ordre d'application : règles USER (priorité utilisateur haute)
 // avant les règles DEFAULT livrées avec l'app, priority desc au sein d'une
@@ -95,28 +96,44 @@ export function cleRepli(date: Date, montant: number | Prisma.Decimal, libelle: 
 export type CleTransaction = { externalId?: string | null; bookingDate: Date; amount: number | Prisma.Decimal; label: string };
 
 // Transactions reçues absentes de la base : par externalId quand la banque en
-// fournit un, sinon par clé de repli *comptée* (aucune de nos banques n'envoie
-// d'id). Comptée et non simple ensemble : deux achats identiques le même jour
-// sont deux transactions — fréquent sur une carte à débit différé, où tout
-// est daté du relevé (l'ensemble en perdait ~80 €/mois sur la carte CM).
+// fournit un, sinon par jour + montant puis libellé équivalent (aucune de nos
+// banques n'envoie d'id). La banque renvoie parfois la même opération sous deux
+// libellés (espaces en trop, provisoire puis définitif avec la référence) :
+// memeLibelle les reconnaît. Chaque ligne en base ne reconnaît qu'une reçue :
+// deux achats identiques le même jour restent deux transactions — fréquent sur
+// une carte à débit différé, où tout est daté du relevé.
 export function aInserer<T extends CleTransaction>(recues: T[], existantes: CleTransaction[]): T[] {
+  const cleJour = (t: CleTransaction) => `${t.bookingDate.toISOString()}|${new Prisma.Decimal(t.amount).toFixed(2)}`;
   const ids = new Set(existantes.map((e) => e.externalId).filter(Boolean));
-  const restantes = new Map<string, number>();
+  const enBase = new Map<string, string[]>(); // libellés pas encore reconnus, par jour + montant
   for (const e of existantes) {
     if (e.externalId) continue;
-    const cle = cleRepli(e.bookingDate, e.amount, e.label);
-    restantes.set(cle, (restantes.get(cle) ?? 0) + 1);
+    const cle = cleJour(e);
+    enBase.set(cle, [...(enBase.get(cle) ?? []), e.label]);
   }
+  const retenues = new Map<string, string[]>(); // libellés insérés dans ce lot, par jour + montant
+
   return recues.filter((t) => {
     if (t.externalId) {
       if (ids.has(t.externalId)) return false;
       ids.add(t.externalId);
       return true;
     }
-    const cle = cleRepli(t.bookingDate, t.amount, t.label);
-    const deja = restantes.get(cle) ?? 0;
-    if (deja > 0) restantes.set(cle, deja - 1);
-    return deja === 0;
+    const cle = cleJour(t);
+    const libelles = enBase.get(cle) ?? [];
+    const normalise = normaliserLibelle(t.label);
+    let i = libelles.findIndex((l) => normaliserLibelle(l) === normalise);
+    if (i < 0) i = libelles.findIndex((l) => memeLibelle(l, t.label));
+    if (i >= 0) {
+      libelles.splice(i, 1);
+      return false;
+    }
+    // Provisoire et définitif reçus ensemble : un seul gardé. Deux libellés
+    // identiques restent deux achats.
+    const dejaRetenues = retenues.get(cle) ?? [];
+    if (dejaRetenues.some((l) => normaliserLibelle(l) !== normalise && memeLibelle(l, t.label))) return false;
+    retenues.set(cle, [...dejaRetenues, t.label]);
+    return true;
   });
 }
 

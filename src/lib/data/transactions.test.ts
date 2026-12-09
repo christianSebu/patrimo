@@ -123,3 +123,29 @@ test("clé de repli différente si le montant ou le libellé change", () => {
   assert.notEqual(cleRepli(date, -12.5, "CB CARREFOUR"), cleRepli(date, -12.51, "CB CARREFOUR"));
   assert.notEqual(cleRepli(date, -12.5, "CB CARREFOUR"), cleRepli(date, -12.5, "CB LIDL"));
 });
+
+test("aInserer : libellé définitif reçu, provisoire déjà en base → rien d'inséré", () => {
+  const jour = new Date("2026-12-02");
+  const enBase = { externalId: null, bookingDate: jour, amount: new Prisma.Decimal("-200.00"), label: "VIR SEPA compte Epargne" };
+  const definitif = { bookingDate: jour, amount: -200, label: "VIR SEPA compte Epargne Virement depuis Ma Banque Réf : SCT400000000000000000000001" };
+  assert.equal(aInserer([definitif], [enBase]).length, 0);
+});
+
+test("aInserer : provisoire et définitif reçus ensemble → une seule insertion", () => {
+  const jour = new Date("2026-12-02");
+  const court = { bookingDate: jour, amount: -9.9, label: "PRLV SEPA ASSUREUR VIE" };
+  const long = { bookingDate: jour, amount: -9.9, label: "PRLV SEPA ASSUREUR VIE Contrat 12345678" };
+  assert.equal(aInserer([court, long], []).length, 1);
+});
+
+test("aInserer : espaces en trop dans le libellé → même opération", () => {
+  const jour = new Date("2026-12-01");
+  const enBase = { externalId: null, bookingDate: jour, amount: -4.5, label: "CARTE 01/12/26 BOULANGERIE 2 CB*1111" };
+  assert.equal(aInserer([{ bookingDate: jour, amount: -4.5, label: "CARTE 01/12/26 BOULANGERIE   2 CB*1111" }], [enBase]).length, 0);
+});
+
+test("aInserer : même libellé mais autre montant → inséré", () => {
+  const jour = new Date("2026-12-02");
+  const enBase = { externalId: null, bookingDate: jour, amount: -9.9, label: "PRLV SEPA ASSUREUR VIE" };
+  assert.equal(aInserer([{ bookingDate: jour, amount: -19.9, label: "PRLV SEPA ASSUREUR VIE Contrat 12345678" }], [enBase]).length, 1);
+});
