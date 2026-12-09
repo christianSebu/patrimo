@@ -50,7 +50,6 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
       },
     }),
   ],
-  session: { strategy: "jwt" },
   callbacks: {
     ...authConfig.callbacks,
     // Usage strictement personnel, mono-utilisateur (spec §0.1) : seule

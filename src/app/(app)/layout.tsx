@@ -2,6 +2,7 @@ import Link from "next/link";
 import { auth, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { NavLinks } from "./nav-links";
+import { VerrouInactivite } from "./verrou-inactivite";
 import { MenuMobile } from "./menu-mobile";
 import { PrivacyProvider } from "@/lib/privacy-context";
 import { PrivacyToggle } from "@/components/privacy-toggle";
@@ -58,6 +59,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   return (
     <PrivacyProvider>
+      <VerrouInactivite />
       <div className="min-h-screen lg:flex">
         {/* Grand écran : barre latérale fixe à gauche. */}
         <aside className="sticky top-0 hidden h-screen w-60 shrink-0 flex-col border-r border-border bg-card lg:flex print:hidden">
