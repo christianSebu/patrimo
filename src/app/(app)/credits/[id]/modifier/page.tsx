@@ -1,3 +1,4 @@
+import { ChampDetenteur } from "@/components/champ-detenteur";
 import { notFound } from "next/navigation";
 import { getLoanDetail, listLoanEvents } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
@@ -85,18 +86,7 @@ export default async function ModifierCreditPage({ params }: { params: Promise<{
         >
           <div className="space-y-1">
             <label className="text-sm font-medium">Détenteur</label>
-            <select
-              name="ownerId"
-              required
-              defaultValue={loan.ownerId}
-              className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-            >
-              {owners.map((owner) => (
-                <option key={owner.id} value={owner.id}>
-                  {owner.name}
-                </option>
-              ))}
-            </select>
+            <ChampDetenteur detenteurs={owners} defaut={loan.ownerId} />
           </div>
           <div className="space-y-1">
             <label className="text-sm font-medium">Libellé</label>

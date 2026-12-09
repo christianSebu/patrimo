@@ -1,4 +1,4 @@
-import { libelleDetenteur } from "@/lib/societes";
+import { ChampDetenteur } from "@/components/champ-detenteur";
 import { listOwners } from "@/lib/data/accounts";
 import { createCryptoAccountAction } from "../../actions";
 import { EnTete } from "@/components/mise-en-page";
@@ -32,17 +32,7 @@ export default async function NouveauWalletCryptoPage({
       <form action={createCryptoAccountAction} className="space-y-4">
         <div className="space-y-1">
           <label className="text-sm font-medium">Détenteur</label>
-          <select
-            name="ownerId"
-            required
-            className="w-full rounded-lg border border-input bg-transparent px-3 py-2 text-sm transition-colors focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-          >
-            {owners.map((owner) => (
-              <option key={owner.id} value={owner.id}>
-                {libelleDetenteur(owner)}
-              </option>
-            ))}
-          </select>
+          <ChampDetenteur detenteurs={owners} />
         </div>
 
         <div className="space-y-1">

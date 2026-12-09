@@ -43,3 +43,17 @@ test("versCompteMcp : aucune donnée sensible", () => {
   for (const k of ["iban", "cryptoAddress", "connectionId", "externalAccountId", "connection"]) assert.ok(!(k in c), k);
   assert.deepEqual(c, { nom: "Compte courant", etablissement: "Banque", type: "COMPTE_COURANT", detenteur: "Personnel", solde: 1234.5, dateSolde: "2026-11-30" });
 });
+
+import { vueMcp, McpErreur } from "./outils";
+
+test("vueMcp : vues fixes, nom de société sans tenir compte de la casse", () => {
+  const societes = [{ id: "s1", name: "Les Tilleuls", type: "SCI" as const }];
+  assert.equal(vueMcp(undefined, societes), "CONSOLIDE");
+  assert.equal(vueMcp("PROFESSIONNEL", societes), "PROFESSIONNEL");
+  assert.equal(vueMcp("les tilleuls", societes), "SOCIETE:s1");
+  assert.equal(vueMcp("SCI — Les Tilleuls", societes), "SOCIETE:s1");
+});
+
+test("vueMcp : société inconnue → erreur qui liste les sociétés", () => {
+  assert.throws(() => vueMcp("inconnue", [{ id: "s1", name: "Les Tilleuls", type: "SCI" }]), (e: unknown) => e instanceof McpErreur && /Les Tilleuls/.test(e.message));
+});

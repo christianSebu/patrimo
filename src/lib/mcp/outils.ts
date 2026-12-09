@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/db";
+import { vueSociete, type SocieteVue, type Vue } from "@/lib/vues";
+import { libelleDetenteur } from "@/lib/societes";
 import type { Prisma } from "@/generated/prisma/client";
 import { getNetWorthHistory, getNetWorthSnapshot, getNetWorthVariation, resolveOwnerIds, type OwnerFilter } from "@/lib/data/dashboard";
 import { getBudgetOverview } from "@/lib/data/budget";
@@ -158,7 +160,7 @@ export async function comptes(vue: OwnerFilter) {
   const [garder, owners] = await Promise.all([detenteurs(vue), listAccountsByOwner()]);
   return owners
     .filter((o) => garder(o.id))
-    .flatMap((o) => o.accounts.filter((a) => a.isActive).map((a) => versCompteMcp({ ...a, ownerName: o.name })));
+    .flatMap((o) => o.accounts.filter((a) => a.isActive).map((a) => versCompteMcp({ ...a, ownerName: libelleDetenteur(o) })));
 }
 
 export async function credits(vue: OwnerFilter) {
@@ -166,7 +168,7 @@ export async function credits(vue: OwnerFilter) {
   const prets = await prisma.loan.findMany({
     orderBy: { startDate: "desc" },
     include: {
-      owner: { select: { id: true, name: true } },
+      owner: { select: { id: true, name: true, type: true } },
       property: { select: { label: true } },
       schedules: { select: { dueDate: true, remainingAfter: true } },
     },
@@ -175,7 +177,7 @@ export async function credits(vue: OwnerFilter) {
     .filter((l) => garder(l.owner.id))
     .map((l) => ({
       nom: l.label,
-      detenteur: l.owner.name,
+      detenteur: libelleDetenteur(l.owner),
       type: l.loanType,
       montantInitial: euros(l.initialAmount),
       capitalRestant: euros(currentRemainingCapital(l)),
@@ -193,7 +195,7 @@ export async function biens(vue: OwnerFilter) {
     .flatMap((o) =>
       o.properties.map((p) => ({
         nom: p.label,
-        detenteur: o.name,
+        detenteur: libelleDetenteur(o),
         valeur: euros(p.currentValue),
         dateValeur: jour(p.lastValuedAt),
         credits: p.loans.map((l) => l.label),
@@ -236,4 +238,19 @@ export async function categoriser(cle: string, categorieId: string, creerRegle: 
   await categorizeTransaction(ids[0], categorieId, creerRegle);
   await prisma.transaction.updateMany({ where: { id: { in: ids.slice(1) }, categoryId: null }, data: { categoryId: categorieId } });
   return { categorisees: ids.length, regleCreee: creerRegle };
+}
+
+// Vue demandée par Claude : CONSOLIDE / PERSONNEL / PROFESSIONNEL, ou le nom
+// d'une société (seul ou avec sa forme, sans tenir compte de la casse).
+export function vueMcp(valeur: string | undefined, societes: SocieteVue[]): Vue {
+  if (!valeur) return "CONSOLIDE";
+  const v = valeur.trim();
+  if (v === "CONSOLIDE" || v === "PERSONNEL" || v === "PROFESSIONNEL") return v;
+  const cherche = v.toLocaleLowerCase("fr");
+  const societe = societes.find(
+    (s) => s.name.toLocaleLowerCase("fr") === cherche || libelleDetenteur(s).toLocaleLowerCase("fr") === cherche
+  );
+  if (societe) return vueSociete(societe.id);
+  const noms = societes.map((s) => libelleDetenteur(s)).join(", ") || "aucune société déclarée";
+  throw new McpErreur(`Vue inconnue « ${valeur} ». Valeurs possibles : CONSOLIDE, PERSONNEL, PROFESSIONNEL, ou une société (${noms}).`);
 }

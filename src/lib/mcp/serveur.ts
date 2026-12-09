@@ -1,4 +1,5 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { listerSocietesVue } from "@/lib/data/societes";
 import { z } from "zod";
 import { TYPES_PERIODE } from "@/lib/budget-calcul";
 import {
@@ -9,6 +10,7 @@ import {
   comptes,
   credits,
   McpErreur,
+  vueMcp,
   patrimoine,
   rechercherTransactions,
 } from "@/lib/mcp/outils";
@@ -17,9 +19,12 @@ import {
 // écriture possible. Un serveur neuf par requête (mode sans état).
 
 const vue = z
-  .enum(["CONSOLIDE", "PERSONNEL", "PROFESSIONNEL"])
+  .string()
   .optional()
-  .describe("CONSOLIDE (défaut) : tout ; PERSONNEL : patrimoine perso ; PROFESSIONNEL : EURL, SCI");
+  .describe("CONSOLIDE (défaut) : tout ; PERSONNEL ; PROFESSIONNEL : toutes les sociétés ; ou le nom d'une société (ex. « Les Tilleuls »), tel qu'indiqué dans le détenteur des comptes");
+
+// Vue demandée → périmètre (nom de société résolu à chaque appel).
+const vueDe = async (v?: string) => vueMcp(v, await listerSocietesVue());
 
 const LECTURE = { readOnlyHint: true, openWorldHint: false } as const;
 
@@ -44,7 +49,7 @@ export function creerServeurMcp(): McpServer {
       inputSchema: { vue },
       annotations: LECTURE,
     },
-    ({ vue: v }) => repondre(() => patrimoine(v ?? "CONSOLIDE"))
+    ({ vue: v }) => repondre(async () => patrimoine(await vueDe(v)))
   );
 
   serveur.registerTool(
@@ -58,7 +63,7 @@ export function creerServeurMcp(): McpServer {
       },
       annotations: LECTURE,
     },
-    ({ vue: v, mois, periode }) => repondre(() => budget(v ?? "CONSOLIDE", mois, periode ?? "mois"))
+    ({ vue: v, mois, periode }) => repondre(async () => budget(await vueDe(v), mois, periode ?? "mois"))
   );
 
   serveur.registerTool(
@@ -84,19 +89,19 @@ export function creerServeurMcp(): McpServer {
   serveur.registerTool(
     "comptes",
     { description: "Comptes actifs : nom, établissement, type, détenteur, solde et date du solde.", inputSchema: { vue }, annotations: LECTURE },
-    ({ vue: v }) => repondre(() => comptes(v ?? "CONSOLIDE"))
+    ({ vue: v }) => repondre(async () => comptes(await vueDe(v)))
   );
 
   serveur.registerTool(
     "credits",
     { description: "Crédits : capital restant dû aujourd'hui, mensualité, taux, date de fin, bien financé.", inputSchema: { vue }, annotations: LECTURE },
-    ({ vue: v }) => repondre(() => credits(v ?? "CONSOLIDE"))
+    ({ vue: v }) => repondre(async () => credits(await vueDe(v)))
   );
 
   serveur.registerTool(
     "biens",
     { description: "Biens immobiliers : valeur actuelle, date de valorisation, crédits liés.", inputSchema: { vue }, annotations: LECTURE },
-    ({ vue: v }) => repondre(() => biens(v ?? "CONSOLIDE"))
+    ({ vue: v }) => repondre(async () => biens(await vueDe(v)))
   );
 
   serveur.registerTool(
