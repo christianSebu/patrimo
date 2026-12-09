@@ -13,7 +13,7 @@ Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 - **Patrimoine personnel et professionnel** : déclarez vos sociétés (SCI, EURL,
   SARL, SASU, SAS, EI…) ; chaque compte, bien ou crédit appartient à vous ou à
   l'une d'elles. Vues Consolidé, Personnel et Professionnel (toutes les
-  sociétés). **Mode Holding** : associés et participations en cascade (SCI détenue par
+  sociétés). **Détention** : associés et participations en cascade (holding, SCI détenue par
   une EURL…) : chaque société compte pour votre part réelle.
 - **Comptes bancaires** synchronisés chaque jour via Enable Banking (DSP2), ou
   saisis à la main.

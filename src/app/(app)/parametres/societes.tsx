@@ -22,7 +22,7 @@ type Societe = {
 
 const pourcent = (n: number) => `${Math.round(n * 10) / 10} %`.replace(".", ",");
 
-// Mode Holding : associés d'une société (l'utilisateur ou une autre de ses sociétés) et part
+// Détention : associés d'une société (l'utilisateur ou une autre de ses sociétés) et part
 // réelle de l'utilisateur, calculée en cascade.
 function Associes({ societe, toutes, personnelId }: { societe: Societe; toutes: Societe[]; personnelId: string }) {
   const nom = (id: string) => {
@@ -40,7 +40,7 @@ function Associes({ societe, toutes, personnelId }: { societe: Societe; toutes: 
   return (
     <div className="space-y-2 pl-1 text-xs text-muted-foreground">
       <p>
-        <span className="font-medium text-foreground">Mode Holding</span> · ta part réelle : <strong className="text-foreground">{pourcent(societe.partReelle * 100)}</strong>
+        <span className="font-medium text-foreground">Détention</span> · ta part réelle : <strong className="text-foreground">{pourcent(societe.partReelle * 100)}</strong>
         {societe.associes.length === 0 ? " (aucun associé saisi : comptée à 100 %)" : ` · total saisi ${pourcent(total)}`}
       </p>
       {societe.associes.length > 0 && (
