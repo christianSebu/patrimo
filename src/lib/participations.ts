@@ -1,3 +1,5 @@
+import type { Prisma } from "@/generated/prisma/client";
+
 // Participations dans les sociétés : qui détient quoi (l'utilisateur, détenteur
 // Personnel, ou une autre de ses sociétés), et la part réelle de l'utilisateur
 // dans chaque société, en suivant les détentions en cascade. Module pur.
@@ -41,4 +43,34 @@ export function verifierParticipation(nouvelle: Participation, existantes: Parti
     for (const p of autres) if (p.societeId === id) aVoir.push(p.detenteurId);
   }
   return null;
+}
+
+type Montant = Prisma.Decimal;
+type Chargement = {
+  accounts: { ownerId: string; balanceSnapshots: { balance: Montant }[]; holdings: { totalValue: Montant }[] }[];
+  loans: { ownerId: string; initialAmount: Montant; schedules: { remainingAfter: Montant }[] }[];
+  properties: { ownerId: string; valuations: { value: Montant }[] }[];
+  otherAssets: { ownerId: string; valuations: { value: Montant }[] }[];
+};
+
+// Patrimoine chargé, chaque montant ramené à la part réelle de son détenteur
+// (absent de la carte = 1). Les dates et les autres champs sont inchangés.
+export function pondererPatrimoine<T extends Chargement>(data: T, parts: Map<string, number>): T {
+  const fois = (m: Montant, part: number) => (part === 1 ? m : m.mul(part));
+  const p = (ownerId: string) => parts.get(ownerId) ?? 1;
+  return {
+    ...data,
+    accounts: data.accounts.map((a) => ({
+      ...a,
+      balanceSnapshots: a.balanceSnapshots.map((s) => ({ ...s, balance: fois(s.balance, p(a.ownerId)) })),
+      holdings: a.holdings.map((h) => ({ ...h, totalValue: fois(h.totalValue, p(a.ownerId)) })),
+    })),
+    loans: data.loans.map((l) => ({
+      ...l,
+      initialAmount: fois(l.initialAmount, p(l.ownerId)),
+      schedules: l.schedules.map((s) => ({ ...s, remainingAfter: fois(s.remainingAfter, p(l.ownerId)) })),
+    })),
+    properties: data.properties.map((b) => ({ ...b, valuations: b.valuations.map((v) => ({ ...v, value: fois(v.value, p(b.ownerId)) })) })),
+    otherAssets: data.otherAssets.map((b) => ({ ...b, valuations: b.valuations.map((v) => ({ ...v, value: fois(v.value, p(b.ownerId)) })) })),
+  };
 }

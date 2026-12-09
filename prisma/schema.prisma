@@ -70,6 +70,22 @@ model Owner {
   loans       Loan[]
   properties  Property[]
   otherAssets OtherAsset[]
+
+  participationsRecues   Participation[] @relation("SocieteDetenue")
+  participationsDetenues Participation[] @relation("Detenteur")
+}
+
+// Qui détient une société : l'utilisateur (Personnel) ou une autre de ses
+// sociétés, avec un pourcentage. Le reste appartient à des associés extérieurs.
+model Participation {
+  id          String  @id @default(cuid())
+  societeId   String
+  societe     Owner   @relation("SocieteDetenue", fields: [societeId], references: [id], onDelete: Cascade)
+  detenteurId String
+  detenteur   Owner   @relation("Detenteur", fields: [detenteurId], references: [id], onDelete: Cascade)
+  pourcentage Decimal @db.Decimal(5, 2)
+
+  @@unique([societeId, detenteurId])
 }
 
 model Institution {

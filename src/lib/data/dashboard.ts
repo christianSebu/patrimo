@@ -1,4 +1,6 @@
 import { cache } from "react";
+import { chargerParts } from "@/lib/data/participations";
+import { pondererPatrimoine } from "@/lib/participations";
 import type { Vue } from "@/lib/vues";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
@@ -58,7 +60,7 @@ export type NetWorthSnapshot = {
 const chargerPatrimoine = cache(async (filter: OwnerFilter) => {
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
-  const [accounts, loans, properties, otherAssets] = await Promise.all([
+  const [accounts, loans, properties, otherAssets, parts] = await Promise.all([
     prisma.account.findMany({
       where: ownerWhere,
       include: {
@@ -79,8 +81,10 @@ const chargerPatrimoine = cache(async (filter: OwnerFilter) => {
       where: { ...ownerWhere, isActive: true },
       include: { valuations: { select: { valuationDate: true, value: true } } },
     }),
+    chargerParts(),
   ]);
-  return { accounts, loans, properties, otherAssets };
+  // Chaque société compte pour la part réelle de l'utilisateur (participations).
+  return pondererPatrimoine({ accounts, loans, properties, otherAssets }, parts);
 });
 
 export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Date()): Promise<NetWorthSnapshot> {
