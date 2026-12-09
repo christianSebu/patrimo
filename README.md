@@ -10,8 +10,10 @@ Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 
 ## Fonctionnalités
 
-- **Patrimoine consolidé ou séparé** : vues Consolidé, Personnel et
-  Professionnel (EURL, SCI).
+- **Patrimoine personnel et professionnel** : déclarez vos sociétés (SCI, EURL,
+  SARL, SASU, SAS, EI…) ; chaque compte, bien ou crédit appartient à vous ou à
+  l'une d'elles. Vues Consolidé, Personnel, Professionnel et une vue par
+  société (tableau de bord, budget, projection).
 - **Comptes bancaires** synchronisés chaque jour via Enable Banking (DSP2), ou
   saisis à la main.
 - **Placements** : PEA, PEA-PME, CTO, assurance-vie, PER ; positions par ISIN
@@ -56,7 +58,7 @@ les secrets. Seules `DATABASE_URL`, `AUTH_SECRET`, `AUTH_ALLOWED_EMAIL`,
 
 ```bash
 npx prisma migrate deploy   # crée les tables
-npx prisma db seed          # catégories, classes d'actifs, détenteurs (Personnel, EURL, SCI)
+npx prisma db seed          # catégories, classes d'actifs, détenteur Personnel (sociétés : Paramètres → Mes sociétés)
 npm run creer-compte -- moi@exemple.fr   # même adresse que AUTH_ALLOWED_EMAIL ; mot de passe demandé au clavier
 ```
 
