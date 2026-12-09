@@ -26,7 +26,7 @@ export default async function ParametresPage() {
       : null,
     lireReglagesAlertes(),
   ]);
-  const societes = await listerSocietes();
+  const [societes, personnel] = await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })]);
 
   return (
     <div className="space-y-8">
@@ -43,7 +43,7 @@ export default async function ParametresPage() {
             Professionnel.
           </p>
         </div>
-        <MesSocietes societes={societes} />
+        <MesSocietes societes={societes} personnelId={personnel?.id ?? ""} />
       </div>
       <div className="space-y-2">
         <h2 className="text-sm font-medium text-muted-foreground">Mot de passe</h2>

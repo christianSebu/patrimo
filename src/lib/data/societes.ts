@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { chargerParticipations, chargerParts } from "@/lib/data/participations";
 import { FORMES_SOCIETE, trierDetenteurs, type FormeSociete } from "@/lib/societes";
 
 export class SocieteErreur extends Error {}
@@ -15,15 +16,22 @@ export function validerSociete(x: { nom: unknown; forme: unknown }):
   return { ok: true, nom, forme: x.forme as FormeSociete };
 }
 
+// Sociétés avec leurs associés saisis et la part réelle de l'utilisateur.
 export async function listerSocietes() {
-  const societes = await prisma.owner.findMany({
-    where: { type: { not: "PERSONNEL" } },
-    select: { id: true, name: true, type: true, _count: { select: { accounts: true, properties: true, loans: true, otherAssets: true } } },
-  });
+  const [societes, participations, parts] = await Promise.all([
+    prisma.owner.findMany({
+      where: { type: { not: "PERSONNEL" } },
+      select: { id: true, name: true, type: true, _count: { select: { accounts: true, properties: true, loans: true, otherAssets: true } } },
+    }),
+    chargerParticipations(),
+    chargerParts(),
+  ]);
   return trierDetenteurs(societes).map(({ _count, ...s }) => ({
     ...s,
     type: s.type as FormeSociete,
     nbElements: _count.accounts + _count.properties + _count.loans + _count.otherAssets,
+    associes: participations.filter((p) => p.societeId === s.id).map(({ detenteurId, pourcentage }) => ({ detenteurId, pourcentage })),
+    partReelle: parts.get(s.id) ?? 1,
   }));
 }
 
