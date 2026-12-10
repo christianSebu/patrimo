@@ -3,6 +3,8 @@ import { listPropertiesByOwner } from "@/lib/data/properties";
 import { listOtherAssetsByOwner } from "@/lib/data/other-assets";
 import { ACCOUNT_TYPE_LABELS, categoryForAccountType, type AssetCategory } from "@/lib/account-labels";
 import { freshnessOf, type Freshness } from "@/lib/format";
+import { prisma } from "@/lib/db";
+import { logoPour } from "@/lib/logos-banques";
 
 export type AssetItem = {
   id: string;
@@ -21,6 +23,8 @@ export type AssetItem = {
   changePct: number | null;
   freshness: Freshness;
   isActive: boolean;
+  // Logo de la banque (comptes seulement) ; sinon l'icône de la catégorie.
+  logoUrl: string | null;
 };
 
 // Vue consolidée "Actifs" (§ ticket refonte visuelle) — fusionne comptes et
@@ -28,10 +32,11 @@ export type AssetItem = {
 // onglets séparés. Ne remplace pas /comptes et /biens (toujours utiles pour
 // la gestion détaillée par détenteur), juste la vue d'ensemble.
 export async function listAllAssets(): Promise<AssetItem[]> {
-  const [accountOwners, propertyOwners, otherAssetOwners] = await Promise.all([
+  const [accountOwners, propertyOwners, otherAssetOwners, banquesConnues] = await Promise.all([
     listAccountsByOwner(),
     listPropertiesByOwner(),
     listOtherAssetsByOwner(),
+    prisma.institution.findMany({ where: { logoUrl: { not: null } }, select: { name: true, logoUrl: true } }),
   ]);
 
   // Même principe que pour la crypto : les enveloppes d'investissement
@@ -65,6 +70,7 @@ export async function listAllAssets(): Promise<AssetItem[]> {
           changePct: firstValue && firstValue > 0 ? ((currentValue - firstValue) / firstValue) * 100 : null,
           freshness: freshnessOf(a.lastValuedAt),
           isActive: a.isActive,
+          logoUrl: a.institution.logoUrl ?? logoPour(a.institution.name, banquesConnues),
         };
       })
   );
@@ -86,6 +92,7 @@ export async function listAllAssets(): Promise<AssetItem[]> {
           acquisitionValue && acquisitionValue > 0 ? ((currentValue - acquisitionValue) / acquisitionValue) * 100 : null,
         freshness: freshnessOf(p.lastValuedAt),
         isActive: p.isActive,
+        logoUrl: null,
       };
     })
   );
@@ -107,6 +114,7 @@ export async function listAllAssets(): Promise<AssetItem[]> {
           acquisitionValue && acquisitionValue > 0 ? ((currentValue - acquisitionValue) / acquisitionValue) * 100 : null,
         freshness: freshnessOf(o.lastValuedAt),
         isActive: o.isActive,
+        logoUrl: null,
       };
     })
   );

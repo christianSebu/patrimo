@@ -43,6 +43,16 @@ const CATEGORY_ICON: Record<AssetCategory, ReactNode> = {
   ),
 };
 
+// Logo de la banque, ou l'icône de la catégorie s'il n'y en a pas ou s'il ne se charge pas.
+function LogoOuIcone({ logoUrl, icone }: { logoUrl: string | null; icone: ReactNode }) {
+  const [echec, setEchec] = useState(false);
+  if (!logoUrl || echec) return icone;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- logo distant (Enable Banking), taille fixe
+    <img src={logoUrl} alt="" width={40} height={40} loading="lazy" onError={() => setEchec(true)} className="h-full w-full bg-white object-contain p-1" />
+  );
+}
+
 export function AssetsGrid({ items }: { items: AssetItem[] }) {
   const [category, setCategory] = useState<AssetCategory | "TOUS">("TOUS");
   const [ownerId, setOwnerId] = useState<string | "TOUS">("TOUS");
@@ -155,8 +165,8 @@ export function AssetsGrid({ items }: { items: AssetItem[] }) {
               style={{ "--delai": `${Math.min(i, 8) * 50}ms` } as CSSProperties}
             >
               <div className="mb-3 flex items-center gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-muted text-primary">
-                  {CATEGORY_ICON[item.category]}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted text-primary">
+                  <LogoOuIcone logoUrl={item.logoUrl} icone={CATEGORY_ICON[item.category]} />
                 </span>
                 <div className="min-w-0">
                   <div className="flex items-center gap-1.5">
