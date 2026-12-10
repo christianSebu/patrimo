@@ -28,3 +28,18 @@ export function emplacementsPossibles(categories: Categorie[]): { id: string; li
       .map((c) => ({ id: c.id, libelle: `${r.name} › ${c.name}`, type: r.type })),
   ]);
 }
+
+/**
+ * Où une catégorie peut être déplacée : un emplacement du même type, sauf sa
+ * place actuelle et elle-même. Une catégorie qui a des sous-catégories ne va
+ * que directement sous la racine (deux niveaux au plus). Racines, épargne et
+ * transferts ne se déplacent pas.
+ */
+export function destinationsPossibles(categories: Categorie[], id: string): { id: string; libelle: string; type: string }[] {
+  const c = categories.find((x) => x.id === id);
+  if (!c?.parentId || (c.type !== "REVENU" && c.type !== "DEPENSE")) return [];
+  const aDesEnfants = categories.some((x) => x.parentId === id);
+  return emplacementsPossibles(categories).filter(
+    (e) => e.type === c.type && e.id !== id && e.id !== c.parentId && (!aDesEnfants || !categories.find((x) => x.id === e.id)?.parentId)
+  );
+}

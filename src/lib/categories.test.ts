@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { emplacementsPossibles, validerNomCategorie } from "./categories";
+import { destinationsPossibles, emplacementsPossibles, validerNomCategorie } from "./categories";
 
 const categories = [
   { id: "rev", name: "Revenus", type: "REVENU", parentId: null },
@@ -31,4 +31,21 @@ test("emplacements : sous Revenus ou Dépenses, ou sous une de leurs catégories
   assert.deepEqual(ids.sort(), ["ali", "dep", "rev", "sal"].sort());
   const ali = emplacementsPossibles([...categories]).find((e) => e.id === "ali");
   assert.deepEqual(ali, { id: "ali", libelle: "Dépenses › Alimentation", type: "DEPENSE" });
+});
+
+test("déplacer : même type, deux niveaux au plus, ni sous elle-même ni à sa place actuelle", () => {
+  const cats = [
+    ...categories,
+    { id: "mai", name: "Maison", type: "DEPENSE", parentId: "dep" },
+    { id: "ene", name: "Énergie", type: "DEPENSE", parentId: "dep" },
+  ];
+  // Énergie (sans sous-catégorie) : sous Alimentation ou Maison, pas sous Dépenses (déjà là), ni côté revenus.
+  assert.deepEqual(destinationsPossibles(cats, "ene").map((d) => d.id).sort(), ["ali", "mai"].sort());
+  // Restaurants (sous Alimentation) : remonter sous Dépenses, ou passer sous Énergie / Maison.
+  assert.deepEqual(destinationsPossibles(cats, "res").map((d) => d.id).sort(), ["dep", "ene", "mai"].sort());
+  // Alimentation a une sous-catégorie : seulement directement sous Dépenses, où elle est déjà.
+  assert.deepEqual(destinationsPossibles(cats, "ali"), []);
+  // Racines, épargne et transferts : non déplaçables.
+  assert.deepEqual(destinationsPossibles(cats, "dep"), []);
+  assert.deepEqual(destinationsPossibles(cats, "pea"), []);
 });

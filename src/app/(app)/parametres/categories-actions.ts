@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { exigerSession } from "@/lib/exiger-session";
-import { CategorieErreur, creerCategorie, renommerCategorie } from "@/lib/data/categories";
+import { CategorieErreur, creerCategorie, deplacerCategorie, renommerCategorie } from "@/lib/data/categories";
 
 export type EtatCategorie = { erreur?: string; ok?: boolean };
 
@@ -26,4 +26,8 @@ export async function creerCategorieAction(_etat: EtatCategorie, formData: FormD
 
 export async function renommerCategorieAction(id: string, _etat: EtatCategorie, formData: FormData) {
   return executer(() => renommerCategorie(id, formData.get("nom")));
+}
+
+export async function deplacerCategorieAction(id: string, _etat: EtatCategorie, formData: FormData) {
+  return executer(() => deplacerCategorie(id, String(formData.get("parentId") ?? "")));
 }

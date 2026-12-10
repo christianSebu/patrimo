@@ -144,8 +144,10 @@ async function seedAssetClasses() {
 }
 
 async function seedCategoryNode(node: CategorySeed, parentId: string | null) {
+  // Une catégorie d'origine déplacée par l'utilisateur (Paramètres → Catégories)
+  // est retrouvée par son nom où qu'elle soit, et laissée à sa nouvelle place.
   const existing = await prisma.category.findFirst({
-    where: { name: node.name, parentId },
+    where: parentId ? { name: node.name, type: node.type, personnalisee: false, parentId: { not: null } } : { name: node.name, parentId: null },
   });
 
   const category = existing

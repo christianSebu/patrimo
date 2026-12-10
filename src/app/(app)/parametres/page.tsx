@@ -78,7 +78,7 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
           <div>
             <h2 className="text-sm font-medium text-muted-foreground">Catégories</h2>
             <p className="text-xs text-muted-foreground">
-              Pour classer tes opérations. Les catégories d&apos;origine restent fixes ; celles que tu ajoutes se renomment.
+              Pour classer tes opérations. Déplace-les pour les regrouper (Maison › Logement, Énergie…) ; seules celles que tu ajoutes se renomment.
             </p>
           </div>
           <Categories categories={categories} emplacements={emplacementsPossibles(categories)} />

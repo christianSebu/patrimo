@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { emplacementsPossibles, validerNomCategorie } from "@/lib/categories";
+import { destinationsPossibles, emplacementsPossibles, validerNomCategorie } from "@/lib/categories";
 
 export class CategorieErreur extends Error {}
 
@@ -31,4 +31,15 @@ export async function renommerCategorie(id: string, nom: unknown) {
   const v = validerNomCategorie(nom, await nomsFreres(c.parentId, id));
   if (!v.ok) throw new CategorieErreur(v.erreur);
   await prisma.category.update({ where: { id }, data: { name: v.nom } });
+}
+
+// Regroupement : une catégorie (d'origine ou ajoutée) passe sous une autre du
+// même type. Les opérations déjà classées la suivent.
+export async function deplacerCategorie(id: string, parentId: string) {
+  const categories = await listerCategories();
+  if (!destinationsPossibles(categories, id).some((d) => d.id === parentId)) throw new CategorieErreur("Déplacement impossible à cet endroit.");
+  const c = categories.find((x) => x.id === id)!;
+  const v = validerNomCategorie(c.name, await nomsFreres(parentId));
+  if (!v.ok) throw new CategorieErreur(v.erreur);
+  await prisma.category.update({ where: { id }, data: { parentId } });
 }
