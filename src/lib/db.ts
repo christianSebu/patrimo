@@ -16,7 +16,8 @@ const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 // l'éviter : ne jamais lui passer de connectionString — champs de connexion
 // éclatés à la place, ssl fourni séparément. Même comportement réel (TLS
 // avec vérification du certificat, ce que 'require' fait déjà aujourd'hui).
-function poolConfigFromUrl(databaseUrl: string): PoolConfig {
+// sslmode=disable : Postgres local sans TLS (installation Docker, README).
+export function poolConfigFromUrl(databaseUrl: string): PoolConfig {
   const url = new URL(databaseUrl);
   return {
     host: url.hostname,
@@ -24,7 +25,7 @@ function poolConfigFromUrl(databaseUrl: string): PoolConfig {
     user: decodeURIComponent(url.username),
     password: decodeURIComponent(url.password),
     database: url.pathname.replace(/^\//, ""),
-    ssl: { rejectUnauthorized: true },
+    ssl: url.searchParams.get("sslmode") === "disable" ? false : { rejectUnauthorized: true },
   };
 }
 
