@@ -5,6 +5,9 @@ import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { ChangePasswordForm } from "./change-password-form";
 import { ProfilForm } from "./profil-form";
 import { OptionSecousse } from "./option-secousse";
+import { Categories } from "./categories";
+import { listerCategories } from "@/lib/data/categories";
+import { emplacementsPossibles } from "@/lib/categories";
 import { AlertesAppareil } from "./alertes-appareil";
 import { enregistrerReglagesAlertes } from "./alertes-actions";
 import { EnTete, Selecteur } from "@/components/mise-en-page";
@@ -28,6 +31,7 @@ const ALERTES = [
 const ONGLETS = [
   { valeur: "profil", libelle: "Profil" },
   { valeur: "societes", libelle: "Sociétés" },
+  { valeur: "categories", libelle: "Catégories" },
   { valeur: "alertes", libelle: "Alertes" },
   { valeur: "mot-de-passe", libelle: "Mot de passe" },
   { valeur: "deux-facteurs", libelle: "Double authentification" },
@@ -53,6 +57,7 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
     onglet === "societes"
       ? await Promise.all([listerSocietes(), prisma.owner.findFirst({ where: { type: "PERSONNEL" }, select: { id: true } })])
       : [[], null];
+  const categories = onglet === "categories" ? await listerCategories() : [];
 
   return (
     <div className="space-y-8">
@@ -68,6 +73,17 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
       </div>
       )}
       {onglet === "profil" && <OptionSecousse />}
+      {onglet === "categories" && (
+        <div className="space-y-2">
+          <div>
+            <h2 className="text-sm font-medium text-muted-foreground">Catégories</h2>
+            <p className="text-xs text-muted-foreground">
+              Pour classer tes opérations. Les catégories d&apos;origine restent fixes ; celles que tu ajoutes se renomment.
+            </p>
+          </div>
+          <Categories categories={categories} emplacements={emplacementsPossibles(categories)} />
+        </div>
+      )}
       {onglet === "societes" && (
       <div className="space-y-2">
         <div>

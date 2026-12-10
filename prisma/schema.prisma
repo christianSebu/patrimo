@@ -303,6 +303,9 @@ model Category {
   children Category[]   @relation("CategoryToParent")
   type     CategoryType
   icon     String?
+  // Ajoutée par l'utilisateur (Paramètres → Catégories) : renommable ; les
+  // catégories d'origine, elles, sont retrouvées par leur nom par le seed.
+  personnalisee Boolean @default(false)
 
   transactions Transaction[]
   rules        CategorizationRule[]
