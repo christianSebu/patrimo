@@ -1,17 +1,9 @@
 import { prisma } from "@/lib/db";
-import { Prisma } from "@/generated/prisma/client";
 import { partsReelles, verifierParticipation, type Participation } from "@/lib/participations";
 
 export async function chargerParticipations(): Promise<Participation[]> {
-  try {
-    const lignes = await prisma.participation.findMany();
-    return lignes.map((l) => ({ societeId: l.societeId, detenteurId: l.detenteurId, pourcentage: Number(l.pourcentage) }));
-  } catch (e) {
-    // shortcut: table absente tant que la migration participations n'est pas appliquée (déploiement du code avant
-    // la migration) → sociétés comptées à 100 %, comme avant ; à retirer une fois la migration en production.
-    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === "P2021") return [];
-    throw e;
-  }
+  const lignes = await prisma.participation.findMany();
+  return lignes.map((l) => ({ societeId: l.societeId, detenteurId: l.detenteurId, pourcentage: Number(l.pourcentage) }));
 }
 
 // Part réelle de l'utilisateur dans chaque détenteur (Personnel = 1).
