@@ -71,6 +71,11 @@
   --classe-fonds-euro: #f47230;
   --classe-crypto: #257de0;
   --classe-autre: #ee7fac;
+
+  /* Flux du budget (budget-flux.tsx) : une couleur par rôle, validée au daltonisme et au contraste. */
+  --flux-revenu: #008f75;
+  --flux-depense: #d06a2c;
+  --flux-epargne: #5468d4;
 }
 
 /*
@@ -173,6 +178,10 @@
     --classe-fonds-euro: #e76624;
     --classe-crypto: #338ced;
     --classe-autre: #e24d8b;
+
+    --flux-revenu: #22b08f;
+    --flux-depense: #e07b3f;
+    --flux-epargne: #7a88ee;
   }
 }
 
@@ -217,6 +226,10 @@
   --classe-fonds-euro: #e76624;
   --classe-crypto: #338ced;
   --classe-autre: #e24d8b;
+
+  --flux-revenu: #22b08f;
+  --flux-depense: #e07b3f;
+  --flux-epargne: #7a88ee;
 }
 
 body {

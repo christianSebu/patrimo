@@ -19,6 +19,8 @@ import { GroupesACategoriser, ListeTransactions } from "@/components/transaction
 import { listTransactions, listCategoriesFlat, listGroupesACategoriser } from "@/lib/data/transactions";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
+import { BudgetFlux } from "@/components/budget-flux";
+import { fluxBudget } from "@/lib/flux-budget";
 
 const PERIODES: Record<TypePeriode, string> = { mois: "Mois", "3mois": "3 mois", annee: "Année" };
 
@@ -160,6 +162,10 @@ export default async function BudgetPage({
   const taux = tauxEpargne(actuel);
   const excedent = Math.round((actuel.revenus - actuel.depenses) * 100) / 100;
   const vide = actuel.revenus === 0 && actuel.depenses === 0 && actuel.epargne === 0;
+  const flux = fluxBudget(
+    overview.details.map((d) => ({ categoryId: d.categoryId, montant: d.montant, type: d.type })),
+    categories
+  );
 
   const libellePeriode =
     typePeriode === "mois"
@@ -313,6 +319,15 @@ export default async function BudgetPage({
             </div>
           </Carte>
         </div>
+      )}
+
+      {!vide && flux && (
+        <Carte ordre={4}>
+          <Titre>D&apos;où vient l&apos;argent, où il va</Titre>
+          <div className="mt-3">
+            <BudgetFlux flux={flux} />
+          </div>
+        </Carte>
       )}
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
