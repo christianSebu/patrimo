@@ -1,0 +1,64 @@
+# Vérifie l'installation Docker sur une machine vierge (#43) : construction,
+# démarrage de l'appli et de sa base, clés et données conservées au
+# redémarrage, tâches planifiées en place.
+name: Docker
+
+on:
+  push:
+    branches: [main, docker]
+    paths:
+      - Dockerfile
+      - docker-compose.yml
+      - docker/**
+      - .dockerignore
+      - package-lock.json
+      - prisma/**
+      - .github/workflows/docker.yml
+  workflow_dispatch:
+
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Réglages minimaux (.env)
+        run: printf 'AUTH_ALLOWED_EMAIL=test@exemple.fr\nPOSTGRES_PASSWORD=ci%s\n' "$(openssl rand -hex 16)" > .env
+
+      - name: Construction et démarrage
+        run: docker compose up -d --build
+
+      - name: Page de connexion servie
+        run: |
+          for i in $(seq 1 60); do
+            curl -sf -o /dev/null http://localhost:3000/connexion && exit 0
+            sleep 5
+          done
+          exit 1
+
+      - name: Base initialisée (détenteur Personnel, catégories)
+        run: |
+          docker compose exec -T db psql -U patrimo -d patrimo -tAc 'SELECT count(*) FROM "Owner"' | grep -qx 1
+          test "$(docker compose exec -T db psql -U patrimo -d patrimo -tAc 'SELECT count(*) FROM "Category"')" -gt 10
+
+      - name: Tâche planifiée authentifiée
+        run: |
+          docker compose exec -T taches grep -q "api/cron/sync" /etc/crontabs/root
+          secret=$(docker compose exec -T app sh -c '. /data/cles.env; echo "$GEN_CRON_SECRET"')
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/api/cron/property-valuations)" = 401
+          test "$(curl -s -o /dev/null -w '%{http_code}' -H "Authorization: Bearer $secret" http://localhost:3000/api/cron/property-valuations)" = 200
+
+      - name: Redémarrage complet - clés et données conservées
+        run: |
+          avant=$(docker compose exec -T app sha256sum /data/cles.env)
+          docker compose exec -T db psql -U patrimo -d patrimo -c "UPDATE \"Owner\" SET name = 'Conservé' WHERE type = 'PERSONNEL'"
+          docker compose down
+          docker compose up -d
+          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3000/connexion && break; sleep 5; done
+          test "$(docker compose exec -T app sha256sum /data/cles.env)" = "$avant"
+          docker compose exec -T db psql -U patrimo -d patrimo -tAc "SELECT name FROM \"Owner\" WHERE type = 'PERSONNEL'" | grep -qx 'Conservé'
+
+      - name: Journaux en cas d'échec
+        if: failure()
+        run: docker compose logs

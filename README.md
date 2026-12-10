@@ -83,6 +83,50 @@ npm run dev    # http://localhost:3000
 La région de `vercel.json` (`lhr1`, Londres) est à rapprocher de celle de la
 base de données.
 
+### Installer avec Docker
+
+Pour héberger Patrimo chez soi (serveur, NAS) ou chez un autre hébergeur.
+Seul [Docker](https://docs.docker.com/get-docker/) est nécessaire : ni Node.js,
+ni base à créer à part.
+
+```bash
+git clone https://github.com/christianSebu/patrimo.git
+cd patrimo
+```
+
+Créer un fichier `.env` avec au moins ces deux lignes :
+
+```bash
+AUTH_ALLOWED_EMAIL="moi@exemple.fr"
+POSTGRES_PASSWORD="un-mot-de-passe-long"   # lettres, chiffres et tirets seulement
+```
+
+Puis :
+
+```bash
+docker compose up -d                                   # appli, base et tâches planifiées
+docker compose exec app npm run creer-compte -- moi@exemple.fr
+```
+
+L'appli répond sur http://localhost:3000 (port modifiable avec `PORT` dans
+`.env`). Pour y accéder depuis l'extérieur, la placer derrière un proxy HTTPS
+(Caddy, Traefik, nginx) : les clés d'accès et les notifications exigent HTTPS,
+et `AUTH_URL` doit alors contenir l'adresse publique.
+
+- **Clés secrètes** : `AUTH_SECRET`, `ENCRYPTION_KEY` et `CRON_SECRET` sont
+  tirées au hasard au premier démarrage et conservées dans le volume `cles`.
+  Ne jamais supprimer ce volume : sans `ENCRYPTION_KEY`, les IBAN et secrets
+  enregistrés deviennent illisibles. Une valeur fournie dans `.env` reste
+  prioritaire.
+- **Mises à jour** : `git pull` puis `docker compose up -d --build`. Les
+  migrations et les données initiales s'appliquent à chaque démarrage, sans
+  rien écraser.
+- **Tâches planifiées** : le service `taches` lance la synchronisation
+  bancaire chaque jour à 6 h et l'estimation immobilière le 1er du mois (UTC).
+- **Sauvegarde** : `docker compose exec db pg_dump -U patrimo patrimo > sauvegarde.sql`.
+- Banque, emails, Estima et MCP se configurent ensuite dans `.env`, comme pour
+  une installation classique, puis `docker compose up -d`.
+
 ## Estimation automatique de l'immobilier
 
 Facultative. Sans `ESTIMA_API_URL` ni `ESTIMA_API_TOKEN`, la valeur des biens

@@ -1,0 +1,51 @@
+# Patrimo auto-hébergé : appli, base PostgreSQL et tâches planifiées.
+# Démarrage : renseigner .env (voir README, « Installer avec Docker »), puis
+#   docker compose up -d
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: patrimo
+      POSTGRES_DB: patrimo
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD à définir dans .env}
+    volumes:
+      - base:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U patrimo -d patrimo"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  app:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://patrimo:${POSTGRES_PASSWORD}@db:5432/patrimo?sslmode=disable
+      # Hors Vercel, Auth.js doit faire confiance à l'adresse du serveur.
+      AUTH_TRUST_HOST: "true"
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - cles:/data
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  taches:
+    image: alpine:3.20
+    command: ["sh", "/taches.sh"]
+    environment:
+      CRON_SECRET: ${CRON_SECRET:-}
+    volumes:
+      - cles:/data:ro
+      - ./docker/taches.sh:/taches.sh:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  base:
+  cles:
