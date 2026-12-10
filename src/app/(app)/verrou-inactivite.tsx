@@ -21,7 +21,9 @@ export function VerrouInactivite() {
     const verifier = () => {
       if (!inactif(derniere.current, Date.now())) return;
       setVerrouille(true);
-      void deconnexionInactivite();
+      // Retour à la connexion même si la réponse de l'action se perd (appli
+      // revenue de l'arrière-plan) : la navigation se fait ici.
+      void deconnexionInactivite().finally(() => window.location.replace("/connexion"));
     };
     for (const e of EVENEMENTS) window.addEventListener(e, activite, { passive: true });
     document.addEventListener("visibilitychange", verifier);
@@ -34,9 +36,6 @@ export function VerrouInactivite() {
   }, []);
 
   if (!verrouille) return null;
-  return (
-    <div role="alert" className="fixed inset-0 z-[100] flex items-center justify-center bg-background text-sm text-muted-foreground">
-      Session fermée après 15 minutes d&apos;inactivité…
-    </div>
-  );
+  // Écran masqué, sans message, le temps du retour à la connexion.
+  return <div aria-hidden className="fixed inset-0 z-[100] bg-background" />;
 }

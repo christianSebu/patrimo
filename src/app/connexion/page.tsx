@@ -8,13 +8,12 @@ import { siteWebAuthn } from "@/lib/cles-acces";
 export default async function ConnexionPage({
   searchParams,
 }: {
-  searchParams: Promise<{ callbackUrl?: string; error?: string; inactivite?: string; reinitialise?: string }>;
+  searchParams: Promise<{ callbackUrl?: string; error?: string; reinitialise?: string }>;
 }) {
-  const { callbackUrl, error, inactivite, reinitialise } = await searchParams;
+  const { callbackUrl, error, reinitialise } = await searchParams;
 
   return (
     <CarteConnexion sousTitre="Connexion">
-      {inactivite && <p className="text-center text-sm text-muted-foreground">Déconnecté après 15 minutes d&apos;inactivité.</p>}
       {reinitialise && <p className="text-center text-sm text-positif">Mot de passe changé : connectez-vous.</p>}
       {siteWebAuthn() && <BoutonCle callbackUrl={callbackUrl ?? ""} />}
       <FormulaireConnexion callbackUrl={callbackUrl ?? ""} erreurInitiale={!!error} />
