@@ -26,7 +26,7 @@ export function lireReponseScanner(json: unknown): SocieteIndice[] {
   return data.flatMap((ligne) => {
     const d = (ligne as { d?: unknown })?.d;
     if (!Array.isArray(d) || !texte(d[0])) return [];
-    return [{ ticker: d[0], nom: texte(d[1]) ?? d[0], capitalisation: nombre(d[2]), variation: nombre(d[3]), secteur: texte(d[4]) }];
+    return [{ ticker: d[0], symbole: texte((ligne as { s?: unknown }).s), nom: texte(d[1]) ?? d[0], capitalisation: nombre(d[2]), variation: nombre(d[3]), secteur: texte(d[4]) }];
   });
 }
 

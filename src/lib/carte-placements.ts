@@ -10,9 +10,11 @@ export type LignePlacement = {
   variationJour: number | null;
   cours: number | null;
   pru: number | null;
+  isin: string | null;
 };
 
-export type CasePlacement = { name: string; size: number; variation: number | null; enveloppe: string };
+// lien : fiche de la valeur (nouvel onglet), si on sait l'identifier.
+export type CasePlacement = { name: string; size: number; variation: number | null; enveloppe: string; lien: string | null };
 export type GroupePlacement = { name: string; children: CasePlacement[] };
 
 function variation(l: LignePlacement, mode: ModeCarte): number | null {
@@ -35,13 +37,22 @@ function regrouper(cases: (CasePlacement & { groupe: string })[]): GroupePlaceme
 
 export function carteParEnveloppe(lignes: LignePlacement[], mode: ModeCarte): GroupePlacement[] {
   return regrouper(
-    lignes.map((l) => ({ groupe: l.enveloppe, name: l.label, size: l.valeur, variation: variation(l, mode), enveloppe: l.enveloppe }))
+    lignes.map((l) => ({
+      groupe: l.enveloppe,
+      name: l.label,
+      size: l.valeur,
+      variation: variation(l, mode),
+      enveloppe: l.enveloppe,
+      // TradingView n'ouvre pas une fiche par ISIN ; Boursorama, si (actions, ETF, fonds).
+      lien: l.isin ? `https://www.boursorama.com/recherche/?query=${encodeURIComponent(l.isin)}` : null,
+    }))
   );
 }
 
 // Société d'un indice (page Marchés) : capitalisation en euros, variation du jour en %.
 export type SocieteIndice = {
   ticker: string;
+  symbole: string | null; // « EURONEXT:MC », pour la page TradingView
   nom: string;
   secteur: string | null;
   capitalisation: number | null;
@@ -57,6 +68,7 @@ export function carteParSecteur(societes: SocieteIndice[]): GroupePlacement[] {
       size: s.capitalisation ?? 0,
       variation: s.variation,
       enveloppe: s.nom,
+      lien: s.symbole ? `https://www.tradingview.com/symbols/${encodeURIComponent(s.symbole.replace(":", "-"))}/` : null,
     }))
   );
 }

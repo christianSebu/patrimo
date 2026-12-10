@@ -12,8 +12,8 @@ test("réponse du service : sociétés lues, lignes mal formées ignorées", () 
     ],
   };
   assert.deepEqual(lireReponseScanner(json), [
-    { ticker: "OR", nom: "L'Oreal S.A.", capitalisation: 246775458148, variation: 1.4654, secteur: "Produits de consommation non durables" },
-    { ticker: "XX", nom: "Sans données", capitalisation: null, variation: null, secteur: null },
+    { ticker: "OR", symbole: "EURONEXT:OR", nom: "L'Oreal S.A.", capitalisation: 246775458148, variation: 1.4654, secteur: "Produits de consommation non durables" },
+    { ticker: "XX", symbole: "EURONEXT:XX", nom: "Sans données", capitalisation: null, variation: null, secteur: null },
   ]);
 });
 

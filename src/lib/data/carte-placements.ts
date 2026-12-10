@@ -8,6 +8,7 @@ export async function lignesPlacements(): Promise<LignePlacement[]> {
     where: { account: { isActive: true }, OR: [{ isin: { not: null } }, { account: { cryptoAddress: { not: null } } }] },
     select: {
       label: true,
+      isin: true,
       totalValue: true,
       variationJour: true,
       unitValue: true,
@@ -18,6 +19,7 @@ export async function lignesPlacements(): Promise<LignePlacement[]> {
   return holdings.map((h) => ({
     enveloppe: h.account.label,
     label: h.label,
+    isin: h.isin,
     valeur: Number(h.totalValue),
     variationJour: h.variationJour === null ? null : Number(h.variationJour),
     cours: h.unitValue === null ? null : Number(h.unitValue),

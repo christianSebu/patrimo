@@ -72,7 +72,8 @@ export function CartePlacements({
                     type="button"
                     onMouseEnter={() => setChoisie(c)}
                     onFocus={() => setChoisie(c)}
-                    onClick={() => setChoisie(c)}
+                    // Souris : le survol a déjà choisi la case, le clic ouvre la fiche. Téléphone : 1er toucher = détail, 2e = fiche.
+                    onClick={() => (choisie === c && c.lien ? window.open(c.lien, "_blank", "noopener,noreferrer") : setChoisie(c))}
                     aria-label={`${c.name}, ${c.enveloppe}, ${pourcent(c.variation)}`}
                     className="absolute overflow-hidden rounded-[3px] p-1.5 text-left outline-offset-[-2px] transition-[filter] duration-150 hover:brightness-110"
                     style={{
@@ -107,9 +108,17 @@ export function CartePlacements({
               {" "}
               · {pourcent(choisie.variation)}
             </span>
+            {choisie.lien && (
+              <>
+                {" · "}
+                <a href={choisie.lien} target="_blank" rel="noopener noreferrer" className="text-primary underline-offset-2 hover:underline">
+                  Voir la fiche ↗
+                </a>
+              </>
+            )}
           </>
         ) : (
-          <span className="text-muted-foreground">Survole ou touche une case pour le détail.</span>
+          <span className="text-muted-foreground">Survole ou touche une case pour le détail ; clique pour ouvrir sa fiche.</span>
         )}
       </p>
     </div>

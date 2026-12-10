@@ -9,6 +9,7 @@ const l = (o: Partial<LignePlacement>): LignePlacement => ({
   variationJour: null,
   cours: null,
   pru: null,
+  isin: null,
   ...o,
 });
 
@@ -51,10 +52,10 @@ test("disposition : rien à placer, ou total nul", () => {
 
 test("carte d'un indice : par secteur, plus gros secteur d'abord, sociétés sans capitalisation écartées", () => {
   const carte = carteParSecteur([
-    { ticker: "OR", nom: "L'Oréal", secteur: "Consommation", capitalisation: 246e9, variation: 1.46 },
-    { ticker: "MC", nom: "LVMH", secteur: "Consommation", capitalisation: 300e9, variation: -0.5 },
-    { ticker: "SU", nom: "Schneider", secteur: "Industrie", capitalisation: 130e9, variation: null },
-    { ticker: "X", nom: "Sans cap", secteur: null, capitalisation: null, variation: 1 },
+    { ticker: "OR", symbole: "EURONEXT:OR", nom: "L'Oréal", secteur: "Consommation", capitalisation: 246e9, variation: 1.46 },
+    { ticker: "MC", symbole: "EURONEXT:MC", nom: "LVMH", secteur: "Consommation", capitalisation: 300e9, variation: -0.5 },
+    { ticker: "SU", symbole: null, nom: "Schneider", secteur: "Industrie", capitalisation: 130e9, variation: null },
+    { ticker: "X", symbole: null, nom: "Sans cap", secteur: null, capitalisation: null, variation: 1 },
   ]);
   assert.deepEqual(carte.map((g) => g.name), ["Consommation", "Industrie"]);
   assert.deepEqual(carte[0].children.map((c) => [c.name, c.enveloppe, c.variation]), [
@@ -64,7 +65,7 @@ test("carte d'un indice : par secteur, plus gros secteur d'abord, sociétés san
 });
 
 test("carte d'un indice : code chiffré (Tokyo) remplacé par le nom de la société", () => {
-  const [g] = carteParSecteur([{ ticker: "8306", nom: "Mitsubishi UFJ", secteur: "Finance", capitalisation: 1e11, variation: -2.5 }]);
+  const [g] = carteParSecteur([{ ticker: "8306", symbole: "TSE:8306", nom: "Mitsubishi UFJ", secteur: "Finance", capitalisation: 1e11, variation: -2.5 }]);
   assert.equal(g.children[0].name, "Mitsubishi UFJ");
 });
 
@@ -80,4 +81,14 @@ test("couleur façon TradingView : paliers francs, rouge dès qu'on baisse, gris
   // Texte blanc sur les couleurs franches, couleur du thème sur le gris.
   assert.equal(couleurVariation(-2.5, 3).texte, "#ffffff");
   assert.equal(couleurVariation(null, 3).texte, "var(--color-foreground)");
+});
+
+test("liens : fiche Boursorama par ISIN, page TradingView par symbole, rien sans identifiant", () => {
+  const placements = carteParEnveloppe([l({ label: "a", isin: "FR0000121014" }), l({ label: "b", valeur: 50 })], "jour");
+  assert.deepEqual(placements[0].children.map((c) => c.lien), ["https://www.boursorama.com/recherche/?query=FR0000121014", null]);
+  const indice = carteParSecteur([
+    { ticker: "MC", symbole: "EURONEXT:MC", nom: "LVMH", secteur: "Conso", capitalisation: 3e11, variation: 0 },
+    { ticker: "Z", symbole: null, nom: "Z", secteur: "Conso", capitalisation: 1e9, variation: 0 },
+  ]);
+  assert.deepEqual(indice[0].children.map((c) => c.lien), ["https://www.tradingview.com/symbols/EURONEXT-MC/", null]);
 });
