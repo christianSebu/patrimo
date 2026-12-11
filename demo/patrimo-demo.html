@@ -1,0 +1,1425 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#145c5a">
+<title>Patrimo — démo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Patrimo — version statique de démonstration, thème « Pétrole et sable ». Données entièrement fictives. */
+:root{
+  color-scheme:light;
+  --background:#f5f1ea;--foreground:#10302f;--card:#fffdf8;
+  --primary:#145c5a;--primary-foreground:#fff;
+  --muted:rgba(20,92,90,.06);--muted-foreground:#526865;
+  --border:#e5ddd0;--input:#d6ccbd;
+  --positif:#166534;--negatif:#c81e1e;--alerte:#92400e;--destructive:#b91c1c;
+  --radius:1.25rem;--shadow-card:0 1px 2px rgba(16,48,47,.06);
+  --plateau:rgba(16,48,47,.04);--liseret:rgba(16,48,47,.08);--reflet:rgba(255,255,255,.9);
+  --classe-liquidites:#f2a600;--classe-actions:#00b894;--classe-obligations:#008a17;--classe-immobilier:#a0461c;
+  --classe-fonds-euro:#f47230;--classe-crypto:#257de0;--classe-autre:#ee7fac;
+  --flux-revenu:#008f75;--flux-depense:#d06a2c;--flux-epargne:#5468d4;
+  --courbe:cubic-bezier(.32,.72,0,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;--background:#0c1a1c;--foreground:#eef3f1;--card:#122426;
+  --primary:#e6d3b0;--primary-foreground:#0c1a1c;--muted:rgba(230,211,176,.08);--muted-foreground:#93aaa8;
+  --border:#23393c;--input:#2f4a4d;--positif:#4ade80;--negatif:#f87171;--alerte:#fbbf24;--destructive:#f87171;
+  --shadow-card:0 1px 2px rgba(0,0,0,.35);--plateau:rgba(238,243,241,.035);--liseret:rgba(238,243,241,.08);--reflet:rgba(255,255,255,.06);
+  --classe-liquidites:#d28e05;--classe-actions:#00a888;--classe-obligations:#0aac23;--classe-immobilier:#c9672e;
+  --classe-fonds-euro:#e76624;--classe-crypto:#338ced;--classe-autre:#e24d8b;
+  --flux-revenu:#22b08f;--flux-depense:#e07b3f;--flux-epargne:#7a88ee;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;--background:#0c1a1c;--foreground:#eef3f1;--card:#122426;
+  --primary:#e6d3b0;--primary-foreground:#0c1a1c;--muted:rgba(230,211,176,.08);--muted-foreground:#93aaa8;
+  --border:#23393c;--input:#2f4a4d;--positif:#4ade80;--negatif:#f87171;--alerte:#fbbf24;--destructive:#f87171;
+  --shadow-card:0 1px 2px rgba(0,0,0,.35);--plateau:rgba(238,243,241,.035);--liseret:rgba(238,243,241,.08);--reflet:rgba(255,255,255,.06);
+  --classe-liquidites:#d28e05;--classe-actions:#00a888;--classe-obligations:#0aac23;--classe-immobilier:#c9672e;
+  --classe-fonds-euro:#e76624;--classe-crypto:#338ced;--classe-autre:#e24d8b;
+  --flux-revenu:#22b08f;--flux-depense:#e07b3f;--flux-epargne:#7a88ee;
+}
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--background);color:var(--foreground);font-family:Geist,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.03;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E")}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit;color:inherit}
+h1,h2,p{margin:0}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:"Geist Mono",ui-monospace,monospace}
+.t-xs{font-size:.8125rem;line-height:1.4}.t-sm{font-size:.9375rem;line-height:1.5}.t-lg{font-size:1.125rem;line-height:1.5}
+.t-xl{font-size:1.3125rem;line-height:1.4}.t-2xl{font-size:1.6875rem;line-height:1.3}.t-3xl{font-size:2rem;line-height:1.25}
+.t-4xl{font-size:2.25rem;line-height:1.1}
+@media (min-width:640px){.sm-5xl{font-size:3rem;line-height:1}}
+.gras{font-weight:600}.moyen{font-weight:500}.normal{font-weight:400}.serre{letter-spacing:-.025em}
+.attenue{color:var(--muted-foreground)}.positif{color:var(--positif)}.negatif{color:var(--negatif)}.alerte{color:var(--alerte)}.destructif{color:var(--destructive)}
+.souligne{text-decoration:underline}.lien:hover{text-decoration:underline}
+.flex{display:flex}.col{flex-direction:column}.wrap{flex-wrap:wrap}.aic{align-items:center}.aib{align-items:baseline}.aie{align-items:flex-end}.jsb{justify-content:space-between}.jce{justify-content:flex-end}
+.g1{gap:.25rem}.g15{gap:.375rem}.g2{gap:.5rem}.g3{gap:.75rem}.g4{gap:1rem}.g6{gap:1.5rem}
+.f1{flex:1}.min0{min-width:0}.sh0{flex-shrink:0}.droite{text-align:right}.centre{text-align:center}
+.tronque{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nowrap{white-space:nowrap}
+.mt1{margin-top:.25rem}.mt2{margin-top:.5rem}.mt3{margin-top:.75rem}.mt4{margin-top:1rem}.mt5{margin-top:1.25rem}.mb1{margin-bottom:.25rem}.ml1{margin-left:.25rem}.ml2{margin-left:.5rem}
+.pile>*+*{margin-top:1.5rem}.pile8>*+*{margin-top:2rem}.pile2>*+*{margin-top:.5rem}.pile3>*+*{margin-top:.75rem}.pile1>*+*{margin-top:.25rem}.pile4>*+*{margin-top:1rem}
+.cap::first-letter{text-transform:uppercase}
+.lmax2xl{max-width:42rem}.lmax3xl{max-width:48rem}.lmaxlg{max-width:32rem}.lmaxxl{max-width:36rem}
+
+/* application */
+.app{min-height:100vh;display:flex}
+.lateral{position:sticky;top:0;height:100vh;width:240px;flex-shrink:0;display:flex;flex-direction:column;border-right:1px solid var(--border);background:var(--card);z-index:40}
+.colonne{min-width:0;flex:1}
+.principal{max-width:96rem;margin:0 auto;padding:2rem 2.5rem}
+.logo{display:block;border-bottom:1px solid var(--border);padding:1.5rem 1.25rem 1rem}
+.logo-nom{display:block;font-size:1.3125rem;font-weight:600;letter-spacing:-.025em}
+.logo-sous{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--muted-foreground)}
+.nav{display:flex;flex:1;flex-direction:column;gap:2px;overflow-y:auto;padding:.75rem}
+.nav a{display:flex;align-items:center;gap:.625rem;white-space:nowrap;border-radius:.5rem;padding:.5rem .75rem;font-size:.9375rem;font-weight:500;color:var(--muted-foreground);transition:background-color .2s var(--courbe),color .2s var(--courbe)}
+.nav a:hover{background:var(--muted);color:var(--foreground)}
+.nav a.actif{background:var(--primary);color:var(--primary-foreground)}
+.nav svg{flex-shrink:0;opacity:.8}
+.pied-menu{border-top:1px solid var(--border);padding:.75rem;font-size:.9375rem;color:var(--muted-foreground)}
+.pied-menu>*+*{margin-top:.5rem}
+.lien-menu{display:block;width:100%;text-align:left;border:0;background:none;cursor:pointer;border-radius:.5rem;padding:.5rem .75rem;color:inherit;transition:background-color .2s var(--courbe),color .2s var(--courbe)}
+.lien-menu:hover{background:var(--muted);color:var(--foreground)}
+.lien-menu.deco:hover{background:color-mix(in srgb,var(--negatif) 10%,transparent);color:var(--negatif)}
+.icone-btn{display:inline-flex;cursor:pointer;border-radius:.5rem;border:1px solid var(--input);background:none;padding:.375rem;color:var(--muted-foreground);transition:background-color .2s}
+.icone-btn:hover{background:var(--muted);color:var(--foreground)}
+.barre-mobile{display:none;position:sticky;top:0;z-index:30;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);background:var(--card);padding:.75rem 1rem}
+.voile{display:none}
+.bandeau-demo{display:flex;justify-content:center;gap:.5rem;flex-wrap:wrap;border-bottom:1px solid var(--border);padding:.375rem 1rem;font-size:.8125rem;color:var(--muted-foreground);background:var(--muted)}
+.bandeau-demo b{font-weight:600;color:var(--foreground)}
+@media (max-width:1023.98px){
+  .lateral{position:fixed;left:0;top:0;transform:translateX(-100%);transition:transform .3s var(--courbe);box-shadow:0 0 40px rgba(0,0,0,.2)}
+  body.menu-ouvert .lateral{transform:none}
+  body.menu-ouvert .voile{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.3)}
+  .barre-mobile{display:flex}
+  .principal{padding:1.5rem 1.5rem}
+}
+@media (max-width:639.98px){.principal{padding:1.5rem 1rem}}
+
+/* briques */
+.carte{position:relative;border-radius:var(--radius);border:1px solid var(--border);background:var(--card);padding:1.25rem;
+  box-shadow:0 0 0 5px var(--plateau),0 0 0 6px var(--liseret),inset 0 1px 0 var(--reflet),var(--shadow-card)}
+.carte.p0{padding:0;overflow:hidden}.carte.p3{padding:.75rem}.carte.p4{padding:1rem}
+a.carte{display:block;transition:border-color .2s var(--courbe)}
+a.carte:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}
+.ref{border-color:color-mix(in srgb,var(--primary) 40%,var(--border))}
+.apparition{animation:apparition .7s var(--courbe) both;animation-delay:var(--delai,0s)}
+@keyframes apparition{from{opacity:0;transform:translateY(14px)}}
+@media (prefers-reduced-motion:reduce){.apparition{animation:none}}
+@media (prefers-reduced-transparency:reduce){body::before{display:none}}
+.titre-carte{font-size:.8125rem;line-height:1.4;font-weight:500;color:var(--muted-foreground)}
+.h2{font-size:.9375rem;font-weight:500;color:var(--muted-foreground)}
+.etiquette{display:inline-block;margin-bottom:.5rem;border-radius:999px;background:var(--muted);padding:.125rem .625rem;font-size:10.5px;font-weight:500;text-transform:uppercase;letter-spacing:.18em;color:var(--muted-foreground)}
+.entete{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem}
+.entete h1{font-size:1.6875rem;line-height:1.3;font-weight:600;letter-spacing:-.025em}
+.entete .desc{margin-top:.25rem;max-width:42rem;font-size:.9375rem;color:var(--muted-foreground)}
+.selecteur{display:flex;flex-wrap:wrap;gap:.25rem;border-radius:999px;border:1px solid var(--border);background:var(--card);padding:.25rem;font-size:.9375rem;width:max-content;max-width:100%}
+.selecteur a,.selecteur button{border:0;background:none;cursor:pointer;border-radius:999px;padding:.25rem .75rem;color:var(--muted-foreground);transition:background-color .2s var(--courbe),color .2s var(--courbe);white-space:nowrap}
+.selecteur .actif{background:var(--primary);color:var(--primary-foreground)}
+.selecteur a:not(.actif):hover,.selecteur button:not(.actif):hover{background:var(--muted);color:var(--foreground)}
+.defile{overflow-x:auto}.defile .selecteur{flex-wrap:nowrap}
+.btn-p{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;border:0;cursor:pointer;border-radius:999px;background:var(--primary);color:var(--primary-foreground);padding:.375rem 1rem;font-size:.9375rem;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.08);transition:opacity .2s,transform .12s var(--courbe);white-space:nowrap}
+.btn-p:hover{opacity:.9}.btn-p:active{transform:scale(.98)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.35rem;cursor:pointer;border-radius:999px;border:1px solid var(--input);background:transparent;padding:.375rem 1rem;font-size:.9375rem;transition:background-color .2s var(--courbe);white-space:nowrap}
+.btn:hover{background:var(--muted)}.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn.carre{border-radius:.5rem;padding:.375rem .75rem}
+.btn-s{display:inline-flex;align-items:center;cursor:pointer;border-radius:.5rem;border:1px solid var(--input);background:transparent;padding:.25rem .5rem;font-size:.8125rem;color:var(--muted-foreground);transition:background-color .2s,color .2s;white-space:nowrap}
+.btn-s:hover{background:var(--muted);color:var(--foreground)}
+.btn-d{cursor:pointer;border-radius:.5rem;border:1px solid color-mix(in srgb,var(--destructive) 30%,transparent);background:transparent;padding:.375rem .75rem;font-size:.9375rem;color:var(--destructive)}
+.btn-d:hover{background:color-mix(in srgb,var(--destructive) 10%,transparent)}
+.champ{width:100%;border-radius:.5rem;border:1px solid var(--input);background:transparent;padding:.5rem .75rem;font-size:.9375rem;outline:none;transition:border-color .2s var(--courbe),box-shadow .2s var(--courbe)}
+.champ.petit{padding:.375rem .625rem}.champ.mini{padding:.25rem .5rem;font-size:.8125rem;width:auto}
+.champ:focus{border-color:var(--primary);box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 20%,transparent)}
+.champ option,.champ optgroup{background:var(--card);color:var(--foreground)}
+.w20,.champ.w20{width:5rem}.w24,.champ.w24{width:6rem}.w28,.champ.w28{width:7rem}.w32,.champ.w32{width:8rem}.w36,.champ.w36{width:9rem}.w40,.champ.w40{width:10rem}
+label.lbl{display:block;font-size:.9375rem;font-weight:500;margin-bottom:.25rem}
+label.lbl-xs{display:block;font-size:.8125rem;font-weight:500;margin-bottom:.25rem}
+.liste>*+*{border-top:1px solid var(--border)}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 1rem}
+a.ligne{transition:background-color .2s var(--courbe)}a.ligne:hover{background:var(--muted)}
+.ligne.serree{padding:.5rem .75rem}
+.pastille{display:inline-block;width:.5rem;height:.5rem;border-radius:50%;flex-shrink:0}
+.pastille.mini{width:.375rem;height:.375rem}
+.f-vert{background:var(--positif)}.f-orange{background:var(--alerte)}.f-rouge{background:var(--negatif)}
+.barre-fond{height:6px;border-radius:999px;background:var(--muted);overflow:hidden}
+.barre-pleine{height:100%;border-radius:999px;background:var(--primary)}
+.bg-positif{background:var(--positif)}.bg-negatif{background:var(--negatif)}.bg-alerte{background:var(--alerte)}.bg-primaire{background:var(--primary)}
+.puce{border-radius:999px;background:var(--muted);padding:.25rem .75rem;font-size:.8125rem}
+.proportion{display:flex;gap:.25rem;height:8px;margin:.75rem 0;overflow:hidden;border-radius:999px}
+.proportion>div{border-radius:999px}
+.encadre-alerte{border-radius:1rem;border:1px solid color-mix(in srgb,var(--alerte) 35%,transparent);background:color-mix(in srgb,var(--alerte) 10%,transparent);padding:.625rem 1rem;font-size:.9375rem;color:var(--alerte)}
+.encadre-alerte.carre{border-radius:.5rem;padding:.5rem .75rem;color:var(--foreground)}
+a.encadre-alerte:hover{background:color-mix(in srgb,var(--alerte) 15%,transparent)}
+.mini-bouton{flex-shrink:0;cursor:pointer;border-radius:999px;border:1px solid currentColor;background:none;padding:.125rem .75rem;font-size:.8125rem;color:inherit}
+.grille{display:grid;gap:1.5rem;grid-template-columns:minmax(0,1fr)}
+.grille.g4{gap:1rem}
+.d2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.sm2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm-c4{grid-column:span 4}}
+@media (min-width:1280px){
+  .xl12{grid-template-columns:repeat(12,minmax(0,1fr))}.xl2{grid-template-columns:repeat(2,minmax(0,1fr))}.xl3{grid-template-columns:repeat(3,minmax(0,1fr))}.xl4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.r2{grid-row:span 2}
+  .xl-flex{display:flex;flex-direction:column}.xl-f1{flex:1}
+}
+@media (min-width:1536px){.xxl4{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ais{align-items:start}
+table.tab{width:100%;border-collapse:collapse;font-size:.9375rem}
+.tab th{font-weight:500;color:var(--muted-foreground);font-size:.8125rem;text-align:left;padding:.5rem 1rem;border-bottom:1px solid var(--border);white-space:nowrap}
+.tab td{padding:.5rem 1rem;border-top:1px solid var(--border)}
+.tab tr:first-child td{border-top:0}
+.tab .d{text-align:right}.tab.serre th,.tab.serre td{padding:.375rem .75rem}
+.tab thead.fond th{background:var(--muted);position:sticky;top:0}
+.tab .fort td{font-weight:600}
+.defile-y{max-height:32rem;overflow-y:auto}
+.defile-x{overflow-x:auto}
+details>summary{cursor:pointer;list-style:none}
+details>summary::-webkit-details-marker{display:none}
+.chevron{display:inline-block;margin-right:.25rem;color:var(--muted-foreground);transition:transform .2s var(--courbe)}
+details[open]>summary .chevron{transform:rotate(90deg)}
+.menu-deroulant{position:relative}
+.menu-deroulant>div{position:absolute;right:0;z-index:10;margin-top:.5rem;width:14rem;overflow:hidden;border-radius:1rem;border:1px solid var(--border);background:var(--card);box-shadow:0 10px 30px rgba(16,48,47,.12)}
+.menu-deroulant>div a{display:block;padding:.5rem .75rem;font-size:.9375rem;transition:background-color .2s}
+.menu-deroulant>div a:hover{background:var(--muted)}
+.logo-banque{display:flex;align-items:center;justify-content:center;width:100%;height:100%;background:#fff;color:#145c5a;font-size:13px;font-weight:700;letter-spacing:-.02em;border:1px solid var(--border);border-radius:50%}
+.icone-rond{display:flex;align-items:center;justify-content:center;width:2.5rem;height:2.5rem;flex-shrink:0;border-radius:50%;background:var(--muted);color:var(--primary)}
+.zone-courbe{height:15rem;margin:1.25rem -.5rem 0}
+@media (min-width:1280px){.zone-courbe.etire{height:auto;min-height:15rem;flex:1}}
+.zone-56{height:14rem;margin-top:.75rem}
+.zone-80{height:20rem}
+.masque{display:flex;height:100%;align-items:center;justify-content:center;font-size:.9375rem;color:var(--muted-foreground)}
+svg .ax{fill:var(--muted-foreground);font-size:11px;font-family:inherit}
+svg .grid{stroke:var(--border);stroke-dasharray:3 3}
+.flux-lien{stroke-opacity:.25;transition:stroke-opacity .2s}.flux-lien:hover{stroke-opacity:.5}
+.flux-txt{fill:var(--foreground);paint-order:stroke;stroke:var(--card);stroke-width:3px;stroke-linejoin:round}
+.flux-txt .flux-mt{fill:var(--muted-foreground);font-variant-numeric:tabular-nums}
+.bulle{position:fixed;pointer-events:none;z-index:60;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:.375rem .625rem;font-size:12px;line-height:1.5;box-shadow:0 6px 20px rgba(0,0,0,.1);opacity:0;transition:opacity .12s;max-width:18rem}
+.bulle.visible{opacity:1}
+.toast{position:fixed;left:50%;bottom:1.5rem;z-index:70;transform:translate(-50%,1rem);opacity:0;pointer-events:none;border-radius:999px;background:var(--foreground);color:var(--background);padding:.5rem 1.125rem;font-size:.9375rem;box-shadow:0 10px 30px rgba(0,0,0,.2);transition:opacity .2s var(--courbe),transform .3s var(--courbe);max-width:calc(100vw - 2rem);text-align:center}
+.toast.visible{opacity:1;transform:translate(-50%,0)}
+.tm-zone{position:relative;height:calc(100dvh - 19rem);min-height:24rem;overflow:hidden;border-radius:var(--radius)}
+.tm-case{position:absolute;overflow:hidden;border:0;border-radius:3px;padding:6px;text-align:left;cursor:pointer;transition:filter .15s}
+.tm-case:hover{filter:brightness(1.1)}
+.tm-case .b{display:block;font-size:.8125rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tm-entete{position:absolute;font-size:11px;color:var(--muted-foreground);padding:0 4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legende{display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;font-size:13px}
+.legende span{display:inline-flex;align-items:center;gap:.375rem}
+.legende i{display:inline-block;width:14px;height:2px;border-radius:2px}
+input[type=checkbox]{accent-color:var(--primary)}
+.opac{opacity:.6}
+@media print{.lateral,.barre-mobile,.bandeau-demo,.no-print{display:none!important}.principal{padding:0}.carte{box-shadow:none;break-inside:avoid}body::before{display:none}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="lateral" id="lateral" aria-label="Menu"></aside>
+  <div class="colonne">
+    <div class="barre-mobile">
+      <a href="#/tableau-de-bord" class="logo-nom">Patrimo</a>
+      <button type="button" class="btn carre" data-action="menu" aria-label="Ouvrir le menu">Menu</button>
+    </div>
+    <div class="bandeau-demo"><b>Version de démonstration</b><span>Toutes les données sont fictives · rien n'est enregistré</span></div>
+    <main id="page" class="principal"></main>
+  </div>
+</div>
+<div class="voile" data-action="menu"></div>
+<div id="bulle" class="bulle" role="tooltip"></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+"use strict";
+/* ================================================================== outils */
+const AUJ = new Date(Date.UTC(2026, 11, 8));
+const D = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
+const r2 = (n) => Math.round(n * 100) / 100;
+const addMois = (d, k) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + k, d.getUTCDate()));
+const somme = (a) => a.reduce((s, x) => s + x, 0);
+const moyenne = (a) => (a.length ? somme(a) / a.length : 0);
+const fEUR = new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR", maximumFractionDigits: 2 });
+const fDate = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "UTC" });
+const fMoisLong = new Intl.DateTimeFormat("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+const fMoisCourt = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
+const fMoisAxe = new Intl.DateTimeFormat("fr-FR", { month: "short", year: "2-digit", timeZone: "UTC" });
+const fJour = new Intl.DateTimeFormat("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const nf = (v, max = 2) => v.toLocaleString("fr-FR", { maximumFractionDigits: max });
+const sg = (v) => (v >= 0 ? "+" : "");
+const pl = (n, mot, motPl) => (n > 1 ? motPl || mot + "s" : mot);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+const etat = { masque: false, actifs: { cat: "TOUS", det: "TOUS", q: "" } };
+try { etat.masque = localStorage.getItem("patrimo-demo-masque") === "1"; } catch (e) {}
+try { const t = localStorage.getItem("patrimo-demo-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+
+function M(v, cls = "") {
+  return `<span class="num ${cls}">${etat.masque ? '<span aria-label="Montant masqué">••••• €</span>' : fEUR.format(v)}</span>`;
+}
+function rng(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function hash(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+
+/* ================================================================== données fictives */
+const DETENTEURS = [
+  { id: "perso", nom: "Alex Morel", type: "PERSONNEL" },
+  { id: "eurl", nom: "EURL", legal: "Atelier Morel", type: "PROFESSIONNEL" },
+  { id: "sci", nom: "SCI", legal: "Les Tilleuls", type: "PROFESSIONNEL" },
+];
+const DET = Object.fromEntries(DETENTEURS.map((d) => [d.id, d]));
+const libDet = (d) => (d.legal ? `${d.nom} — ${d.legal}` : "Personnel");
+const TYPES_COMPTE = { COMPTE_COURANT: "Compte courant", LIVRET_A: "Livret A", LDDS: "LDDS", PEA: "PEA", CTO: "Compte-titres (CTO)", ASSURANCE_VIE: "Assurance-vie", PER_INDIVIDUEL: "PER individuel", COMPTE_COURANT_SOCIETE: "Compte courant société", CRYPTO: "Wallet crypto" };
+const ENVELOPPES = { AUCUNE: "Aucune", EPARGNE_REGLEMENTEE: "Épargne réglementée", PEA: "PEA", ASSURANCE_VIE: "Assurance-vie", PER: "PER", PROFESSIONNELLE: "Professionnelle" };
+const CLASSES = { LIQUIDITES: "Liquidités", ACTIONS: "Actions", OBLIGATIONS: "Obligations", IMMOBILIER: "Immobilier (physique + SCPI/OPCI)", FONDS_EURO: "Fonds euro", CRYPTO: "Crypto-actifs", AUTRE: "Autre" };
+const COULEUR_CLASSE = { LIQUIDITES: "var(--classe-liquidites)", ACTIONS: "var(--classe-actions)", OBLIGATIONS: "var(--classe-obligations)", IMMOBILIER: "var(--classe-immobilier)", FONDS_EURO: "var(--classe-fonds-euro)", CRYPTO: "var(--classe-crypto)", AUTRE: "var(--classe-autre)" };
+const pos = (label, isin, qte, pru, cours, frais, classe = "ACTIONS", valeur) => ({ label, isin, qte, pru, cours, frais, classe, valeur });
+
+const COMPTES = [
+  { id: "cc", det: "perso", inst: "Crédit Mutuel", type: "COMPTE_COURANT", label: "Compte courant", solde: 4812.37, valo: "2026-12-08", flux: "API", env: "AUCUNE", budget: true },
+  { id: "livret-a", det: "perso", inst: "Crédit Mutuel", type: "LIVRET_A", label: "Livret A", solde: 22950, valo: "2026-12-08", flux: "API", env: "EPARGNE_REGLEMENTEE" },
+  { id: "ldds", det: "perso", inst: "Crédit Mutuel", type: "LDDS", label: "LDDS", solde: 12000, valo: "2026-12-08", flux: "API", env: "EPARGNE_REGLEMENTEE" },
+  { id: "pea", det: "perso", inst: "Boursorama", type: "PEA", label: "PEA Boursorama", valo: "2026-12-08", flux: "MANUEL", env: "PEA", frais: 0, especes: 412.18, positions: [
+    pos("Amundi MSCI World", "FR0010756098", 70, 412.3, 548.62, 0.38), pos("TotalEnergies", "FR0000120271", 80, 52.1, 55.84, null),
+    pos("Air Liquide", "FR0000120073", 40, 148.2, 171.36, null), pos("LVMH", "FR0000121014", 10, 702, 612.4, null), pos("Schneider Electric", "FR0000121972", 25, 168.5, 238.9, null)] },
+  { id: "av", det: "perso", inst: "Linxea", type: "ASSURANCE_VIE", label: "Linxea Spirit 2", valo: "2026-11-28", flux: "MANUEL", env: "ASSURANCE_VIE", frais: 0.5, especes: 0, positions: [
+    pos("Fonds euro Suravenir Rendement", "", null, null, null, null, "FONDS_EURO", 21500), pos("iShares Core MSCI World", "IE00B4L5Y983", 180, 78.4, 104.12, 0.2),
+    pos("Comgest Monde C", "FR0000284689", 4.2, 2410, 2688, 1.55), pos("SCPI Transitions Europe", "", 30, 200, 200, null, "IMMOBILIER")] },
+  { id: "per", det: "perso", inst: "Linxea", type: "PER_INDIVIDUEL", label: "PER Linxea Spirit", solde: 18640, valo: "2026-09-02", flux: "MANUEL", env: "PER", frais: 0.7, perf: 6.8 },
+  { id: "cto", det: "perso", inst: "Trade Republic", type: "CTO", label: "Compte-titres Trade Republic", valo: "2026-12-08", flux: "MANUEL", env: "AUCUNE", frais: null, especes: 228.35, positions: [
+    pos("Apple", "US0378331005", 12, 158.2, 221.4, null), pos("Microsoft", "US5949181045", 6, 298, 401.3, null),
+    pos("Nvidia", "US67066G1040", 20, 62.4, 138.7, null), pos("ASML", "NL0010273215", 2, 690, 652.3, null)] },
+  { id: "btc", det: "perso", inst: "Ledger", type: "CRYPTO", label: "Wallet Bitcoin", chaine: "BTC", qte: 0.1854, cours: 82400, adresse: "bc1q7f3k9xw2m4h8d0s5l6v2r9t3y8n1c4e7a2p5u0", valo: "2026-12-08", flux: "CRYPTO", env: "AUCUNE", perf: 38.2 },
+  { id: "eth", det: "perso", inst: "Ledger", type: "CRYPTO", label: "Wallet Ethereum", chaine: "ETH", qte: 2.4, cours: 3050.25, adresse: "0x4e2B9c71a3F0d58E6b2c9A7f1D3e8B05c6A9f2E1", valo: "2026-12-08", flux: "CRYPTO", env: "AUCUNE", perf: 12.4 },
+  { id: "qonto", det: "eurl", inst: "Qonto", type: "COMPTE_COURANT_SOCIETE", label: "Compte pro Qonto", solde: 31420.55, valo: "2026-12-08", flux: "API", env: "PROFESSIONNELLE" },
+  { id: "sci-ca", det: "sci", inst: "Crédit Agricole", type: "COMPTE_COURANT_SOCIETE", label: "Compte SCI", solde: 6380.1, valo: "2026-12-08", flux: "API", env: "PROFESSIONNELLE" },
+];
+const valeurLigne = (p) => (p.valeur != null ? p.valeur : r2(p.qte * p.cours));
+function valeurCompte(c) {
+  if (c.positions) return r2(somme(c.positions.map(valeurLigne)) + (c.especes || 0));
+  if (c.type === "CRYPTO") return r2(c.qte * c.cours);
+  return c.solde;
+}
+const BIENS = [
+  { id: "lyon-6", det: "perso", label: "Appartement Lyon 6e", adresse: "24 rue Duguesclin, 69006 Lyon", valeur: 412000, valo: "2026-11-01", acq: "2019-05-14", prixAcq: 365000,
+    estima: { type: "Appartement", surface: 68, pieces: 3, etage: 3, ascenseur: true, exterieur: true, parking: false, etat: "Bon état", dpe: "C" } },
+  { id: "parking", det: "perso", label: "Parking Lyon 3e", adresse: "12 rue Paul Bert, 69003 Lyon", valeur: 24000, valo: "2026-06-15", acq: "2021-03-22", prixAcq: 21000 },
+  { id: "villeurbanne", det: "sci", label: "Studio Villeurbanne", adresse: "8 rue Francis de Pressensé, 69100 Villeurbanne", valeur: 141500, valo: "2026-11-01", acq: "2022-08-30", prixAcq: 128000,
+    estima: { type: "Appartement", surface: 27, pieces: 1, etage: 2, ascenseur: false, exterieur: false, parking: false, etat: "Refait à neuf", dpe: "D" } },
+];
+const AUTRES = [
+  { id: "e208", det: "perso", label: "Peugeot e-208", type: "Véhicule", valeur: 17900, valo: "2026-10-12", acq: "2024-03-01", prixAcq: 31500 },
+  { id: "or", det: "perso", label: "Or physique (4 napoléons)", type: "Métaux précieux", valeur: 2360, valo: "2026-12-01", acq: "2020-11-10", prixAcq: 1480 },
+];
+const CREDITS = [
+  { id: "immo-lyon", det: "perso", label: "Prêt immobilier Lyon 6e", type: "IMMOBILIER", amort: "AMORTISSABLE", tauxType: "FIXE", capital: 300000, taux: 1.35, duree: 300, assurance: 0.3, debut: "2019-05-14", premiere: "2019-06-05", bien: "lyon-6",
+    evenements: [{ type: "Recalage", date: "2024-01-05", note: "Recalé sur le relevé annuel de la banque (écart de 0,42 €)." }] },
+  { id: "auto", det: "perso", label: "Crédit auto e-208", type: "CONSO", amort: "AMORTISSABLE", tauxType: "FIXE", capital: 22000, taux: 3.9, duree: 60, assurance: 0.25, debut: "2024-03-01", premiere: "2024-04-05", autre: "e208", evenements: [] },
+  { id: "sci-villeurbanne", det: "sci", label: "Prêt SCI Villeurbanne", type: "IMMOBILIER", amort: "IN_FINE", tauxType: "FIXE", capital: 110000, taux: 3.2, duree: 180, assurance: 0.36, debut: "2022-08-30", premiere: "2022-10-05", bien: "villeurbanne", evenements: [] },
+];
+const LIB_PRET = { IMMOBILIER: "Immobilier", CONSO: "Consommation", PRO: "Professionnel" };
+const LIB_AMORT = { AMORTISSABLE: "Amortissable (mensualité fixe)", IN_FINE: "In fine" };
+const LIB_TAUX = { FIXE: "Fixe", VARIABLE: "Variable" };
+
+const _ech = {};
+function echeancier(l) {
+  if (_ech[l.id]) return _ech[l.id];
+  const r = l.taux / 100 / 12, n = l.duree, C = l.capital;
+  const ass = r2((C * l.assurance) / 100 / 12);
+  const P = l.amort === "IN_FINE" ? null : (C * r) / (1 - Math.pow(1 + r, -n));
+  const lignes = []; let crd = C;
+  for (let k = 1; k <= n; k++) {
+    const interet = r2(crd * r);
+    let capital = l.amort === "IN_FINE" ? (k === n ? C : 0) : r2(P - crd * r);
+    if (k === n) capital = r2(crd);
+    crd = r2(crd - capital);
+    lignes.push({ n: k, due: addMois(D(l.premiere), k - 1), capital, interet, assurance: ass, total: r2(capital + interet + ass), crd });
+  }
+  return (_ech[l.id] = lignes);
+}
+const mensualite = (l) => (l.amort === "IN_FINE" ? echeancier(l)[0].interet : r2(echeancier(l)[0].capital + echeancier(l)[0].interet));
+function crd(l, date = AUJ) {
+  let reste = l.capital;
+  for (const e of echeancier(l)) { if (e.due <= date) reste = e.crd; else break; }
+  return reste;
+}
+
+const FILTRES = [["CONSOLIDE", "Consolidé"], ["PERSONNEL", "Personnel"], ["PROFESSIONNEL", "Professionnel"]];
+const idsDe = (f) => (f === "PERSONNEL" ? ["perso"] : f === "PROFESSIONNEL" ? ["eurl", "sci"] : ["perso", "eurl", "sci"]);
+const dans = (f) => (x) => idsDe(f).includes(x.det);
+
+const fraicheur = (valo) => { const j = (AUJ - D(valo)) / 86400000; return j < 30 ? "vert" : j < 60 ? "orange" : "rouge"; };
+const EPARGNE_PRECAUTION = ["COMPTE_COURANT", "LIVRET_A", "LDDS"];
+const ENV_AVANTAGEES = ["EPARGNE_REGLEMENTEE", "PEA", "ASSURANCE_VIE", "PER"];
+
+function bilan(f, date = AUJ) {
+  const comptes = COMPTES.filter(dans(f)), biens = BIENS.filter(dans(f)), autres = AUTRES.filter(dans(f)), credits = CREDITS.filter(dans(f));
+  const classes = {}; const ajout = (k, v) => (classes[k] = (classes[k] || 0) + v);
+  const etab = {}, env = {};
+  let totalComptes = 0, avantage = 0, liquide = 0, immobilise = 0;
+  for (const c of comptes) {
+    const v = valeurCompte(c); totalComptes += v;
+    etab[c.inst] = (etab[c.inst] || 0) + v; env[c.env] = (env[c.env] || 0) + v;
+    if (ENV_AVANTAGEES.includes(c.env)) avantage += v;
+    if (c.type === "ASSURANCE_VIE" || c.type === "PER_INDIVIDUEL") immobilise += v; else liquide += v;
+    if (c.positions) { c.positions.forEach((p) => ajout(p.classe, valeurLigne(p))); if (c.especes) ajout("LIQUIDITES", c.especes); }
+    else if (c.type === "CRYPTO") ajout("CRYPTO", v);
+    else if (c.type === "PER_INDIVIDUEL") ajout("ACTIONS", v);
+    else ajout("LIQUIDITES", v);
+  }
+  biens.forEach((b) => ajout("IMMOBILIER", b.valeur)); autres.forEach((a) => ajout("AUTRE", a.valeur));
+  const brut = r2(totalComptes + somme(biens.map((b) => b.valeur)) + somme(autres.map((a) => a.valeur)));
+  const passif = r2(somme(credits.map((l) => crd(l, date))));
+  return { brut, passif, net: r2(brut - passif), classes, etab, env, liquide: r2(liquide), immobilise: r2(immobilise), partAvantagee: totalComptes ? Math.round((avantage / totalComptes) * 100) : 0 };
+}
+const passifAu = (f, date) => r2(somme(CREDITS.filter(dans(f)).map((l) => crd(l, date))));
+
+const _histo = {};
+function histo(f) {
+  if (_histo[f]) return _histo[f];
+  let res;
+  if (f === "CONSOLIDE") { const a = histo("PERSONNEL"), b = histo("PROFESSIONNEL"); res = a.map((p, i) => ({ ...p, valeur: r2(p.valeur + b[i].valeur) })); }
+  else {
+    const now = bilan(f).net, r = rng(hash("h" + f)), N = 25, depart = f === "PERSONNEL" ? 0.83 : 0.78;
+    res = Array.from({ length: N }, (_, i) => {
+      const t = i / (N - 1), d = new Date(Date.UTC(2024, 11 + i, 1));
+      const base = now * (depart + (1 - depart) * Math.pow(t, 1.15));
+      return { date: d, mois: fMoisAxe.format(d), valeur: r2(i === N - 1 ? now : base + (r() - 0.45) * 0.016 * now) };
+    });
+  }
+  return (_histo[f] = res);
+}
+function histoCompte(c) {
+  const v = valeurCompte(c), r = rng(hash("c" + c.id)), N = 13;
+  const courant = c.type === "COMPTE_COURANT" || c.type === "COMPTE_COURANT_SOCIETE";
+  return Array.from({ length: N }, (_, i) => {
+    const d = new Date(Date.UTC(2025, 11 + i, 1)), t = i / (N - 1);
+    const val = i === N - 1 ? v : courant ? v * (0.85 + r() * 0.4) : v * (0.86 + 0.14 * t) * (1 + (r() - 0.5) * 0.03);
+    return { date: d, mois: fMoisAxe.format(d), valeur: r2(val) };
+  });
+}
+
+/* ---- budget : transactions fictives du compte courant ---- */
+const CATS = [
+  ["salaire", "Salaire", "REVENU"], ["rembours", "Remboursements santé", "REVENU"], ["autres-rev", "Autres revenus", "REVENU"],
+  ["logement", "Logement et énergie", "DEPENSE"], ["credits", "Mensualités de crédit", "DEPENSE"], ["courses", "Courses", "DEPENSE"],
+  ["restaurants", "Restaurants et sorties", "DEPENSE"], ["transport", "Transport", "DEPENSE"], ["abonnements", "Abonnements", "DEPENSE"],
+  ["sante", "Santé", "DEPENSE"], ["loisirs", "Loisirs", "DEPENSE"], ["shopping", "Shopping", "DEPENSE"], ["voyages", "Voyages", "DEPENSE"],
+  ["impots", "Impôts et taxes", "DEPENSE"], ["cadeaux", "Cadeaux", "DEPENSE"], ["assurances", "Assurances", "DEPENSE"],
+  ["ep-livret", "Livrets", "EPARGNE"], ["ep-pea", "PEA", "EPARGNE"], ["ep-av", "Assurance-vie", "EPARGNE"], ["ep-per", "PER", "EPARGNE"],
+  ["virements", "Virements entre mes comptes", "TRANSFERT"],
+].map(([id, nom, type]) => ({ id, nom, type }));
+const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
+// Grandes catégories (sous-catégories regroupées, comme Maison › Logement, Énergie) : servent au diagramme des flux.
+const GROUPES_DEPENSES = { logement: "Maison", assurances: "Maison", courses: "Vie quotidienne", restaurants: "Vie quotidienne", sante: "Vie quotidienne",
+  shopping: "Vie quotidienne", transport: "Transport", credits: "Crédits", loisirs: "Loisirs", voyages: "Loisirs", abonnements: "Loisirs", cadeaux: "Loisirs", impots: "Impôts" };
+function fluxBudget(a) {
+  const nets = {};
+  for (const t of a.details) { const n = (nets[t.cat] ||= { type: t.type, total: 0 }); n.total += t.type === "REVENU" ? t.montant : -t.montant; }
+  const pos = Object.entries(nets).filter(([, n]) => r2(n.total) > 0);
+  const rev = pos.filter(([, n]) => n.type === "REVENU").sort((x, y) => y[1].total - x[1].total), sor = pos.filter(([, n]) => n.type !== "REVENU");
+  const tR = r2(somme(rev.map(([, n]) => n.total))), tS = r2(somme(sor.map(([, n]) => n.total)));
+  if (!tR && !tS) return null;
+  const nodes = [], links = [], nd = (name, role, col) => nodes.push({ name, role, col }) - 1, ln = (s, t, v) => links.push({ s, t, v: r2(v) });
+  const centre = nd("Revenus", "total", 1);
+  rev.forEach(([id, n]) => ln(nd(CAT[id].nom, "revenu", 0), centre, n.total));
+  if (tS > tR) ln(nd("Déficit", "deficit", 0), centre, tS - tR);
+  const g = new Map();
+  for (const [id, n] of sor) {
+    const ep = n.type === "EPARGNE", cle = ep ? "Épargne" : GROUPES_DEPENSES[id] || "Autres dépenses";
+    const e = g.get(cle) || { nom: cle, role: ep ? "epargne" : "depense", f: [] };
+    e.f.push([CAT[id].nom, n.total]); g.set(cle, e);
+  }
+  [...g.values()].map((x) => ({ ...x, total: somme(x.f.map((f) => f[1])) }))
+    .sort((p, q) => (p.role === q.role ? q.total - p.total : p.role === "depense" ? -1 : 1))
+    .forEach((x) => { const i = nd(x.nom, x.role, 2); ln(centre, i, x.total); if (x.f.length > 1) x.f.sort((p, q) => q[1] - p[1]).forEach(([nom, v]) => ln(i, nd(nom, x.role, 3), v)); });
+  if (tR > tS) ln(centre, nd("Reste", "reste", 2), tR - tS);
+  return { nodes, links };
+}
+const PLAFONDS = { courses: 550, restaurants: 200, loisirs: 180, shopping: 150, transport: 150, abonnements: 110 };
+const REVENU_ATTENDU = 5200;
+const MIN_MOIS = 2025 * 12, MAX_MOIS = 2026 * 12 + 11;
+const _mois = {};
+function txMois(y, m) {
+  const k = y * 12 + m;
+  if (_mois[k]) return _mois[k];
+  if (k < MIN_MOIS || k > MAX_MOIS) return (_mois[k] = []);
+  const r = rng(hash("m" + k)), L = [];
+  const add = (j, libelle, montant, cat) => L.push({ id: `t${k}-${L.length}`, date: new Date(Date.UTC(y, m, j)), libelle, montant: r2(montant), cat, compte: "Compte courant" });
+  const entre = (a, b) => a + (b - a) * r(), choix = (a) => a[Math.floor(r() * a.length)], jour = () => 1 + Math.floor(r() * 28);
+  add(28, "VIR SALAIRE EURL ATELIER MOREL", REVENU_ATTENDU, "salaire");
+  if (r() < 0.5) add(jour(), choix(["VIR CPAM DU RHONE", "VIR ALAN SANTE"]), entre(18, 95), "rembours");
+  if (r() < 0.25) add(jour(), "VIR LEBONCOIN", entre(35, 180), "autres-rev");
+  add(10, "PRLV EDF", -86, "logement"); add(3, "PRLV FREE BOX", -29.99, "logement");
+  if (m % 3 === 0) add(15, "PRLV FONCIA CHARGES COPRO", -420, "logement");
+  for (const l of CREDITS.filter((c) => c.det === "perso")) {
+    const e = echeancier(l).find((x) => x.due.getUTCFullYear() === y && x.due.getUTCMonth() === m);
+    if (e) add(5, l.id === "auto" ? "ECH CREDIT AUTO 7731" : "ECH PRET IMMO 0012345", -e.total, "credits");
+  }
+  for (let i = 0, n = 6 + Math.floor(r() * 4); i < n; i++) add(jour(), "CB " + choix(["CARREFOUR LYON", "MONOPRIX", "BIOCOOP", "GRAND FRAIS", "PICARD", "LIDL"]), -entre(22, 105), "courses");
+  for (let i = 0, n = 3 + Math.floor(r() * 4); i < n; i++) add(jour(), "CB " + choix(["LE KITCHEN CAFE", "DADDY COOL", "BOUCHON DANIEL", "PIZZERIA OSTERIA", "FOOD TRAQUE", "LE PERCOLATEUR"]), -entre(16, 72), "restaurants");
+  add(1, "PRLV TCL SYTRAL", -65, "transport");
+  for (let i = 0, n = 2 + Math.floor(r() * 2); i < n; i++) add(jour(), "CB IZIVIA RECHARGE", -entre(9, 28), "transport");
+  if (r() < 0.3) add(jour(), "CB SNCF CONNECT", -entre(48, 140), "transport");
+  add(12, "PRLV NETFLIX.COM", -13.49, "abonnements"); add(18, "PRLV SPOTIFY AB", -11.12, "abonnements"); add(7, "PRLV FREE MOBILE", -19.99, "abonnements");
+  add(22, "PRLV APPLE.COM/BILL", -2.99, "abonnements"); add(14, "PRLV CANAL+", -25.99, "abonnements");
+  if (m === 2) add(9, "CB AMAZON PRIME", -69.9, "abonnements");
+  add(2, "PRLV ALAN SANTE", -48.5, "sante");
+  if (r() < 0.45) add(jour(), "CB PHARMACIE DES BROTTEAUX", -entre(9, 42), "sante");
+  add(4, "PRLV BASIC FIT", -29.99, "loisirs");
+  for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) add(jour(), "CB " + choix(["FNAC BELLECOUR", "PATHE BELLECOUR", "UGC CONFLUENCE", "DECITRE"]), -entre(12, 70), "loisirs");
+  for (let i = 0, n = 1 + Math.floor(r() * 3); i < n; i++) add(jour(), "CB " + choix(["ZARA", "DECATHLON", "UNIQLO", "IKEA"]), -entre(22, 130), "shopping");
+  if ([3, 6, 7].includes(m)) add(jour(), choix(["CB AIRBNB", "CB EASYJET", "CB BOOKING.COM"]), -entre(620, 1450), "voyages");
+  if (m === 9) add(15, "PRLV DGFIP TAXE FONCIERE", -1182, "impots");
+  if (m === 11) add(6, "CB NATURE ET DECOUVERTES", -entre(60, 140), "cadeaux");
+  if (m === 4) add(jour(), "CB INTERFLORA", -entre(40, 70), "cadeaux");
+  if (m === 0) add(15, "PRLV MAIF HABITATION", -324.6, "assurances");
+  add(6, "VIR LIVRET A", -300, "ep-livret"); add(8, "VIR PEA BOURSORAMA", -400, "ep-pea");
+  add(10, "VIR LINXEA SPIRIT 2", -300, "ep-av"); add(10, "VIR PER LINXEA", -150, "ep-per");
+  let res = L;
+  if (k === MAX_MOIS) res = L.filter((t) => t.date <= AUJ);
+  res.sort((a, b) => b.date - a.date);
+  return (_mois[k] = res);
+}
+const NON_CATEGORISEES = [
+  ["2026-12-02", "CB AMAZON MKTPLACE PMTS", -31.38, "AMAZON MKTPLACE"], ["2026-11-26", "CB AMAZON MKTPLACE PMTS", -24.9, "AMAZON MKTPLACE"],
+  ["2026-11-21", "VIR INST M DUPONT THOMAS", 150, null], ["2026-11-19", "CB LEROY MERLIN 18/11", -43.5, "LEROY MERLIN"],
+  ["2026-11-12", "CB AMAZON MKTPLACE PMTS", -37.99, "AMAZON MKTPLACE"], ["2026-11-04", "CB LEROY MERLIN 03/11", -142.9, "LEROY MERLIN"],
+].map(([d, libelle, montant, groupe], i) => ({ id: "nc" + i, date: D(d), libelle, montant, groupe, cat: null, compte: "Compte courant" }));
+const MISES_DE_COTE = [
+  { id: "mc1", date: D("2026-11-08"), libelle: "CB FNAC CADEAU MARIAGE", montant: -180, cat: "cadeaux", compte: "Compte courant", deCote: true },
+  { id: "mc0", date: D("2026-10-17"), libelle: "VIR REMB WEEKEND LISBONNE", montant: 240, cat: "autres-rev", compte: "Compte courant", deCote: true },
+];
+
+function agreger(lignes) {
+  const out = { revenus: 0, depenses: 0, epargne: 0, parCategorie: [], details: [] };
+  const parCat = {};
+  for (const t of lignes) {
+    const c = CAT[t.cat]; if (!c || c.type === "TRANSFERT") continue;
+    out.details.push({ ...t, type: c.type });
+    if (c.type === "REVENU") out.revenus += t.montant;
+    if (c.type === "EPARGNE") out.epargne -= t.montant;
+    if (c.type === "DEPENSE") { out.depenses -= t.montant; parCat[c.id] = (parCat[c.id] || 0) - t.montant; }
+  }
+  out.revenus = r2(out.revenus); out.depenses = r2(out.depenses); out.epargne = r2(out.epargne);
+  out.parCategorie = Object.entries(parCat).map(([id, v]) => ({ categoryId: id, categoryName: CAT[id].nom, value: r2(v) })).sort((a, b) => b.value - a.value);
+  return out;
+}
+const moisDe = (k) => [Math.floor(k / 12), k % 12];
+function periodeBudget(param, type) {
+  let k = 2026 * 12 + 10;
+  if (param && /^\d{4}-\d{2}$/.test(param)) { const [y, m] = param.split("-").map(Number); k = y * 12 + m - 1; }
+  const debut = type === "3mois" ? k - 2 : type === "annee" ? Math.floor(k / 12) * 12 : k;
+  const fin = type === "annee" ? Math.floor(k / 12) * 12 + 11 : k;
+  return { k, debut, fin, type };
+}
+const paramMois = (k) => `${Math.floor(k / 12)}-${String((k % 12) + 1).padStart(2, "0")}`;
+const dateK = (k) => new Date(Date.UTC(Math.floor(k / 12), k % 12, 1));
+function lignesPeriode(debut, fin) { const L = []; for (let k = debut; k <= fin; k++) L.push(...txMois(...moisDe(k))); return L; }
+function budget(f, p) {
+  if (f === "PROFESSIONNEL") return { vide: true, comptes: [], actuel: agreger([]), precedent: agreger([]), nonCat: { nombre: 0, montant: 0 }, misesDeCote: 0 };
+  const n = p.fin - p.debut + 1;
+  const dans = (t) => t.date >= dateK(p.debut) && t.date < dateK(p.fin + 1);
+  const nc = NON_CATEGORISEES.filter(dans);
+  return { comptes: [COMPTES[0]], actuel: agreger(lignesPeriode(p.debut, p.fin)), precedent: agreger(lignesPeriode(p.debut - n, p.debut - 1)),
+    nonCat: { nombre: nc.length, montant: r2(somme(nc.map((t) => t.montant))) }, misesDeCote: MISES_DE_COTE.filter(dans).length };
+}
+const ecart = (a, b) => ({ montant: r2(a - b), pourcent: b ? Math.round(((a - b) / b) * 100) : null });
+const tauxEpargne = (a) => ({ reel: a.revenus > 0 ? Math.round((a.epargne / a.revenus) * 100) : null, possible: a.revenus > 0 ? Math.round(((a.revenus - a.depenses) / a.revenus) * 100) : null });
+
+function sante(f) {
+  if (f === "PROFESSIONNEL") return { dette: null, matelas: null, excedent: null, nonCat: 0 };
+  const trois = [2026 * 12 + 8, 2026 * 12 + 9, 2026 * 12 + 10].map((k) => agreger(txMois(...moisDe(k))));
+  const revMoy = moyenne(trois.map((a) => a.revenus)), depMoy = moyenne(trois.map((a) => a.depenses));
+  const mens = somme(CREDITS.filter(dans(f)).map((l) => echeancier(l)[0].total));
+  const precaution = somme(COMPTES.filter((c) => c.det === "perso" && EPARGNE_PRECAUTION.includes(c.type)).map(valeurCompte));
+  const dec = agreger(txMois(2026, 11));
+  return { dette: Math.round((mens / revMoy) * 100), matelas: Math.round((precaution / depMoy) * 10) / 10, excedent: r2(dec.revenus - dec.depenses), nonCat: NON_CATEGORISEES.length };
+}
+function perfPlacements(f) {
+  let investi = 0, actuel = 0, sansPru = 0;
+  for (const c of COMPTES.filter(dans(f))) for (const p of c.positions || []) {
+    if (!p.isin) continue;
+    if (p.pru) { investi += p.qte * p.pru; actuel += p.qte * p.cours; } else sansPru++;
+  }
+  return { investi: r2(investi), plusValue: r2(actuel - investi), pourcent: investi ? Math.round(((actuel - investi) / investi) * 10000) / 100 : null, sansPru, dividendes: f === "PROFESSIONNEL" ? 0 : 1284.5 };
+}
+
+/* ---- récurrents ---- */
+const RECURRENTS = [
+  ["perso", "Netflix", "PRLV NETFLIX.COM", "Abonnements", "mensuel", 13.49, "2026-11-12"], ["perso", "Spotify", "PRLV SPOTIFY AB", "Abonnements", "mensuel", 11.12, "2026-11-18"],
+  ["perso", "Free Mobile", "PRLV FREE MOBILE", "Abonnements", "mensuel", 19.99, "2026-12-07"], ["perso", "Free Box", "PRLV FREE BOX", "Logement et énergie", "mensuel", 29.99, "2026-12-03"],
+  ["perso", "EDF", "PRLV EDF", "Logement et énergie", "mensuel", 86, "2026-11-10"], ["perso", "Canal+", "PRLV CANAL+", "Abonnements", "mensuel", 25.99, "2026-11-14"],
+  ["perso", "Apple iCloud", "PRLV APPLE.COM/BILL", "Abonnements", "mensuel", 2.99, "2026-11-22"], ["perso", "Alan", "PRLV ALAN SANTE", "Santé", "mensuel", 48.5, "2026-12-02"],
+  ["perso", "Basic-Fit", "PRLV BASIC FIT", "Loisirs", "mensuel", 29.99, "2026-12-04"], ["perso", "TCL", "PRLV TCL SYTRAL", "Transport", "mensuel", 65, "2026-12-01"],
+  ["perso", "MAIF", "PRLV MAIF HABITATION", "Assurances", "annuel", 324.6, "2026-01-15"], ["perso", "Amazon Prime", "CB AMAZON PRIME", "Abonnements", "annuel", 69.9, "2026-03-09"],
+  ["eurl", "Qonto", "PRLV QONTO ABONNEMENT", "Frais bancaires", "mensuel", 29, "2026-12-01"], ["eurl", "Cabinet comptable", "PRLV AUDIT RHONE CONSEIL", "Honoraires", "mensuel", 150, "2026-11-30"],
+  ["sci", "Assurance PNO", "PRLV HISCOX PNO", "Assurances", "annuel", 186, "2026-04-02"], ["perso", "Boulangerie Paul", "CB PAUL BELLECOUR", "Courses", "mensuel", 7.8, "2026-12-06", true],
+].map(([det, cle, libelle, categorie, frequence, montant, derniere, ignore]) => {
+  const d = D(derniere), prochaine = addMois(d, frequence === "annuel" ? 12 : 1);
+  return { det, cle, libelle, categorie, frequence, montant, derniere: d, prochaine, ignore: !!ignore, mensuel: frequence === "annuel" ? r2(montant / 12) : montant, occurrences: frequence === "annuel" ? 2 : ignore ? 14 : 24 };
+});
+
+/* ---- projection ---- */
+const SCENARIOS = [{ cle: "prudent", libelle: "Prudent", rp: 3, ri: 0 }, { cle: "median", libelle: "Médian", rp: 5, ri: 1 }, { cle: "optimiste", libelle: "Optimiste", rp: 7, ri: 2 }];
+function fraisFonds(c) {
+  const lignes = (c.positions || []).filter((p) => p.frais != null);
+  const total = somme(lignes.map(valeurLigne));
+  return total ? Math.round((somme(lignes.map((p) => valeurLigne(p) * p.frais)) / total) * 100) / 100 : null;
+}
+function donneesProjection(f, annees) {
+  const comptes = COMPTES.filter(dans(f));
+  const PLAC = ["PEA", "ASSURANCE_VIE", "PER_INDIVIDUEL", "CTO", "CRYPTO"];
+  const depart = {
+    placements: somme(comptes.filter((c) => PLAC.includes(c.type)).map(valeurCompte)),
+    liquidites: somme(comptes.filter((c) => !PLAC.includes(c.type)).map(valeurCompte)),
+    immobilier: somme(BIENS.filter(dans(f)).map((b) => b.valeur)),
+    autres: somme(AUTRES.filter(dans(f)).map((a) => a.valeur)),
+  };
+  const dettes = Array.from({ length: annees + 1 }, (_, i) => passifAu(f, addMois(AUJ, 12 * i)));
+  const contrats = comptes.filter((c) => ["PEA", "ASSURANCE_VIE", "PER_INDIVIDUEL", "CTO"].includes(c.type))
+    .map((c) => ({ id: c.id, label: c.label, valeur: valeurCompte(c), fraisPct: c.frais, fraisFondsPct: fraisFonds(c) }));
+  const tv = somme(contrats.map((c) => c.valeur));
+  const fraisMoyens = tv ? Math.round((somme(contrats.map((c) => c.valeur * ((c.fraisPct || 0) + (c.fraisFondsPct || 0)))) / tv) * 1000) / 1000 : 0;
+  const ex = [2026 * 12 + 8, 2026 * 12 + 9, 2026 * 12 + 10].map((k) => { const a = agreger(txMois(...moisDe(k))); return a.revenus - a.depenses; });
+  return { depart, dettes, contrats, fraisMoyens, epargneParDefaut: f === "PROFESSIONNEL" ? 0 : Math.round(moyenne(ex)) };
+}
+function projeter(dep, h, dettes) {
+  const net = (h.rp - h.frais) / 100; let plac = dep.placements, immo = dep.immobilier; const pts = [];
+  for (let a = 0; a <= h.annees; a++) {
+    if (a > 0) { plac = plac * (1 + net) + h.epargne * 12; immo = immo * (1 + h.ri / 100); }
+    const dette = dettes[a] || 0;
+    pts.push({ annee: a, placements: r2(plac), immobilier: r2(immo), liquidites: r2(dep.liquidites), dettes: r2(dette), net: r2(plac + immo + dep.liquidites + dep.autres - dette) });
+  }
+  return pts;
+}
+const coutFrais = (v, f, r, n) => ({ annuel: r2((v * f) / 100), cumule: r2(v * Math.pow(1 + r / 100, n) - v * Math.pow(1 + r / 100 - f / 100, n)) });
+
+/* ---- marchés (capitalisations approximatives en Md€, variations fictives) ---- */
+const SOC = {};
+`MC|LVMH|Luxe|300;OR|L'Oréal|Consommation|210;RMS|Hermès|Luxe|240;TTE|TotalEnergies|Énergie|135;SAN|Sanofi|Santé|120;AIR|Airbus|Industrie|125;SU|Schneider Electric|Industrie|135;AI|Air Liquide|Chimie|95;EL|EssilorLuxottica|Santé|110;SAF|Safran|Industrie|95;BNP|BNP Paribas|Finance|75;CS|AXA|Finance|75;DG|Vinci|Industrie|62;KER|Kering|Luxe|25;ACA|Crédit Agricole|Finance|42;GLE|Société Générale|Finance|30;BN|Danone|Consommation|45;RI|Pernod Ricard|Consommation|25;DSY|Dassault Systèmes|Technologie|42;CAP|Capgemini|Technologie|28;STLAM|Stellantis|Automobile|35;RNO|Renault|Automobile|13;ORA|Orange|Télécoms|27;EN|Bouygues|Industrie|12;ENGI|Engie|Énergie|38;VIE|Veolia|Services|21;SGO|Saint-Gobain|Industrie|42;LR|Legrand|Industrie|28;HO|Thales|Industrie|48;ML|Michelin|Automobile|22;PUB|Publicis|Médias|25;STMPA|STMicroelectronics|Technologie|22;MT|ArcelorMittal|Matériaux|21;CA|Carrefour|Consommation|9;ERF|Eurofins|Santé|11;URW|Unibail-Rodamco|Immobilier|11;TEP|Teleperformance|Services|6;AC|Accor|Services|11;EDEN|Edenred|Services|7;BVI|Bureau Veritas|Services|13;ASML|ASML|Technologie|260;SAP|SAP|Technologie|280;SIE|Siemens|Industrie|150;ALV|Allianz|Finance|120;DTE|Deutsche Telekom|Télécoms|150;ITX|Inditex|Consommation|150;SAN.MC|Santander|Finance|85;IBE|Iberdrola|Énergie|85;ENEL|Enel|Énergie|70;UCG|UniCredit|Finance|65;ISP|Intesa Sanpaolo|Finance|70;INGA|ING|Finance|55;MUV2|Munich Re|Finance|65;BAS|BASF|Chimie|40;BAYN|Bayer|Santé|25;MBG|Mercedes-Benz|Automobile|55;BMW|BMW|Automobile|50;VOW3|Volkswagen|Automobile|45;ADS|adidas|Consommation|38;DB1|Deutsche Börse|Finance|45;IFX|Infineon|Technologie|45;RACE|Ferrari|Automobile|80;ABI|AB InBev|Consommation|110;AD|Ahold Delhaize|Consommation|30;PRX|Prosus|Technologie|100;NOKIA|Nokia|Technologie|25;BBVA|BBVA|Finance|65;ENI|Eni|Énergie|45;SHL|Siemens Healthineers|Santé|55;RHM|Rheinmetall|Industrie|75;DHL|DHL Group|Industrie|45;EOAN|E.ON|Énergie|32;RWE|RWE|Énergie|25;HNR1|Hannover Re|Finance|30;DBK|Deutsche Bank|Finance|40;CBK|Commerzbank|Finance|25;MRK|Merck KGaA|Santé|60;HEN3|Henkel|Consommation|30;BEI|Beiersdorf|Consommation|30;VNA|Vonovia|Immobilier|24;SRT3|Sartorius|Santé|15;MTX|MTU Aero Engines|Industrie|17;P911|Porsche|Automobile|25;FRE|Fresenius|Santé|20;CON|Continental|Automobile|13;HEI|Heidelberg Materials|Matériaux|25;SY1|Symrise|Chimie|13;ZAL|Zalando|Consommation|8;QIA|Qiagen|Santé|9;ENR|Siemens Energy|Énergie|70;DTG|Daimler Truck|Automobile|32;BNR|Brenntag|Chimie|9;PAH3|Porsche SE|Automobile|12;AAPL|Apple|Technologie|3200;MSFT|Microsoft|Technologie|3000;NVDA|Nvidia|Technologie|3100;AMZN|Amazon|Consommation|2000;GOOGL|Alphabet|Communication|1900;META|Meta|Communication|1400;AVGO|Broadcom|Technologie|900;TSLA|Tesla|Automobile|1000;BRK.B|Berkshire Hathaway|Finance|950;JPM|JPMorgan|Finance|650;LLY|Eli Lilly|Santé|700;V|Visa|Finance|550;UNH|UnitedHealth|Santé|450;XOM|ExxonMobil|Énergie|450;MA|Mastercard|Finance|450;COST|Costco|Consommation|380;WMT|Walmart|Consommation|650;HD|Home Depot|Consommation|370;PG|Procter & Gamble|Consommation|370;JNJ|Johnson & Johnson|Santé|350;NFLX|Netflix|Communication|380;ORCL|Oracle|Technologie|450;BAC|Bank of America|Finance|320;ABBV|AbbVie|Santé|320;CRM|Salesforce|Technologie|280;KO|Coca-Cola|Consommation|270;CVX|Chevron|Énergie|260;AMD|AMD|Technologie|230;MRK.US|Merck & Co|Santé|230;PEP|PepsiCo|Consommation|200;CSCO|Cisco|Technologie|230;ADBE|Adobe|Technologie|180;TMO|Thermo Fisher|Santé|190;MCD|McDonald's|Consommation|200;DIS|Disney|Communication|190;ABT|Abbott|Santé|200;WFC|Wells Fargo|Finance|230;IBM|IBM|Technologie|200;GE|GE Aerospace|Industrie|200;CAT|Caterpillar|Industrie|170;QCOM|Qualcomm|Technologie|170;TXN|Texas Instruments|Technologie|160;INTU|Intuit|Technologie|170;AMGN|Amgen|Santé|150;ISRG|Intuitive Surgical|Santé|180;BKNG|Booking|Consommation|160;CMCSA|Comcast|Communication|140;HON|Honeywell|Industrie|130;AMAT|Applied Materials|Technologie|150;PANW|Palo Alto Networks|Technologie|120;ADP|ADP|Industrie|120;SBUX|Starbucks|Consommation|100;GILD|Gilead|Santé|110;MU|Micron|Technologie|110;INTC|Intel|Technologie|90;LRCX|Lam Research|Technologie|100;MELI|MercadoLibre|Consommation|90;PDD|PDD Holdings|Consommation|140`
+  .split(";").forEach((l) => { const [t, nom, secteur, cap] = l.split("|"); SOC[t] = { ticker: t.replace(/\.(MC|US)$/, ""), nom, secteur, cap: Number(cap) * 1e9 }; });
+const CAC = "MC OR RMS TTE SAN AIR SU AI EL SAF BNP CS DG KER ACA GLE BN RI DSY CAP STLAM RNO ORA EN ENGI VIE SGO LR HO ML PUB STMPA MT CA ERF URW TEP AC EDEN BVI";
+const INDICES = [
+  ["CAC40", "CAC 40", CAC],
+  ["SBF120", "SBF 120", null],
+  ["SX5E", "Euro Stoxx 50", "ASML SAP MC SIE OR RMS ALV DTE ITX TTE SAN AIR SU AI EL SAF BNP CS DG SAN.MC IBE ENEL UCG ISP INGA MUV2 BAS BAYN MBG BMW VOW3 ADS DB1 IFX RACE ABI AD PRX NOKIA BBVA ENI BN RI KER DSY STLAM ACA ORA ENGI SGO"],
+  ["SXXP", "Stoxx Europe 600", null],
+  ["DAX", "DAX", "SAP SIE ALV DTE MUV2 SHL MBG BMW VOW3 BAS BAYN IFX DB1 ADS AIR RHM DHL EOAN RWE HNR1 DBK CBK MRK HEN3 BEI VNA SRT3 MTX P911 FRE CON HEI SY1 ZAL QIA ENR DTG BNR PAH3"],
+  ["FTSEMIB", "FTSE MIB", null], ["IBEX35", "IBEX 35", null], ["SIXSMI", "SMI", null],
+  ["SPX500", "S&P 500", "AAPL MSFT NVDA AMZN GOOGL META AVGO TSLA BRK.B JPM LLY V UNH XOM MA COST WMT HD PG JNJ NFLX ORCL BAC ABBV CRM KO CVX AMD MRK.US PEP CSCO ADBE TMO MCD DIS ABT WFC IBM GE CAT"],
+  ["NASDAQ100", "Nasdaq 100", "AAPL MSFT NVDA AMZN GOOGL META AVGO TSLA COST NFLX AMD PEP CSCO ADBE QCOM TXN INTU AMGN ISRG BKNG CMCSA HON AMAT PANW ADP SBUX GILD MU INTC LRCX MELI PDD"],
+  ["DJDJI", "Dow Jones", null], ["NI225", "Nikkei 225", null],
+];
+const CRYPTOS = "BTC|Bitcoin|1650;ETH|Ethereum|370;XRP|XRP|120;BNB|BNB|85;SOL|Solana|75;DOGE|Dogecoin|25;ADA|Cardano|23;TRX|TRON|20;AVAX|Avalanche|12;LINK|Chainlink|12;TON|Toncoin|10;XLM|Stellar|10;BCH|Bitcoin Cash|9;HBAR|Hedera|8;DOT|Polkadot|7;LTC|Litecoin|7;SHIB|Shiba Inu|7;UNI|Uniswap|6;NEAR|NEAR|5;SUI|Sui|11"
+  .split(";").map((l) => { const [t, nom, cap] = l.split("|"); return { ticker: t, nom, secteur: "Cryptos", cap: Number(cap) * 1e9 }; });
+const variationDe = (cle) => { const r = rng(hash("v" + cle)); return Math.round((r() + r() + r() - 1.5) * 2.6 * 100) / 100; };
+function regrouper(cases) {
+  const g = new Map();
+  for (const { groupe, ...c } of cases) { if (c.size <= 0) continue; g.set(groupe, [...(g.get(groupe) || []), c]); }
+  const tot = (cs) => somme(cs.map((c) => c.size));
+  return [...g].map(([name, cs]) => ({ name, children: cs.sort((a, b) => b.size - a.size) })).sort((a, b) => tot(b.children) - tot(a.children));
+}
+function disposer(valeurs, zone) {
+  const total = somme(valeurs);
+  if (total <= 0) return valeurs.map(() => ({ x: zone.x, y: zone.y, w: 0, h: 0 }));
+  const aires = valeurs.map((v) => (v / total) * zone.w * zone.h);
+  const pire = (rg, cote) => { const s = somme(rg); return Math.max((cote * cote * Math.max(...rg)) / (s * s), (s * s) / (cote * cote * Math.min(...rg))); };
+  const cases = []; let reste = { ...zone }, i = 0;
+  while (i < aires.length) {
+    const cote = Math.min(reste.w, reste.h), rg = [aires[i]];
+    while (i + rg.length < aires.length && pire([...rg, aires[i + rg.length]], cote) <= pire(rg, cote)) rg.push(aires[i + rg.length]);
+    const ep = somme(rg) / cote, enCol = reste.w >= reste.h; let p = 0;
+    for (const a of rg) { const lg = a / ep; cases.push(enCol ? { x: reste.x, y: reste.y + p, w: ep, h: lg } : { x: reste.x + p, y: reste.y, w: lg, h: ep }); p += lg; }
+    reste = enCol ? { x: reste.x + ep, y: reste.y, w: reste.w - ep, h: reste.h } : { x: reste.x, y: reste.y + ep, w: reste.w, h: reste.h - ep };
+    i += rg.length;
+  }
+  return cases;
+}
+const PALETTE = { baisse: ["#f7848e", "#f23645", "#c1222f", "#8c1a24"], hausse: ["#7fd3a5", "#42bd7f", "#089981", "#056656"] };
+function couleurVariation(v, echelle) {
+  const e = v === null ? 0 : Math.abs(v);
+  if (v === null || e < echelle / 15) return { fond: "var(--muted)", texte: "var(--foreground)" };
+  const p = e < echelle / 3 ? 0 : e < (2 * echelle) / 3 ? 1 : e < echelle ? 2 : 3;
+  return { fond: PALETTE[v < 0 ? "baisse" : "hausse"][p], texte: "#ffffff" };
+}
+const pcv = (v) => (v === null ? "—" : `${v > 0 ? "+" : ""}${nf(v)} %`);
+
+/* ================================================================== briques d'interface */
+let graphes = [], cartes = [];
+const enTete = ({ etiquette, titre, desc, droite = "" }) =>
+  `<header class="entete"><div class="min0"><span class="etiquette">${etiquette}</span><h1>${titre}</h1>${desc ? `<p class="desc">${desc}</p>` : ""}</div>${droite}</header>`;
+const selecteur = (label, options) =>
+  `<nav aria-label="${label}" class="selecteur">${options.map((o) => `<a href="${o.href}" ${o.actif ? 'class="actif" aria-current="page"' : ""}>${o.label}</a>`).join("")}</nav>`;
+const carte = (html, { ordre = 0, cls = "", title = "", tag = "section", href = "" } = {}) =>
+  `<${tag} ${href ? `href="${href}"` : ""} ${title ? `title="${esc(title)}"` : ""} class="carte apparition ${cls}" style="--delai:${ordre * 60}ms">${html}</${tag}>`;
+const titre = (t) => `<h2 class="titre-carte">${t}</h2>`;
+const filtre = (sp, defaut) => { const v = sp.get("vue"); return FILTRES.some(([k]) => k === v) ? v : defaut; };
+const selFiltre = (lien, f) => selecteur("Périmètre", FILTRES.map(([k, l]) => ({ href: lien(k), label: l, actif: f === k })));
+const fraicheurPastille = (valo, mini = false) => `<span class="pastille ${mini ? "mini" : ""} f-${fraicheur(valo)}" title="Fraîcheur de la valorisation"></span>`;
+const graphe = (spec, cls) => `<div class="${cls}" data-g="${graphes.push(spec) - 1}"></div>`;
+const PAS_ASSEZ = `<span class="t-sm attenue">pas assez d'historique</span>`;
+const ligneKV = (label, valeur, title = "") => `<div class="flex aib jsb g3 t-sm" ${title ? `title="${esc(title)}"` : ""}><span class="attenue">${label}</span><span class="sh0 droite num">${valeur}</span></div>`;
+const demo = (txt, cls) => `<button type="button" class="${cls}" data-demo>${txt}</button>`;
+
+const ICONES = {
+  tableau: '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
+  actifs: '<path d="M12 3.5 3.5 8 12 12.5 20.5 8 12 3.5Z"/><path d="m3.5 12.5 8.5 4.5 8.5-4.5"/><path d="m3.5 16.5 8.5 4.5 8.5-4.5"/>',
+  passif: '<path d="M3.5 9.5 12 4l8.5 5.5"/><path d="M5.5 10.5v7M10 10.5v7M14 10.5v7M18.5 10.5v7"/><path d="M3.5 20h17"/>',
+  budget: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>',
+  recurrents: '<path d="M17 3 20.5 6.5 17 10"/><path d="M3.5 11.5v-2a3 3 0 0 1 3-3h14"/><path d="M7 21 3.5 17.5 7 14"/><path d="M20.5 12.5v2a3 3 0 0 1-3 3h-14"/>',
+  projection: '<path d="m3.5 17.5 6-6 4 4 7-7"/><path d="M15 8.5h5.5V14"/>',
+  marches: '<rect x="3.5" y="3.5" width="10" height="17" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/>',
+  parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
+  rapport: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.5 12.5h5M9.5 16h5"/>',
+};
+const NAV = [
+  ["/tableau-de-bord", "Tableau de bord", "tableau"], ["/actifs", "Actifs", "actifs", ["/comptes", "/biens", "/autres-actifs"]],
+  ["/credits", "Passif", "passif"], ["/budget", "Budget", "budget"], ["/recurrents", "Récurrents", "recurrents"],
+  ["/projection", "Projection", "projection"], ["/marches", "Marchés", "marches"], ["/rapport", "Rapport annuel", "rapport"],
+];
+const svgIcone = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
+const sombre = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
+function menu(chemin) {
+  const oeil = etat.masque
+    ? '<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/>'
+    : '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>';
+  const lune = sombre()
+    ? '<circle cx="12" cy="12" r="4.5"/><line x1="12" y1="2.5" x2="12" y2="4.5"/><line x1="12" y1="19.5" x2="12" y2="21.5"/><line x1="4.2" y1="4.2" x2="5.6" y2="5.6"/><line x1="18.4" y1="18.4" x2="19.8" y2="19.8"/><line x1="2.5" y1="12" x2="4.5" y2="12"/><line x1="19.5" y1="12" x2="21.5" y2="12"/><line x1="4.2" y1="19.8" x2="5.6" y2="18.4"/><line x1="18.4" y1="5.6" x2="19.8" y2="4.2"/>'
+    : '<path fill="currentColor" stroke="none" d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/>';
+  return `<a href="#/tableau-de-bord" class="logo"><span class="logo-nom">Patrimo</span><span class="logo-sous">Patrimoine</span></a>
+  <nav aria-label="Navigation principale" class="nav">${NAV.map(([href, label, ic, aussi]) => {
+    const actif = chemin.startsWith(href) || (aussi || []).some((p) => chemin.startsWith(p));
+    return `<a href="#${href}" class="${actif ? "actif" : ""}" ${actif ? 'aria-current="page"' : ""}>${svgIcone(ic)}${label}</a>`;
+  }).join("")}</nav>
+  <div class="pied-menu"><div class="flex aic g2" style="padding:0 .25rem">
+    <button type="button" class="icone-btn" data-action="theme" title="${sombre() ? "Passer en mode clair" : "Passer en mode sombre"}" aria-label="${sombre() ? "Passer en mode clair" : "Passer en mode sombre"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${lune}</svg></button>
+    <button type="button" class="icone-btn" data-action="masque" aria-pressed="${etat.masque}" title="${etat.masque ? "Afficher les montants" : "Cacher les montants"}" aria-label="${etat.masque ? "Afficher les montants" : "Cacher les montants"}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${oeil}</svg></button>
+  </div>
+  <a href="#/parametres" class="lien-menu tronque" title="Mon compte et paramètres" style="${chemin.startsWith("/parametres") ? "background:var(--muted);color:var(--foreground)" : ""}">Alex Morel</a>
+  <button type="button" class="lien-menu deco" data-demo>Se déconnecter</button></div>`;
+}
+
+/* ================================================================== pages */
+function pTableau(sp) {
+  const f = filtre(sp, "CONSOLIDE"), b = bilan(f), h = histo(f), n = h.length;
+  const bp = bilan("PERSONNEL"), bpro = bilan("PROFESSIONNEL"), s = sante(f), p = perfPlacements(f);
+  const variation = (label, v) => `<div class="puce num"><span class="attenue" style="margin-right:.375rem">${label}</span><span class="moyen ${v >= 0 ? "positif" : "negatif"}">${sg(v)}${M(v)}</span></div>`;
+  const barres = (lignes) => { const max = Math.max(...lignes.map((l) => l.value), 1);
+    return lignes.length ? `<div class="mt3 pile3">${lignes.map((l) => `<div><div class="flex aib jsb g3 t-sm mb1"><span class="tronque attenue">${l.label}</span><span class="sh0">${M(l.value)}</span></div><div class="barre-fond"><div class="barre-pleine" style="width:${Math.max((l.value / max) * 100, 2)}%"></div></div></div>`).join("")}</div>` : `<p class="mt3 t-sm attenue">Aucune donnée</p>`; };
+  const etab = Object.entries(b.etab).sort((a, c) => c[1] - a[1]).map(([k, v]) => ({ label: k, value: v }));
+  const env = Object.entries(b.env).filter(([, v]) => v > 0).sort((a, c) => c[1] - a[1]).map(([k, v]) => ({ label: ENVELOPPES[k], value: v }));
+  const vide = s.dette === null && s.matelas === null && s.excedent === null;
+  const alertes = f !== "PROFESSIONNEL" ? `<div class="apparition encadre-alerte pile1">
+      <div class="flex wrap aic jsb g3"><span>Consentement Crédit Mutuel — expire dans 12 jour(s)</span>${demo("Reconnecter", "mini-bouton")}</div>
+      <div>À valoriser : <a href="#/comptes/per" class="souligne">PER Linxea Spirit</a> (depuis le ${fDate.format(D("2026-09-02"))})</div></div>` : "";
+  return `<div class="pile">
+  ${enTete({ etiquette: `Vue d'ensemble · ${fJour.format(AUJ)}`, titre: "Tableau de bord", droite: selFiltre((k) => `#/tableau-de-bord?vue=${k}`, f) })}
+  ${alertes}
+  <div class="grille xl12">
+    ${carte(`${titre("Patrimoine net")}<div class="t-4xl sm-5xl gras serre num" style="margin:.25rem 0 1rem">${M(b.net)}</div>
+      <div class="flex wrap g2">${variation("1 mois", r2(h[n - 1].valeur - h[n - 2].valeur))}${variation("3 mois", r2(h[n - 1].valeur - h[n - 4].valeur))}${variation("1 an", r2(h[n - 1].valeur - h[n - 13].valeur))}</div>
+      ${graphe({ type: "courbe", aire: true, label: "Évolution du patrimoine net, mois par mois", points: h.map((x) => ({ x: x.mois, valeur: x.valeur })), series: [{ cle: "valeur", nom: "Patrimoine net", couleur: "var(--primary)", ep: 2 }] }, "zone-courbe etire")}`, { ordre: 0, cls: "c8 r2 xl-flex" })}
+    ${carte(`${titre("Personnel et professionnel")}${etat.masque ? "" : `<div class="proportion" aria-hidden="true"><div class="bg-primaire" style="flex-grow:${Math.max(bp.net, 0)}"></div><div style="flex-grow:${Math.max(bpro.net, 0)};background:color-mix(in srgb,var(--muted-foreground) 45%,transparent)"></div></div>`}
+      <div class="mt3 pile2">${ligneKV('<span style="color:var(--foreground)">Personnel</span>', M(bp.net, "gras"))}${ligneKV("Professionnel (EURL + SCI)", M(bpro.net, "gras"))}</div>`, { ordre: 1, cls: "c4" })}
+    ${carte(`${titre("Répartition des actifs")}<div class="mt3">${donut(b.classes)}</div>`, { ordre: 2, cls: "c4" })}
+    ${carte(`${titre("Bilan")}<div class="mt3 pile2">${ligneKV('<span style="color:var(--foreground)">Patrimoine brut</span>', M(b.brut, "t-xl gras"))}${ligneKV("Crédits restant dus", M(b.passif))}${ligneKV("Liquide · immobilisé", `${M(b.liquide)} · ${M(b.immobilise)}`)}</div>`, { ordre: 3, cls: "c4" })}
+    ${carte(`${titre("Placements")}<div title="Plus/moins-value latente des positions dont le prix de revient (PRU) est renseigné sur la fiche du compte">
+      ${p.investi > 0 ? `<div class="mt3 t-xl gras num ${p.plusValue < 0 ? "negatif" : "positif"}">${sg(p.plusValue)}${M(p.plusValue)}<span class="ml1 t-sm normal">(${sg(p.pourcent)}${nf(p.pourcent)} %)</span></div>` : `<div class="mt3 t-sm attenue">PRU à renseigner sur les comptes</div>`}
+      <div class="t-xs attenue">plus-value latente${p.sansPru ? ` · ${p.sansPru} ${pl(p.sansPru, "ligne")} sans PRU` : ""}</div></div>
+      <div class="mt3 pile2">${ligneKV("Dividendes 2026", M(p.dividendes))}${ligneKV("Part en enveloppe avantagée", `${b.partAvantagee} %`)}</div>`, { ordre: 4, cls: "c4" })}
+    ${carte(`${titre("Santé financière")}${s.nonCat ? `<a href="#/budget?ancre=a-categoriser" class="mt1 t-xs alerte lien" style="display:block">${s.nonCat} transactions non catégorisées sur 3 mois : indicateurs sous-estimés</a>` : ""}
+      ${vide ? `<p class="mt3 t-sm attenue">Pas encore assez de transactions catégorisées — catégorise-les depuis <a href="#/budget" class="souligne">Budget</a>.</p>` : `<div class="mt1 liste">
+        <div style="padding:.625rem 0">${ligneKV("Taux d'endettement", `<span class="gras">${s.dette} %</span>`, "Mensualités des crédits ÷ revenus moyens des 3 derniers mois")}</div>
+        <div style="padding:.625rem 0">${ligneKV("Matelas de sécurité", `<span class="gras">${nf(s.matelas, 1)} mois</span>`, "Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois")}</div>
+        <div style="padding-top:.625rem">${ligneKV("Excédent du mois", M(s.excedent, `gras ${s.excedent < 0 ? "negatif" : "positif"}`), "Revenus − dépenses du mois en cours, remboursements déduits")}</div></div>`}`, { ordre: 5, cls: "c4" })}
+    ${carte(`${titre("Par établissement")}${barres(etab)}`, { ordre: 6, cls: "c6" })}
+    ${carte(`${titre("Par enveloppe fiscale")}${barres(env)}`, { ordre: 7, cls: "c6" })}
+  </div></div>`;
+}
+
+function donut(classes) {
+  if (etat.masque) return `<div class="masque" style="height:7rem">Répartition masquée</div>`;
+  const ordre = Object.keys(CLASSES).filter((k) => (classes[k] || 0) > 0);
+  const total = somme(ordre.map((k) => classes[k]));
+  const R = 56, ro = R * 0.96, ri = R * 0.62, pad = (2 * Math.PI) / 180;
+  let a = -Math.PI / 2, chemins = "";
+  for (const k of ordre) {
+    const ang = (classes[k] / total) * 2 * Math.PI, a0 = a + pad / 2, a1 = a + ang - pad / 2; a += ang;
+    if (a1 <= a0) continue;
+    const pt = (r, t) => `${R + r * Math.cos(t)},${R + r * Math.sin(t)}`, large = a1 - a0 > Math.PI ? 1 : 0;
+    chemins += `<path d="M${pt(ro, a0)} A${ro},${ro} 0 ${large} 1 ${pt(ro, a1)} L${pt(ri, a1)} A${ri},${ri} 0 ${large} 0 ${pt(ri, a0)} Z" style="fill:${COULEUR_CLASSE[k]}"><title>${CLASSES[k]} : ${fEUR.format(classes[k])} · ${nf((classes[k] / total) * 100, 1)} %</title></path>`;
+  }
+  return `<div class="flex aic g4"><svg width="112" height="112" viewBox="0 0 112 112" class="sh0" role="img" aria-label="Répartition des actifs par classe">${chemins}</svg>
+    <ul class="min0 f1 pile1" style="list-style:none;margin:0;padding:0">${ordre.map((k) => `<li class="flex aic jsb g3 t-sm" title="${fEUR.format(classes[k])}"><span class="flex aic g2 min0"><span class="pastille sh0" style="width:.625rem;height:.625rem;background:${COULEUR_CLASSE[k]}"></span><span class="tronque">${CLASSES[k]}</span></span><span class="sh0 t-xs attenue num">${nf((classes[k] / total) * 100, 1).replace(/^(\d+)$/, "$1,0")} %</span></li>`).join("")}</ul></div>`;
+}
+
+/* ---- actifs ---- */
+const CATEGORIES = { COMPTES_BANCAIRES: "Comptes bancaires", IMMOBILIER: "Immobilier", CRYPTOMONNAIES: "Cryptomonnaies", INVESTISSEMENTS: "Investissements", AUTRES: "Autres actifs" };
+const ICONES_CAT = {
+  COMPTES_BANCAIRES: '<rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/>',
+  IMMOBILIER: '<path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9h13v-9"/><path d="M10 19v-5h4v5"/>',
+  CRYPTOMONNAIES: '<circle cx="12" cy="12" r="9"/><path d="M9 9.3c0-1 1.1-1.5 3-1.5s3 .8 3 1.8-1.1 1.2-3 1.4-3 .8-3 1.9 1.2 1.8 3 1.8 3-.5 3-1.4"/><line x1="12" y1="6.5" x2="12" y2="17.5"/>',
+  INVESTISSEMENTS: '<polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/>',
+  AUTRES: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/>',
+};
+function itemsActifs() {
+  const cat = (t) => (t === "CRYPTO" ? "CRYPTOMONNAIES" : ["PEA", "CTO", "ASSURANCE_VIE", "PER_INDIVIDUEL"].includes(t) ? "INVESTISSEMENTS" : "COMPTES_BANCAIRES");
+  const items = [
+    ...COMPTES.map((c) => { const pf = c.positions ? perfCompte(c).pourcent : c.perf ?? null;
+      return { id: c.id, href: `#/comptes/${c.id}`, label: c.label, sous: `${c.inst} · ${TYPES_COMPTE[c.type]}`, valeur: valeurCompte(c), det: c.det, cat: cat(c.type), valo: c.valo, change: cat(c.type) === "COMPTES_BANCAIRES" ? null : pf,
+        // Logo de la banque (comptes synchronisés) ; démo : pastille aux initiales, faute de vrais logos.
+        logo: c.flux === "API" ? c.inst.split(/\s+/).map((m) => m[0]).join("").slice(0, 2).toUpperCase() : null }; }),
+    ...BIENS.map((b) => ({ id: b.id, href: `#/biens/${b.id}`, label: b.label, sous: b.adresse, valeur: b.valeur, det: b.det, cat: "IMMOBILIER", valo: b.valo, change: (b.valeur / b.prixAcq - 1) * 100 })),
+    ...AUTRES.map((a) => ({ id: a.id, href: `#/autres-actifs/${a.id}`, label: a.label, sous: a.type, valeur: a.valeur, det: a.det, cat: "AUTRES", valo: a.valo, change: (a.valeur / a.prixAcq - 1) * 100 })),
+  ];
+  return items.sort((a, b) => b.valeur - a.valeur);
+}
+function pActifs() {
+  const e = etat.actifs;
+  const bouton = (action, val, label, actif) => `<button type="button" data-action="${action}" data-val="${val}" class="${actif ? "actif" : ""}">${label}</button>`;
+  return `<div class="pile">
+  ${enTete({ etiquette: "Patrimoine brut", titre: "Actifs", desc: "Comptes, placements, biens, crypto et autres actifs, tous détenteurs confondus.",
+    droite: `<details class="menu-deroulant"><summary class="btn-p">+ Actif</summary><div>${["Compte manuel", "Connecter une banque", "Wallet crypto", "Bien immobilier", "Autre actif"].map((t) => `<a href="#" data-demo>${t}</a>`).join("")}</div></details>` })}
+  <div class="pile">
+    <div class="carte apparition"><div class="t-xs attenue" id="actifs-nb"></div><div class="mt1 t-4xl gras serre num" id="actifs-total"></div></div>
+    <div class="selecteur" id="actifs-det">${bouton("det", "TOUS", "Tous les détenteurs", e.det === "TOUS")}${DETENTEURS.map((d) => bouton("det", d.id, libDet(d), e.det === d.id)).join("")}</div>
+    <div class="flex wrap aic jsb g3">
+      <div class="selecteur" id="actifs-cat">${bouton("cat", "TOUS", "Tous", e.cat === "TOUS")}${Object.entries(CATEGORIES).map(([k, l]) => bouton("cat", k, l, e.cat === k)).join("")}</div>
+      <input type="search" id="actifs-q" value="${esc(e.q)}" placeholder="Rechercher un actif…" class="champ petit" style="border-radius:999px;max-width:14rem" aria-label="Rechercher un actif">
+    </div>
+    <div id="actifs-grille"></div>
+  </div></div>`;
+}
+function majActifs() {
+  const e = etat.actifs, q = e.q.trim().toLowerCase();
+  const liste = itemsActifs().filter((i) => (e.cat === "TOUS" || i.cat === e.cat) && (e.det === "TOUS" || i.det === e.det) && (!q || i.label.toLowerCase().includes(q) || i.sous.toLowerCase().includes(q)));
+  document.getElementById("actifs-nb").textContent = `${liste.length} ${pl(liste.length, "actif")} ${pl(liste.length, "affiché")}`;
+  document.getElementById("actifs-total").innerHTML = M(somme(liste.map((i) => i.valeur)));
+  document.querySelectorAll("#actifs-det button, #actifs-cat button").forEach((b) => b.classList.toggle("actif", (b.dataset.action === "det" ? e.det : e.cat) === b.dataset.val));
+  document.getElementById("actifs-grille").innerHTML = liste.length ? `<div class="grille sm2 xl3 xxl4">${liste.map((i, n) => `<a href="${i.href}" class="carte apparition" style="--delai:${Math.min(n, 8) * 50}ms">
+    <div class="flex aic g3 mb1" style="margin-bottom:.75rem"><span class="icone-rond" style="overflow:hidden">${i.logo ? `<span class="logo-banque" title="Logo de la banque">${i.logo}</span>` : `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">${ICONES_CAT[i.cat]}</svg>`}</span>
+    <div class="min0"><div class="flex aic g15">${fraicheurPastille(i.valo, true)}<div class="tronque t-sm moyen">${i.label}</div></div><div class="tronque t-xs attenue">${i.sous}</div></div></div>
+    <div class="t-xl gras">${M(i.valeur)}</div>
+    ${i.change !== null ? `<div class="t-xs ${i.change >= 0 ? "positif" : "negatif"}">${sg(i.change)}${i.change.toFixed(2).replace(".", ",")} % ${i.cat === "CRYPTOMONNAIES" || i.cat === "INVESTISSEMENTS" ? "depuis le début du suivi" : "depuis l'achat"}</div>` : ""}</a>`).join("")}</div>`
+    : `<p class="t-sm attenue">Aucun actif ne correspond à ce filtre.</p>`;
+}
+
+/* ---- comptes ---- */
+function perfCompte(c) {
+  let investi = 0, actuel = 0, sansPru = 0;
+  for (const p of c.positions || []) { if (!p.isin) continue; if (p.pru) { investi += p.qte * p.pru; actuel += p.qte * p.cours; } else sansPru++; }
+  return { investi: r2(investi), plusValue: r2(actuel - investi), pourcent: investi ? Math.round(((actuel - investi) / investi) * 10000) / 100 : null, sansPru };
+}
+function transactionsCompte() { return [...lignesPeriode(2026 * 12 + 9, MAX_MOIS), ...NON_CATEGORISEES, ...MISES_DE_COTE].sort((a, b) => b.date - a.date); }
+function optionsCategories(sel) {
+  return [["REVENU", "Revenus"], ["DEPENSE", "Dépenses"], ["EPARGNE", "Épargne"], ["TRANSFERT", "Transferts"]].map(([t, l]) =>
+    `<optgroup label="${l}">${CATS.filter((c) => c.type === t).map((c) => `<option value="${c.id}" ${sel === c.id ? "selected" : ""}>${c.nom}</option>`).join("")}</optgroup>`).join("");
+}
+function listeTransactions(ts) {
+  return `<div class="carte p0 liste">${ts.map((t) => `<div class="ligne wrap ${t.deCote ? "opac" : ""}"><div class="min0 f1"><div class="tronque t-sm moyen">${t.libelle}</div>
+    <div class="t-xs attenue">${fDate.format(t.date)} · ${t.compte}${t.cat === "virements" ? " · virement interne" : ""}${t.deCote ? " · mise de côté, hors analyses" : ""}</div></div>
+    <div class="sh0 t-sm moyen num ${t.montant >= 0 ? "positif" : "negatif"}">${sg(t.montant)}${M(t.montant)}</div>
+    <form class="flex aic g15 sh0" data-form="demo"><select class="champ mini" aria-label="Catégorie">${t.cat ? "" : '<option value="" selected disabled>Non catégorisé</option>'}${optionsCategories(t.cat)}</select>
+    <label class="flex aic g1 t-xs attenue" title="Créer une règle à partir de ce libellé"><input type="checkbox" checked> règle</label><button class="btn-s">OK</button></form>
+    ${demo(t.deCote ? "Réintégrer" : "Mettre de côté", "btn-s")}</div>`).join("")}</div>`;
+}
+function pCompte(id, sp) {
+  const c = COMPTES.find((x) => x.id === id); if (!c) return introuvable();
+  const aTx = c.id === "cc", onglet = sp.get("onglet") === "parametres" || (sp.get("onglet") === "transactions" && aTx) ? sp.get("onglet") : "apercu";
+  const onglets = [{ href: `#/comptes/${id}`, label: "Aperçu", actif: onglet === "apercu" }, ...(aTx ? [{ href: `#/comptes/${id}?onglet=transactions`, label: "Transactions", actif: onglet === "transactions" }] : []), { href: `#/comptes/${id}?onglet=parametres`, label: "Paramètres", actif: onglet === "parametres" }];
+  const v = valeurCompte(c), crypto = c.type === "CRYPTO", invest = ["PEA", "CTO", "ASSURANCE_VIE", "PER_INDIVIDUEL"].includes(c.type);
+  let corps = "";
+  if (onglet === "apercu") {
+    const hc = histoCompte(c);
+    corps = `${carte(`${titre("Évolution sur 12 mois")}${graphe({ type: "courbe", aire: true, label: `Évolution du solde de ${c.label}, mois par mois`, points: hc.map((x) => ({ x: x.mois, valeur: x.valeur })), series: [{ cle: "valeur", nom: "Solde", couleur: "var(--primary)", ep: 2 }] }, "zone-56")}`)}
+    ${carte(`${titre("Valeur actuelle")}<div class="mt1 flex wrap aib g2"><div class="t-4xl gras serre">${M(v)}</div>${crypto ? `<div class="t-sm moyen num attenue">(${nf(c.qte, 8)} ${c.chaine})</div>` : ""}</div>
+      <div class="t-xs attenue">au ${fDate.format(D(c.valo))}</div>
+      ${c.flux === "MANUEL" && !c.positions ? `<form class="mt3 flex aic g2" data-form="demo"><input class="champ petit" placeholder="Nouveau solde (€)" aria-label="Nouveau solde du compte" inputmode="decimal"><button class="btn sh0">Mettre à jour</button></form>` : ""}
+      ${c.flux === "API" ? `<div class="mt4 flex wrap g2">${demo("Synchroniser", "btn-p")}${demo("↻ Reconnecter cette banque", "btn attenue")}</div>` : ""}`)}
+    ${crypto ? `<div class="carte p4 flex aic jsb g3"><div class="min0"><div class="t-xs attenue">${c.chaine} · adresse</div><div class="tronque mono t-xs">${c.adresse}</div></div>${demo("Rafraîchir", "btn carre sh0")}</div>` : ""}
+    ${c.positions ? positionsCompte(c) : ""}`;
+  } else if (onglet === "transactions") {
+    const catSel = sp.get("cat") || "", nc = sp.get("nc") === "1", dc = sp.get("dc") === "1";
+    let ts = transactionsCompte();
+    if (catSel) ts = ts.filter((t) => t.cat === catSel); if (nc) ts = ts.filter((t) => !t.cat); if (dc) ts = ts.filter((t) => t.deCote);
+    corps = `<form class="carte p4 flex wrap aie g3" data-form="filtre-tx" data-id="${id}"><div><label class="lbl-xs attenue" for="f-cat">Catégorie</label><select id="f-cat" name="cat" class="champ petit" style="width:auto"><option value="">Toutes</option>${optionsCategories(catSel)}</select></div>
+      <label class="flex aic g15 t-sm" style="padding-bottom:.375rem"><input type="checkbox" name="nc" ${nc ? "checked" : ""}> Non catégorisées</label>
+      <label class="flex aic g15 t-sm" style="padding-bottom:.375rem"><input type="checkbox" name="dc" ${dc ? "checked" : ""}> Mises de côté</label><button class="btn-p">Filtrer</button></form>
+      ${ts.length ? `<p class="t-xs attenue">${ts.length} ${pl(ts.length, "opération")} — catégorisées par règles ; les virements entre tes propres comptes sont détectés et exclus des revenus et dépenses.</p>${listeTransactions(ts)}` : `<p class="t-sm attenue">Aucune transaction pour ces filtres.</p>`}`;
+  } else {
+    corps = `<form class="pile4" data-form="demo"><h2 class="h2">Modifier</h2>
+      <div><label class="lbl">Libellé</label><input class="champ" value="${esc(c.label)}"></div>
+      <div><label class="lbl">Banque / établissement</label><input class="champ" value="${esc(c.inst)}"></div>
+      <div class="grille d2 g4"><div><label class="lbl">Détenteur</label><select class="champ">${DETENTEURS.map((d) => `<option ${d.id === c.det ? "selected" : ""}>${d.nom}</option>`).join("")}</select></div>
+      <div><label class="lbl">Enveloppe fiscale</label><select class="champ">${Object.entries(ENVELOPPES).map(([k, l]) => `<option ${k === c.env ? "selected" : ""}>${l}</option>`).join("")}</select></div></div>
+      ${crypto ? "" : `<div><label class="lbl">IBAN</label><input class="champ" placeholder="${c.flux === "API" ? "IBAN déjà enregistré — laisser vide pour ne pas changer" : "FR76 XXXX XXXX XXXX XXXX XXXX XXX"}"><p class="mt1 t-xs attenue">Permet de rattacher automatiquement ce compte si tu le connectes plus tard via une banque, au lieu d'en créer un doublon.</p></div>`}
+      ${invest ? `<label class="carte p3" style="display:block"><span class="t-sm">Frais de gestion annuels (%)</span><input class="champ petit w28 num" style="display:block;margin:.25rem 0" placeholder="0,85" value="${c.frais == null ? "" : nf(c.frais)}"><span class="t-xs attenue" style="display:block">Frais prélevés chaque année par le contrat (assurance-vie, PER…), hors frais des supports — voir la brochure tarifaire. Vide = non renseignés.</span></label>` : ""}
+      <label class="carte p3 flex g2" style="align-items:flex-start"><input type="checkbox" ${c.budget ? "checked" : ""} style="margin-top:.2rem"><span class="t-sm">Compte de la vie courante<br><span class="t-xs attenue">Pris en compte dans le module budget (épargne nette, matelas de sécurité...) — décoche pour un compte d'investissement ou professionnel qui ne sert pas les dépenses du quotidien.</span></span></label>
+      <div><button class="btn-p">Enregistrer</button></div></form>
+      <div class="flex aic g3" style="border-top:1px solid var(--border);padding-top:1rem">${demo("Archiver", "btn")}</div>`;
+  }
+  return `<div class="lmax2xl pile8">${enTete({ etiquette: `${c.inst} · ${TYPES_COMPTE[c.type]}`, titre: c.label })}${selecteur("Sections du compte", onglets)}${corps}</div>`;
+}
+function positionsCompte(c) {
+  const pf = perfCompte(c), ff = fraisFonds(c), lignes = c.positions.filter((p) => p.qte != null);
+  const coutFF = ff !== null ? r2(somme(c.positions.filter((p) => p.frais != null).map((p) => (valeurLigne(p) * p.frais) / 100))) : 0;
+  const fc = c.frais ? { an: coutFrais(valeurCompte(c), c.frais, 5, 1).annuel, dix: coutFrais(valeurCompte(c), c.frais, 5, 10).cumule, vingt: coutFrais(valeurCompte(c), c.frais, 5, 20).cumule } : null;
+  const fe = c.positions.find((p) => p.qte == null);
+  return `<div class="pile2"><div class="flex aic jsb"><h2 class="h2">Positions</h2>${demo("Rafraîchir les prix", "btn-s")}</div>
+  ${fc ? `<p class="encadre-alerte carre t-sm">Frais de gestion ${nf(c.frais)} %/an : ≈ ${M(fc.an)} cette année, soit un manque à gagner d'environ ${M(fc.dix)} sur 10 ans et ${M(fc.vingt)} sur 20 ans (rendement de 5 %/an supposé, sans nouveau versement).</p>` : ""}
+  ${pf.investi > 0 ? `<div class="carte p3 flex wrap aib t-sm" style="gap:.25rem 1.5rem;padding:.75rem 1rem"><span class="attenue">Investi ${M(pf.investi)}</span><span class="gras ${pf.plusValue < 0 ? "negatif" : "positif"}">${sg(pf.plusValue)}${M(pf.plusValue)} (${sg(pf.pourcent)}${nf(pf.pourcent)} %)</span><span class="t-xs attenue">plus/moins-value latente</span>
+    ${pf.sansPru ? `<span class="t-xs alerte">${pf.sansPru} ${pl(pf.sansPru, "ligne")} sans PRU non ${pl(pf.sansPru, "comptée")}</span>` : ""}
+    ${ff !== null ? `<span class="t-xs attenue" title="Frais courants des fonds, déjà inclus dans leurs cours">Frais des fonds ${nf(ff)} % en moyenne (≈ ${M(coutFF)}/an, déjà inclus dans les cours)</span>` : ""}</div>` : ""}
+  <div class="carte p0 defile-x"><table class="tab"><thead><tr><th>Nom</th><th>ISIN</th><th class="d">Quantité</th><th class="d" title="Prix de revient unitaire">PRU</th><th class="d">Cours</th><th class="d" title="Frais courants annuels du fonds ou de l'ETF, lus sur Boursorama">Frais</th><th class="d">Valeur totale</th><th class="d">+/- latente</th><th></th></tr></thead><tbody>
+  ${lignes.map((p) => { const pv = p.pru ? r2(p.qte * (p.cours - p.pru)) : null, pc = p.pru ? Math.round((p.cours / p.pru - 1) * 10000) / 100 : null;
+    return `<tr><td class="moyen tronque" style="max-width:10rem">${p.label}</td><td class="attenue">${p.isin || "—"}</td>
+    <td class="d"><input class="champ mini w24 num droite" value="${nf(p.qte, 4)}" aria-label="Quantité de ${esc(p.label)}"></td>
+    <td class="d"><div class="flex aic jce g1"><input class="champ mini w20 num droite" value="${p.pru ? nf(p.pru) : ""}" placeholder="—" aria-label="PRU de ${esc(p.label)}">${demo("OK", "btn-s")}</div></td>
+    <td class="d num">${M(p.cours)}</td><td class="d num attenue">${p.frais == null ? "—" : nf(p.frais) + " %"}</td><td class="d">${M(valeurLigne(p))}</td>
+    <td class="d num ${pv === null ? "attenue" : pv < 0 ? "negatif" : "positif"}">${pv === null ? "—" : `${sg(pv)}${M(pv)}<span class="t-xs" style="display:block">${sg(pc)}${nf(pc)} %</span>`}</td>
+    <td class="d">${demo("✕", "btn-s")}</td></tr>`; }).join("")}</tbody></table></div>
+  ${fe ? `<div class="carte p3 flex aic jsb g3 t-sm" style="padding:.75rem 1rem"><span>${fe.label}<span class="t-xs attenue"> · fonds en euros, sans cotation</span></span>${M(fe.valeur, "moyen")}</div>` : ""}
+  <form class="flex wrap aie g2" data-form="demo"><div><label class="lbl-xs">ISIN</label><input class="champ petit w36" placeholder="IE00B4L5Y983"></div><div><label class="lbl-xs">Libellé</label><input class="champ petit w40" placeholder="iShares MSCI World"></div>
+  <div><label class="lbl-xs">Quantité</label><input class="champ petit w24" placeholder="12"></div><div><label class="lbl-xs">PRU <span class="normal attenue">(facultatif)</span></label><input class="champ petit w24" placeholder="98,50"></div><button class="btn carre">+ Ajouter</button></form>
+  <p class="t-xs attenue">Prix récupéré automatiquement sur Boursorama à partir de l'ISIN (cotation en euros) — pas de DSP2 disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité et PRU (prix de revient unitaire, sur le relevé de ta banque) modifiables dans le tableau, validés par OK. Sans PRU, aucune plus-value n'est affichée pour la ligne.</p>
+  <div class="pile2" style="border-top:1px solid var(--border);padding-top:1rem"><h2 class="h2">Poche espèces</h2><p class="t-xs attenue">Solde non investi de ce compte (versement en attente d'affectation, produit d'une vente...) — distinct des positions ci-dessus, compté dans la valeur totale du compte.</p>
+  <form class="flex wrap aie g2" data-form="demo"><div><label class="lbl-xs">Montant</label><input class="champ petit w32" value="${c.especes ? nf(c.especes) : ""}" placeholder="0"></div><button class="btn carre">${c.especes ? "Mettre à jour" : "+ Ajouter"}</button></form></div></div>`;
+}
+
+/* ---- biens et autres actifs ---- */
+function valeurNette(valeur, credits) {
+  if (!credits.length) return "";
+  const reste = somme(credits.map((l) => crd(l))), nette = r2(valeur - reste);
+  return `<div class="mt3" style="border-top:1px solid var(--border);padding-top:.75rem"><div class="t-xs attenue">Valeur nette</div><div class="t-xl gras ${nette < 0 ? "negatif" : "positif"}">${M(nette)}</div>
+    <div class="t-xs attenue">après ${M(reste)} de crédit restant dû${nette < 0 ? " : la revente ne suffirait pas à solder le crédit" : ""}</div></div>`;
+}
+const creditsLies = (credits) => credits.length ? `<div class="pile2"><h2 class="h2">Crédits liés</h2><div class="carte p0 liste t-sm">${credits.map((l) => `<a href="#/credits/${l.id}" class="ligne serree"><span>${l.label}</span><span class="attenue">${M(crd(l))}</span></a>`).join("")}</div></div>` : "";
+function pBien(id) {
+  const b = BIENS.find((x) => x.id === id); if (!b) return introuvable();
+  const credits = CREDITS.filter((l) => l.bien === id), es = b.estima;
+  const valos = b.estima ? Array.from({ length: 8 }, (_, i) => { const d = new Date(Date.UTC(2026, 10 - i, 1)); return { d, v: Math.round((b.valeur * (1 - i * 0.0025)) / 100) * 100, src: "Estima", conf: [0.64, 0.61, 0.66, 0.58, 0.63, 0.6, 0.57, 0.62][i] }; })
+    : [{ d: D(b.valo), v: b.valeur }, { d: D("2024-06-10"), v: 22500 }];
+  const champ = (l, v, type = "text") => `<div><label class="lbl">${l}</label><input class="champ" type="${type}" value="${esc(v)}"></div>`;
+  return `<div class="lmaxlg pile8">${enTete({ etiquette: "Bien immobilier", titre: b.label, desc: b.adresse })}
+  ${carte(`<div class="t-xs attenue">Valeur actuelle</div><div class="t-2xl gras">${M(b.valeur)}</div><div class="t-xs attenue">au ${fDate.format(D(b.valo))}</div>
+    <div class="mt2 t-xs attenue">Acquis le ${fDate.format(D(b.acq))} pour ${M(b.prixAcq)}</div>${valeurNette(b.valeur, credits)}
+    <form class="mt3 flex aic g2" data-form="demo"><input class="champ petit" placeholder="Nouvelle valeur (€)" aria-label="Nouvelle valeur du bien"><button class="btn sh0">Valoriser</button></form>
+    <div class="mt3">${es ? demo("Estimer via Estima", "btn") : `<button class="btn" disabled>Estimer via Estima</button><p class="mt1 t-xs attenue">Renseigne l'adresse, le type de bien, la surface et le nombre de pièces ci-dessous pour activer l'estimation automatique.</p>`}</div>`, { cls: "p4" })}
+  ${creditsLies(credits)}
+  <form class="pile4" data-form="demo"><h2 class="h2">Modifier</h2>${champ("Libellé", b.label)}${champ("Adresse", b.adresse)}
+    <div><label class="lbl">Détenteur</label><select class="champ">${DETENTEURS.map((d) => `<option ${d.id === b.det ? "selected" : ""}>${d.nom}</option>`).join("")}</select></div>
+    <div class="grille d2 g4">${champ("Date d'acquisition", b.acq, "date")}${champ("Valeur d'acquisition (€)", nf(b.prixAcq))}</div>
+    <div class="pile3" style="border-top:1px solid var(--border);padding-top:1rem"><p class="t-xs attenue">Caractéristiques optionnelles — nécessaires pour la valorisation automatique via Estima.</p>
+      <div class="grille d2 g4"><div><label class="lbl">Type de bien</label><select class="champ"><option ${es ? "selected" : ""}>Appartement</option><option>Maison</option><option ${es ? "" : "selected"}>—</option></select></div>${champ("Surface (m²)", es ? es.surface : "")}${champ("Pièces", es ? es.pieces : "")}${champ("Étage", es ? es.etage : "")}
+      <div><label class="lbl">État</label><select class="champ"><option>${es ? es.etat : "—"}</option></select></div><div><label class="lbl">DPE</label><select class="champ"><option>${es ? es.dpe : "—"}</option></select></div></div>
+      <div class="flex wrap g4 t-sm">${["Ascenseur", "Extérieur", "Parking"].map((l, i) => `<label class="flex aic g15"><input type="checkbox" ${es && [es.ascenseur, es.exterieur, es.parking][i] ? "checked" : ""}> ${l}</label>`).join("")}</div></div>
+    <div><button class="btn-p">Enregistrer</button></div></form>
+  <div class="pile2"><h2 class="h2">Historique des valorisations</h2><table class="tab t-sm" style="font-size:.9375rem"><tbody>${valos.map((x) => `<tr><td class="attenue" style="padding-left:0">${fDate.format(x.d)}${x.src ? `<span class="ml2 attenue">Estima · confiance ${Math.round(x.conf * 100)}%</span>` : ""}</td><td class="d num" style="padding-right:0">${M(x.v)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="flex aic g3" style="border-top:1px solid var(--border);padding-top:1rem">${demo("Archiver", "btn")}</div></div>`;
+}
+function pAutre(id) {
+  const a = AUTRES.find((x) => x.id === id); if (!a) return introuvable();
+  const credits = CREDITS.filter((l) => l.autre === id);
+  return `<div class="lmaxlg pile8">${enTete({ etiquette: `Autre actif · ${a.type}`, titre: a.label })}
+  ${carte(`<div class="t-xs attenue">Valeur actuelle</div><div class="t-2xl gras">${M(a.valeur)}</div><div class="t-xs attenue">au ${fDate.format(D(a.valo))}</div>
+    <div class="mt2 t-xs attenue">Acquis le ${fDate.format(D(a.acq))} pour ${M(a.prixAcq)}</div>${valeurNette(a.valeur, credits)}
+    <form class="mt3 flex aic g2" data-form="demo"><input class="champ petit" placeholder="Nouvelle valeur (€)" aria-label="Nouvelle valeur"><button class="btn sh0">Valoriser</button></form>`, { cls: "p4" })}
+  ${creditsLies(credits)}
+  <form class="pile4" data-form="demo"><h2 class="h2">Modifier</h2><div><label class="lbl">Libellé</label><input class="champ" value="${esc(a.label)}"></div><div><label class="lbl">Type</label><input class="champ" value="${esc(a.type)}"></div>
+  <div class="grille d2 g4"><div><label class="lbl">Date d'acquisition</label><input class="champ" type="date" value="${a.acq}"></div><div><label class="lbl">Valeur d'acquisition (€)</label><input class="champ" value="${nf(a.prixAcq)}"></div></div><div><button class="btn-p">Enregistrer</button></div></form></div>`;
+}
+
+/* ---- passif ---- */
+function pCredits() {
+  return `<div class="pile8">${enTete({ etiquette: "Crédits en cours", titre: "Passif", desc: "Le reste dû est calculé sur l'échéancier de chaque crédit, à la date du jour.",
+    droite: `<div class="flex wrap aic g2"><a href="#/credits/simulation" class="btn">Comparateur</a><a href="#/credits/simulation/achat-location" class="btn">Acheter ou louer</a>${demo("+ Nouveau crédit", "btn-p")}</div>` })}
+  ${DETENTEURS.map((d) => { const ls = CREDITS.filter((l) => l.det === d.id);
+    return `<section class="pile2"><h2 class="h2">${libDet(d)}</h2>${ls.length ? `<div class="carte apparition p0 liste">${ls.map((l) => { const lie = l.bien ? BIENS.find((b) => b.id === l.bien).label : l.autre ? AUTRES.find((a) => a.id === l.autre).label : "";
+      return `<a href="#/credits/${l.id}" class="ligne"><div><div class="t-sm moyen">${l.label}</div><div class="t-xs attenue">${LIB_AMORT[l.amort]} · ${nf(l.taux)}%${lie ? ` · ${lie}` : ""}</div></div>
+      <div class="droite"><div class="t-sm">${M(crd(l))}</div><div class="t-xs attenue">échéance finale ${fDate.format(echeancier(l).at(-1).due)}</div></div></a>`; }).join("")}</div>` : `<p class="t-sm attenue">Aucun crédit.</p>`}</section>`; }).join("")}</div>`;
+}
+function simuler(l, ev) {
+  const lignes = echeancier(l), restants = lignes.filter((e) => e.due >= ev.date);
+  if (!restants.length) return "Ce crédit est déjà remboursé à cette date.";
+  const idx = lignes.indexOf(restants[0]), C0 = idx > 0 ? lignes[idx - 1].crd : l.capital, ass = lignes[0].assurance;
+  const coutActuel = r2(somme(restants.map((e) => e.interet + e.assurance)));
+  let C = C0, r = l.taux / 100 / 12, n = restants.length, P, ira;
+  if (ev.type === "REMB_ANTICIPE") {
+    if (!(ev.montant > 0) || ev.montant >= C0) return "Le montant doit être positif et inférieur au capital restant dû (" + fEUR.format(C0) + ").";
+    C = C0 - ev.montant; ira = r2(Math.min(ev.montant * r * 6, ev.montant * 0.03));
+  } else { if (!(ev.taux >= 0)) return "Taux invalide."; r = ev.taux / 100 / 12; }
+  if (l.amort === "IN_FINE") P = C * r;
+  else if (ev.type === "REMB_ANTICIPE" && ev.impact === "DUREE") { P = mensualite(l); n = r > 0 ? Math.ceil(-Math.log(1 - (C * r) / P) / Math.log(1 + r)) : Math.ceil(C / P); }
+  else P = r > 0 ? (C * r) / (1 - Math.pow(1 + r, -n)) : C / n;
+  let interets = 0, reste = C;
+  for (let k = 0; k < n; k++) { const i = reste * r; interets += i; reste -= l.amort === "IN_FINE" ? 0 : Math.min(P - i, reste); }
+  const coutSim = r2(interets + ass * n);
+  return { nAct: restants.length, nSim: n, finAct: lignes.at(-1).due, finSim: addMois(restants[0].due, n - 1), P: r2(P), coutActuel, coutSim, eco: r2(coutActuel - coutSim), ira };
+}
+function pCredit(id, sp) {
+  const l = CREDITS.find((x) => x.id === id); if (!l) return introuvable();
+  const lignes = echeancier(l), lie = l.bien ? ["biens", BIENS.find((b) => b.id === l.bien)] : l.autre ? ["autres-actifs", AUTRES.find((a) => a.id === l.autre)] : null;
+  const tI = r2(somme(lignes.map((e) => e.interet))), tA = r2(somme(lignes.map((e) => e.assurance)));
+  const type = sp.get("eventType") || "REMB_ANTICIPE", dateEv = sp.get("effectiveDate") || "2027-01-05";
+  let sim = null;
+  if (sp.get("effectiveDate")) sim = simuler(l, { type, date: D(dateEv), montant: Number((sp.get("amount") || "").replace(",", ".")), impact: sp.get("impact"), taux: Number((sp.get("newRate") || "").replace(",", ".")) });
+  const kpi = (lab, v) => `<div class="carte apparition p3"><div class="t-xs attenue">${lab}</div><div class="t-lg gras num">${v}</div></div>`;
+  const s = (lab, v, cls = "") => `<div><div class="t-xs attenue">${lab}</div><div class="t-xl gras num ${cls}">${v}</div></div>`;
+  return `<div class="lmax3xl pile8">${enTete({ etiquette: `${LIB_PRET[l.type]} · ${LIB_AMORT[l.amort]} · ${LIB_TAUX[l.tauxType]}`, titre: l.label,
+      desc: lie ? `Finance : <a href="#/${lie[0]}/${lie[1].id}" class="souligne">${lie[1].label}</a>` : "", droite: demo("Modifier", "btn") })}
+  <div class="grille d2 sm4 g4">${kpi("Capital restant dû", M(crd(l)))}${kpi("Capital emprunté", M(l.capital))}${kpi("Mensualité (hors ass.)", M(mensualite(l)))}${kpi("Taux", nf(l.taux) + "%")}</div>
+  <div class="grille d2 g4 t-sm attenue"><div>Déblocage : ${fDate.format(D(l.debut))}</div><div>1ère échéance : ${fDate.format(D(l.premiere))}</div><div>Échéance finale : ${fDate.format(lignes.at(-1).due)}</div><div>Durée : ${l.duree} mois</div>
+    <div>Base assurance : Capital initial (${nf(l.assurance)}%)</div><div>Coût total intérêts : ${M(tI)}</div><div>Coût total assurance : ${M(tA)}</div></div>
+  <div class="pile2"><h2 class="h2">Tableau d'amortissement</h2><div class="carte apparition p0 defile-y"><table class="tab serre"><thead class="fond"><tr><th>#</th><th>Échéance</th><th class="d">Capital</th><th class="d">Intérêts</th><th class="d">Assurance</th><th class="d">Total</th><th class="d">CRD après</th></tr></thead><tbody>
+    ${lignes.map((e) => `<tr ${e.due <= AUJ ? 'class="attenue"' : ""}><td class="attenue">${e.n}</td><td class="attenue">${fDate.format(e.due)}</td><td class="d">${M(e.capital)}</td><td class="d">${M(e.interet)}</td><td class="d">${M(e.assurance)}</td><td class="d">${M(e.total)}</td><td class="d">${M(e.crd)}</td></tr>`).join("")}</tbody></table></div></div>
+  ${l.evenements.length ? `<div class="pile2"><h2 class="h2">Historique des événements</h2><div class="carte apparition p0 liste t-sm">${l.evenements.map((e) => `<div style="padding:.5rem .75rem"><div class="flex aic jsb"><span class="moyen">${e.type}</span><span class="attenue">${fDate.format(D(e.date))}</span></div><div class="t-xs attenue">${e.note}</div></div>`).join("")}</div></div>` : ""}
+  <div class="carte apparition p4 pile3"><h2 class="h2">Simuler un événement <span class="attenue">(rien n'est enregistré)</span></h2>
+    <form class="pile3" data-form="simulation" data-id="${id}"><div class="grille d2 g4">
+      <div><label class="lbl">Type</label><select name="eventType" class="champ"><option value="REMB_ANTICIPE" ${type === "REMB_ANTICIPE" ? "selected" : ""}>Remboursement anticipé</option><option value="REVISION_TAUX" ${type === "REVISION_TAUX" ? "selected" : ""}>Révision de taux</option></select></div>
+      <div><label class="lbl">Date d'effet</label><input name="effectiveDate" type="date" class="champ" value="${dateEv}"></div>
+      <div><label class="lbl">Montant remboursé (€)</label><input name="amount" class="champ" inputmode="decimal" value="${esc(sp.get("amount") || "20000")}"></div>
+      <div><label class="lbl">Effet du remboursement</label><select name="impact" class="champ"><option value="DUREE" ${sp.get("impact") !== "MENSUALITE" ? "selected" : ""}>Réduire la durée</option><option value="MENSUALITE" ${sp.get("impact") === "MENSUALITE" ? "selected" : ""}>Réduire la mensualité</option></select></div>
+      <div><label class="lbl">Nouveau taux (%)</label><input name="newRate" class="champ" inputmode="decimal" value="${esc(sp.get("newRate") || "")}" placeholder="${nf(l.taux)}"></div></div>
+      <button class="btn carre" style="padding:.5rem 1rem;font-weight:500">Simuler</button></form>
+    ${sim ? `<div class="carte p3" style="background:var(--muted)">${typeof sim === "string" ? `<p class="negatif t-sm">${sim}</p>` : `<div class="grille d2 sm3 g3">
+      ${s("Échéances restantes", `${sim.nAct} → ${sim.nSim}`)}${s("Fin du prêt", `${fDate.format(sim.finAct)} → ${fDate.format(sim.finSim)}`)}${s("Nouvelle mensualité", M(sim.P))}
+      ${s("Coût restant (intérêts + assurance)", `${M(sim.coutActuel)} → ${M(sim.coutSim)}`)}${s(sim.eco >= 0 ? "Économie" : "Surcoût", M(Math.abs(sim.eco)), sim.eco >= 0 ? "positif" : "negatif")}${sim.ira !== undefined ? s("IRA indicative (plafond légal)", M(sim.ira)) : ""}</div>`}</div>` : ""}</div>
+  <div style="border-top:1px solid var(--border);padding-top:1rem">${demo("Supprimer ce crédit", "btn-d")}</div></div>`;
+}
+function pComparateur(sp) {
+  const C = Number(sp.get("initialAmount") || 200000), n = Math.round(Number(sp.get("durationMonths") || 240)), t = Number(sp.get("interestRate") || 3.4), a = Number(sp.get("insuranceRate") || 0.3);
+  const ok = C > 0 && n > 0 && t >= 0, r = t / 100 / 12, assur = r2(((C * a) / 100 / 12) * n);
+  const P = r > 0 ? (C * r) / (1 - Math.pow(1 + r, -n)) : C / n;
+  const am = { m: r2(P), i: r2(P * n - C), a: assur }, inf = { m: r2(C * r), i: r2(C * r * n), a: assur };
+  const ch = (name, lab, v) => `<div><label class="t-sm" style="display:block;margin-bottom:.25rem">${lab}</label><input name="${name}" class="champ" inputmode="decimal" value="${v}"></div>`;
+  return `<div class="lmax2xl pile">${enTete({ etiquette: "Simulation", titre: "Comparateur amortissable / in fine", desc: "Pour choisir le type de prêt avant de souscrire, par exemple pour un investissement en SCI." })}
+  <form class="grille d2 sm4 g4" data-form="comparateur">${ch("initialAmount", "Capital (€)", C)}${ch("durationMonths", "Durée (mois)", n)}${ch("interestRate", "Taux (%)", nf(t))}${ch("insuranceRate", "Assurance (%)", nf(a))}
+    <button class="btn-p" style="grid-column:1/-1;border-radius:.5rem;padding:.5rem 1rem">Comparer</button></form>
+  ${ok ? `<div class="carte apparition p0 defile-x"><table class="tab serre"><thead class="fond"><tr><th></th><th class="d">Amortissable</th><th class="d">In fine</th></tr></thead><tbody>
+    <tr><td class="attenue">Mensualité (hors ass.)</td><td class="d">${M(am.m)}</td><td class="d">${M(inf.m)}</td></tr><tr><td class="attenue">Total intérêts</td><td class="d">${M(am.i)}</td><td class="d">${M(inf.i)}</td></tr>
+    <tr><td class="attenue">Total assurance</td><td class="d">${M(am.a)}</td><td class="d">${M(inf.a)}</td></tr><tr class="moyen"><td>Coût total</td><td class="d">${M(r2(am.i + am.a))}</td><td class="d">${M(r2(inf.i + inf.a))}</td></tr></tbody></table></div>` : ""}</div>`;
+}
+
+/* ---- budget ---- */
+function pBudget(sp) {
+  const f = filtre(sp, "CONSOLIDE"), type = ["mois", "3mois", "annee"].includes(sp.get("periode")) ? sp.get("periode") : "mois";
+  const p = periodeBudget(sp.get("mois"), type), pas = type === "annee" ? 12 : 1;
+  const lien = (ch = {}) => `#/budget?vue=${ch.vue || f}&mois=${paramMois(ch.k ?? p.k)}&periode=${ch.periode || type}`;
+  const o = budget(f, p), a = o.actuel, pr = o.precedent, taux = tauxEpargne(a), excedent = r2(a.revenus - a.depenses);
+  const vide = o.vide || (a.revenus === 0 && a.depenses === 0 && a.epargne === 0);
+  const libelle = type === "mois" ? fMoisLong.format(dateK(p.k)) : type === "annee" ? String(Math.floor(p.k / 12)) : `${fMoisCourt.format(dateK(p.debut))} → ${fMoisCourt.format(dateK(p.k))}`;
+  const plafonds = type === "mois" && !vide ? PLAFONDS : {};
+  const Ecart = (x, y, inverse) => { const e = ecart(x, y); if (e.montant === 0) return `<span class="t-xs attenue">= période précédente</span>`; const bon = inverse ? e.montant < 0 : e.montant > 0;
+    return `<span class="t-xs ${bon ? "positif" : "negatif"}">${e.montant > 0 ? "+" : ""}${M(e.montant)}${e.pourcent !== null ? ` (${e.pourcent > 0 ? "+" : ""}${e.pourcent} %)` : ""} vs période précédente</span>`; };
+  const detail = (ls) => ls.length ? `<ul class="mt2 liste t-xs" style="list-style:none;padding:0;border:1px solid var(--border);border-radius:.5rem">${ls.map((t) => `<li class="flex aic jsb g3" style="padding:.375rem .75rem"><span class="min0 f1 tronque"><span class="attenue">${fDate.format(t.date)} · </span>${t.libelle}<span class="attenue"> · ${t.compte}</span></span><span class="sh0 num ${t.montant > 0 ? "positif" : ""}">${M(t.montant)}</span>${demo("Mettre de côté", "btn-s")}</li>`).join("")}</ul>` : `<p class="mt2 t-xs attenue">Aucune transaction sur la période.</p>`;
+  const precParCat = Object.fromEntries(pr.parCategorie.map((c) => [c.categoryId, c.value]));
+  const lignes = [...a.parCategorie, ...Object.keys(plafonds).filter((id) => !a.parCategorie.some((c) => c.categoryId === id)).map((id) => ({ categoryId: id, categoryName: CAT[id].nom, value: 0 }))];
+  const maxV = Math.max(...lignes.map((c) => c.value), 1), totalPlafonds = somme(Object.values(plafonds));
+  const grouper = (typeC, signe) => { const m = {}; a.details.filter((t) => t.type === typeC).forEach((t) => (m[t.cat] = (m[t.cat] || 0) + signe * t.montant)); return Object.entries(m).map(([id, v]) => ({ categoryId: id, categoryName: CAT[id].nom, value: r2(v) })).sort((x, y) => y.value - x.value); };
+  const section = (t, groupes, couleur, typeC, ordre, cls) => { if (!groupes.length) return ""; const max = Math.max(...groupes.map((g) => g.value), 1);
+    return carte(`${titre(t)}<div class="mt3 pile3">${groupes.map((g) => `<details><summary><div class="flex aib jsb g3 t-sm mb1"><span class="tronque attenue"><span class="chevron">›</span>${g.categoryName}</span><span class="sh0">${M(g.value)}</span></div>
+      <div class="barre-fond"><div class="barre-pleine ${couleur}" style="width:${Math.max((g.value / max) * 100, 2)}%"></div></div></summary>${detail(a.details.filter((x) => x.type === typeC && x.cat === g.categoryId))}</details>`).join("")}</div>`, { ordre, cls }); };
+  const groupesNC = Object.values(NON_CATEGORISEES.filter((t) => t.groupe).reduce((m, t) => { const g = (m[t.groupe] ||= { cle: t.groupe, ex: t.libelle, n: 0, total: 0 }); g.n++; g.total = r2(g.total + t.montant); return m; }, {}));
+  return `<div class="pile8">
+  ${enTete({ etiquette: "Vie courante", titre: "Budget", desc: `Calculé uniquement sur les comptes de la vie courante — ${o.comptes.length} ${pl(o.comptes.length, "compte")} pris en compte.`, droite: selFiltre((k) => lien({ vue: k }), f) })}
+  <div class="flex wrap aic jsb g3"><div class="flex aic g2"><a href="${lien({ k: p.k - pas })}" class="btn" style="padding:.25rem .75rem" aria-label="Période précédente">←</a>
+    <span class="t-lg gras centre cap" style="min-width:10rem">${libelle}</span><a href="${lien({ k: p.k + pas })}" class="btn" style="padding:.25rem .75rem" aria-label="Période suivante">→</a></div>
+    ${selecteur("Durée de la période", [["mois", "Mois"], ["3mois", "3 mois"], ["annee", "Année"]].map(([k, l]) => ({ href: lien({ periode: k }), label: l, actif: type === k })))}</div>
+  ${o.nonCat.nombre ? `<a href="#" data-ancre="a-categoriser" class="encadre-alerte carre t-sm" style="display:block">${o.nonCat.nombre} ${pl(o.nonCat.nombre, "transaction")} non ${pl(o.nonCat.nombre, "catégorisée")} (${M(o.nonCat.montant)}) ne ${o.nonCat.nombre > 1 ? "sont" : "est"} pas ${pl(o.nonCat.nombre, "comptée")} sur cette période — les catégoriser →</a>` : ""}
+  ${o.misesDeCote ? `<a href="#" data-ancre="mises-de-cote" class="t-xs attenue lien" style="display:block">${o.misesDeCote} ${pl(o.misesDeCote, "transaction")} ${pl(o.misesDeCote, "mise")} de côté sur cette période, non ${pl(o.misesDeCote, "comptée")} — les voir ou les réintégrer →</a>` : ""}
+  ${vide ? `<p class="carte p4 t-sm attenue">Aucune transaction catégorisée sur cette période pour les comptes de la vie courante.</p>` : `<div class="grille sm2 xl4">
+    ${carte(`${titre("Revenus")}<div class="mt1 t-2xl gras serre positif">${M(a.revenus)}</div>${type === "mois" ? `<div class="t-xs attenue">attendu ${M(REVENU_ATTENDU)}</div>` : ""}${Ecart(a.revenus, pr.revenus)}`, { ordre: 0 })}
+    ${carte(`${titre("Dépenses")}<div class="mt1 t-2xl gras serre">${M(a.depenses)}</div>${totalPlafonds ? `<div class="t-xs attenue">sur ${M(totalPlafonds)} budgétés</div>` : ""}${Ecart(a.depenses, pr.depenses, true)}`, { ordre: 1 })}
+    ${carte(`${titre("Épargné et investi")}<div class="mt1 t-2xl gras serre">${M(a.epargne)}</div><div class="t-xs attenue">taux d'épargne ${taux.reel === null ? "—" : taux.reel + " %"} ⓘ</div>${Ecart(a.epargne, pr.epargne)}`, { ordre: 2, title: "Taux d'épargne = versements catégorisés « Épargne » (livrets, PEA, assurance-vie, PER…) ÷ revenus" })}
+    ${carte(`${titre("Excédent de trésorerie")}<div class="t-xl gras ${excedent < 0 ? "negatif" : "positif"}">${M(excedent)}</div><div class="t-xs attenue">taux d'épargne possible ${taux.possible === null ? "—" : taux.possible + " %"} ⓘ</div>`, { ordre: 3, title: "Excédent de trésorerie = revenus − dépenses (ce qui reste, épargné ou non). Taux d'épargne possible = excédent ÷ revenus" })}</div>`}
+  ${(() => { const fx = vide ? null : fluxBudget(a); if (!fx) return "";
+    const parCol = [0, 1, 2, 3].map((c) => fx.nodes.filter((n) => n.col === c).length), haut = Math.max(280, Math.max(...parCol) * 40);
+    return carte(`${titre("D'où vient l'argent, où il va")}<div class="mt3 defile-x" role="img" aria-label="Flux du budget : revenus répartis entre ${esc(fx.nodes.filter((n) => n.col === 2).map((n) => n.name).join(", "))}">
+      <div data-g="${graphes.push({ type: "sankey", flux: fx }) - 1}" style="min-width:${parCol[3] ? 880 : 640}px;height:${haut}px"></div></div>`, { ordre: 4 }); })()}
+  ${vide ? "" : `<div class="grille xl12 ais">
+    ${lignes.length ? carte(`${titre("Dépenses par catégorie")}<div class="mt3 pile3">${lignes.map((row) => { const pf = plafonds[row.categoryId];
+      const et = pf !== undefined ? { ratio: row.value / pf, reste: r2(pf - row.value), etat: row.value > pf ? "depasse" : row.value >= 0.8 * pf ? "alerte" : "ok" } : null;
+      const coul = et?.etat === "depasse" ? "bg-negatif" : et?.etat === "alerte" ? "bg-alerte" : "", larg = et ? Math.min(et.ratio * 100, 100) : Math.max((row.value / maxV) * 100, 2), avant = precParCat[row.categoryId] || 0;
+      return `<details><summary><div class="flex aib jsb g3 t-sm mb1"><span class="tronque attenue"><span class="chevron">›</span>${row.categoryName}</span><span class="sh0">${M(row.value)}${pf !== undefined ? `<span class="attenue"> / ${M(pf)}</span>` : ""}</span></div>
+        <div class="barre-fond"><div class="barre-pleine ${coul}" style="width:${larg}%"></div></div>
+        <div class="flex jsb g3 t-xs" style="margin-top:.125rem"><span class="attenue">${avant > 0 || row.value > 0 ? Ecart(row.value, avant, true) : ""}</span>${et ? `<span class="${et.etat === "depasse" ? "negatif" : et.etat === "alerte" ? "alerte" : "attenue"}">${et.etat === "depasse" ? `dépassé de ${M(-et.reste)}` : `reste ${M(et.reste)}`}</span>` : ""}</div></summary>
+        ${detail(a.details.filter((t) => t.type === "DEPENSE" && t.cat === row.categoryId))}</details>`; }).join("")}</div>`, { ordre: 4, cls: "c7 r2" }) : ""}
+    ${section("Revenus par catégorie", grouper("REVENU", 1), "bg-positif", "REVENU", 5, "c5")}
+    ${section("Épargné et investi par catégorie", grouper("EPARGNE", -1), "", "EPARGNE", 6, "c5")}</div>`}
+  ${type === "mois" && !o.vide ? `<details class="carte p0"><summary class="t-sm moyen" style="padding:.75rem 1rem">Plafonds de ${fMoisLong.format(dateK(p.k))}<span class="ml2 normal attenue">${Object.keys(PLAFONDS).length} catégories budgétées</span></summary>
+    <form class="pile4" data-form="demo" style="border-top:1px solid var(--border);padding:1rem"><div>${demo(`Copier les plafonds de ${fMoisLong.format(dateK(p.k - 1))}`, "btn-s")}</div>
+    <label class="flex aic jsb g3 t-sm"><span class="moyen">Revenu attendu</span><input class="champ mini w32 num droite" style="font-size:.9375rem" value="${nf(REVENU_ATTENDU)}"></label>
+    <div class="grille sm2" style="gap:.5rem 1.5rem">${CATS.filter((c) => c.type === "DEPENSE").map((c) => `<label class="flex aic jsb g3 t-sm"><span class="tronque attenue">${c.nom}</span><input class="champ mini w32 num droite" style="font-size:.9375rem" value="${PLAFONDS[c.id] ? nf(PLAFONDS[c.id]) : ""}" placeholder="—"></label>`).join("")}</div>
+    <p class="t-xs attenue">Laisser un champ vide retire le plafond de la catégorie.</p><div><button class="btn-p">Enregistrer les plafonds</button></div></form></details>` : ""}
+  <section id="a-categoriser" class="pile3"><div class="flex wrap aic jsb g3"><h2 class="h2">À catégoriser · ${NON_CATEGORISEES.length} transactions, tous comptes et toutes dates</h2>${demo("↻ Recatégoriser", "btn t-xs")}</div>
+    <p class="t-xs attenue">Par commerçant : une catégorie choisie ici crée une règle et s'applique à tout le groupe, et aux mois suivants.</p>
+    <div class="carte p0 liste">${groupesNC.map((g) => `<div class="ligne wrap" style="padding:.625rem 1rem"><div class="min0 f1"><div class="tronque t-sm moyen">${g.cle}</div><div class="tronque t-xs attenue">${g.n} transactions · ex. ${g.ex}</div></div>
+      <div class="sh0 t-sm moyen ${g.total >= 0 ? "positif" : "negatif"}">${M(g.total)}</div><form class="flex aic g15 sh0" data-form="demo"><select class="champ mini"><option selected disabled>Choisir…</option>${optionsCategories()}</select><button class="btn-s">OK</button></form></div>`).join("")}</div>
+    <details><summary class="t-sm">Voir les transactions une par une</summary><div class="mt3">${listeTransactions(NON_CATEGORISEES)}</div></details></section>
+  <details id="mises-de-cote"><summary class="t-sm moyen attenue">Mises de côté · ${MISES_DE_COTE.length} transactions, hors budget et analyses</summary><div class="mt3">${listeTransactions(MISES_DE_COTE)}</div></details>
+  <div class="grille sm2"><div class="pile2"><h2 class="h2">Comptes pris en compte</h2>${o.comptes.length ? `<div class="carte p0 liste t-sm">${o.comptes.map((c) => `<a href="#/comptes/${c.id}" class="ligne serree"><span>${c.label}</span><span class="attenue">${c.inst}</span></a>`).join("")}</div>` : `<p class="t-sm attenue">Aucun.</p>`}
+    <p class="t-xs attenue">Modifiable dans l'onglet Paramètres de chaque compte (« Compte de la vie courante »).</p></div></div></div>`;
+}
+
+/* ---- récurrents ---- */
+function pRecurrents(sp) {
+  const f = filtre(sp, "PERSONNEL"), tous = RECURRENTS.filter(dans(f)), actifs = tous.filter((r) => !r.ignore), ignores = tous.filter((r) => r.ignore);
+  const total = r2(somme(actifs.map((r) => r.mensuel))), prochaines = [...actifs].sort((a, b) => a.prochaine - b.prochaine).slice(0, 5);
+  const ligne = (r, ign) => `<div class="ligne wrap"><div class="min0 f1"><div class="tronque t-sm moyen" title="${r.libelle}">${r.cle}</div>
+    <div class="t-xs attenue">${r.categorie} · ${r.frequence} · ${r.occurrences} prélèvements · dernier le ${fDate.format(r.derniere)}${ign ? "" : ` · prochain vers le ${fDate.format(r.prochaine)}`}</div></div>
+    <div class="sh0 droite"><div class="gras">${M(r.montant)}</div>${r.frequence === "annuel" ? `<div class="t-xs attenue">soit ${M(r.mensuel)}/mois</div>` : ""}</div>${demo(ign ? "Rétablir" : "Ignorer", "btn-s")}</div>`;
+  return `<div class="pile8">${enTete({ etiquette: "Abonnements et prélèvements", titre: "Dépenses récurrentes", desc: "Abonnements, échéances et prélèvements repérés automatiquement : même commerçant, montant stable, tous les mois ou tous les ans.", droite: selFiltre((k) => `#/recurrents?vue=${k}`, f) })}
+  <div class="grille sm2 g4"><div class="carte apparition p3"><div class="t-xs attenue">Total par mois</div><div class="t-xl gras">${M(total)}</div><div class="t-xs attenue">${actifs.length} dépenses récurrentes, annuelles ramenées au mois</div></div>
+    <div class="carte apparition p3"><div class="t-xs attenue">Prochains prélèvements</div><ul class="mt1 t-sm" style="list-style:none;padding:0;margin:.25rem 0 0">${prochaines.map((r) => `<li class="flex jsb g3"><span class="tronque attenue">${fDate.format(r.prochaine)} · ${r.cle}</span><span class="sh0">${M(r.montant)}</span></li>`).join("")}</ul></div></div>
+  <div class="carte apparition p0 liste">${actifs.map((r) => ligne(r, false)).join("")}</div>
+  ${ignores.length ? `<details class="carte apparition p0"><summary class="t-sm attenue" style="padding:.75rem 1rem">${ignores.length} ${pl(ignores.length, "ignorée")}</summary><div class="liste" style="border-top:1px solid var(--border)">${ignores.map((r) => ligne(r, true)).join("")}</div></details>` : ""}</div>`;
+}
+
+/* ---- projection ---- */
+function pProjection(sp) {
+  const f = filtre(sp, "PERSONNEL"), annees = sp.get("annees") === "10" ? 10 : 20, d = donneesProjection(f, annees);
+  const saisie = Number(String(sp.get("epargne") ?? "").replace(",", ".")), epargne = sp.get("epargne") && Number.isFinite(saisie) && saisie >= 0 ? saisie : d.epargneParDefaut;
+  const sc = SCENARIOS.map((s) => ({ ...s, points: projeter(d.depart, { annees, epargne, rp: s.rp, frais: d.fraisMoyens, ri: s.ri }, d.dettes) }));
+  const an = AUJ.getUTCFullYear(), jalons = [5, 10, 15, 20].filter((a) => a <= annees), med = sc[1].points, pct = (v) => (v === null ? "—" : `${nf(v)} %`);
+  const sansFrais = d.contrats.filter((c) => c.fraisPct === null);
+  return `<div class="pile8">${enTete({ etiquette: `Horizon ${annees} ans · ${an + annees}`, titre: "Projection du patrimoine", desc: "Une estimation, pas une prévision : trois scénarios de rendement, ton épargne mensuelle et le remboursement réel de tes crédits.", droite: selFiltre((k) => `#/projection?vue=${k}&annees=${annees}`, f) })}
+  <form class="carte apparition flex wrap aie g4" data-form="projection" data-vue="${f}"><label class="pile1"><span class="t-xs moyen" style="display:block">Épargne mensuelle (€)</span><input name="epargne" class="champ petit w28 num" inputmode="decimal" value="${epargne}"><span class="t-xs attenue" style="display:block">Par défaut : excédent moyen des 3 derniers mois (${M(d.epargneParDefaut)})</span></label>
+    <label class="pile1"><span class="t-xs moyen" style="display:block">Horizon</span><select name="annees" class="champ petit w28"><option value="10" ${annees === 10 ? "selected" : ""}>10 ans</option><option value="20" ${annees === 20 ? "selected" : ""}>20 ans</option></select></label><button class="btn-p">Recalculer</button></form>
+  <div class="grille sm3">${sc.map((s, i) => carte(`${titre(`${s.libelle}${s.cle === "median" ? " · référence" : ""}`)}<div class="mt1 gras serre num ${s.cle === "median" ? "t-3xl" : "t-2xl"}">${M(s.points.at(-1).net)}</div>
+    <div class="t-xs attenue">placements ${s.rp} %/an${d.fraisMoyens > 0 ? ` − ${pct(d.fraisMoyens)} de frais` : ""}, immobilier ${s.ri} %/an</div>`, { ordre: i + 1, cls: s.cle === "median" ? "ref" : "" })).join("")}</div>
+  ${carte(graphe({ type: "courbe", label: "Projection du patrimoine net selon trois scénarios", k: true, legende: true, points: sc[0].points.map((x, i) => ({ x: String(an + x.annee), prudent: sc[0].points[i].net, median: sc[1].points[i].net, optimiste: sc[2].points[i].net })),
+    series: [{ cle: "optimiste", nom: "Optimiste", couleur: "var(--positif)", ep: 1.5, tirets: true }, { cle: "median", nom: "Médian", couleur: "var(--primary)", ep: 2.5 }, { cle: "prudent", nom: "Prudent", couleur: "var(--alerte)", ep: 1.5, tirets: true }] }, "zone-80"), { cls: "p4" })}
+  <div class="carte apparition p0 defile-x"><table class="tab num"><thead><tr><th>Scénario médian</th><th class="d">Aujourd'hui</th>${jalons.map((a) => `<th class="d">${an + a}</th>`).join("")}</tr></thead><tbody>
+    ${[["Placements", "placements"], ["Liquidités", "liquidites"], ["Immobilier", "immobilier"], ["Crédits restants", "dettes"], ["Patrimoine net", "net"]].map(([l, k]) => `<tr ${k === "net" ? 'class="fort"' : ""}><td class="attenue">${l}</td>${[0, ...jalons].map((a) => `<td class="d">${k === "dettes" && med[a][k] > 0 ? "−" : ""}${M(med[a][k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="pile2"><h2 class="h2">Frais des placements</h2>${d.contrats.length ? `<div class="carte p0 defile-x"><table class="tab num"><thead><tr><th>Contrat</th><th class="d" title="Frais de gestion du contrat, saisis sur sa fiche">Contrat</th><th class="d" title="Frais courants des fonds et ETF, lus sur Boursorama (moyenne pondérée)">Fonds</th><th class="d">Coût / an</th><th class="d">Manque à gagner 10 ans</th><th class="d">20 ans</th></tr></thead><tbody>
+    ${d.contrats.map((c) => { const t = (c.fraisPct || 0) + (c.fraisFondsPct || 0), dix = coutFrais(c.valeur, t, 5, 10), vingt = coutFrais(c.valeur, t, 5, 20);
+      return `<tr><td><a href="#/comptes/${c.id}" class="lien">${c.label}</a></td><td class="d">${pct(c.fraisPct)}</td><td class="d">${pct(c.fraisFondsPct)}</td><td class="d">${M(dix.annuel)}</td><td class="d">${M(dix.cumule)}</td><td class="d">${M(vingt.cumule)}</td></tr>`; }).join("")}</tbody></table></div>` : `<p class="t-sm attenue">Aucun contrat de placement dans cette vue.</p>`}
+    <p class="t-xs attenue">Les frais des fonds sont déjà inclus dans leurs cours (et donc dans tes plus-values) ; ceux du contrat sont prélevés en plus. La projection retire les deux du rendement (${pct(d.fraisMoyens)} en moyenne sur tes placements).</p>
+    ${sansFrais.length ? `<p class="t-xs alerte">Frais du contrat non renseignés pour ${sansFrais.map((c) => c.label).join(", ")} — à saisir sur la fiche de chaque contrat (0 s'il n'en prélève pas).</p>` : ""}</div>
+  <p class="t-xs attenue">Hypothèses : rendement appliqué au capital de début d'année, épargne ajoutée aux placements en fin d'année, liquidités constantes, crédits remboursés selon leurs échéanciers, sans inflation ni impôts. Le coût des frais est calculé à 5 %/an de rendement, sans nouveau versement.</p></div>`;
+}
+
+/* ---- marchés ---- */
+function zoneCarte(groupes, echelle, valeur, libelle) {
+  const id = cartes.push({ groupes, echelle, valeur }) - 1;
+  return `<div class="pile2"><div class="tm-zone" data-carte="${id}" role="img" aria-label="${esc(libelle)}"></div><p class="t-sm" style="min-height:1.25rem" aria-live="polite" id="tm-detail-${id}"><span class="attenue">Survole ou touche une case pour le détail ; clique pour ouvrir sa fiche.</span></p></div>`;
+}
+function pMarches(sp) {
+  const VUES = { indices: "Indices", crypto: "Cryptos", portefeuille: "Mon portefeuille" };
+  const vue = VUES[sp.get("vue")] ? sp.get("vue") : "indices", ind = INDICES.find(([c]) => c === sp.get("indice")) || INDICES[0], mode = sp.get("mode") === "achat" ? "achat" : "jour";
+  let corps = "";
+  if (vue === "indices") {
+    const societes = ind[2] ? ind[2].split(" ").map((t) => SOC[t]) : null;
+    corps = `<div class="defile">${selecteur("Indice", INDICES.map(([c, l]) => ({ href: `#/marches?vue=indices&indice=${c}`, label: l, actif: ind[0] === c })))}</div>
+    ${societes ? zoneCarte(regrouper(societes.map((s) => ({ groupe: s.secteur, name: s.ticker, size: s.cap, variation: variationDe(ind[0] + s.ticker), enveloppe: s.nom, lien: `https://www.boursorama.com/recherche/?query=${encodeURIComponent(s.nom)}` }))), 3, "capitalisation", `Carte du ${ind[1]} par secteur`)
+      : `<div class="carte flex col aic" style="justify-content:center;min-height:24rem;text-align:center;gap:.5rem"><div class="t-lg moyen">Carte du ${ind[1]}</div><p class="t-sm attenue lmaxxl">Dans l'application, cette carte est chargée en direct (TradingView ou service de cours). Elle n'est pas incluse dans la démo : choisis CAC 40, Euro Stoxx 50, DAX, S&amp;P 500 ou Nasdaq 100.</p></div>`}
+    <p class="t-xs attenue">Données fictives pour la démo. Regroupées par secteur, taille selon la capitalisation boursière ; survole ou touche une case pour le détail.</p>`;
+  } else if (vue === "crypto") {
+    corps = `${zoneCarte(regrouper(CRYPTOS.map((c) => ({ groupe: "Cryptos", name: c.ticker, size: c.cap, variation: variationDe("crypto" + c.ticker), enveloppe: c.nom, lien: `https://www.tradingview.com/symbols/${c.ticker}EUR/` }))), 3, "capitalisation", "Carte des cryptos")}
+    <p class="t-xs attenue">Données fictives pour la démo : variation sur 24 h, taille selon la capitalisation.</p>`;
+  } else {
+    const cases = [];
+    for (const c of COMPTES.filter((x) => x.det === "perso")) {
+      const env = c.type === "CRYPTO" ? "Crypto" : TYPES_COMPTE[c.type] === "Compte-titres (CTO)" ? "Compte-titres" : TYPES_COMPTE[c.type];
+      if (c.type === "CRYPTO") cases.push({ groupe: env, name: c.chaine, size: valeurCompte(c), variation: mode === "jour" ? variationDe("p" + c.id) : c.perf, enveloppe: env, lien: `https://www.tradingview.com/symbols/${c.chaine}EUR/` });
+      for (const p of c.positions || []) if (p.isin && p.qte) cases.push({ groupe: env, name: p.label, size: valeurLigne(p), variation: mode === "jour" ? variationDe("p" + p.isin) : p.pru ? Math.round((p.cours / p.pru - 1) * 10000) / 100 : null, enveloppe: env, lien: `https://www.boursorama.com/recherche/?query=${encodeURIComponent(p.isin)}` });
+    }
+    corps = `${selecteur("Couleur", [{ href: "#/marches?vue=portefeuille&mode=jour", label: "Variation du jour", actif: mode === "jour" }, { href: "#/marches?vue=portefeuille&mode=achat", label: "Depuis l'achat", actif: mode === "achat" }])}
+    ${zoneCarte(regrouper(cases), mode === "jour" ? 3 : 25, "montant", "Carte des placements par enveloppe")}
+    <p class="t-xs attenue">${mode === "jour" ? "Variation relevée à la mise à jour des cours du matin (dernière séance ; 24 h pour les cryptos). Gris : pas encore relevée." : "Plus ou moins-value par rapport à ton prix d'achat moyen. Gris : prix d'achat non renseigné."}</p>`;
+  }
+  return `<div class="pile">${enTete({ etiquette: "Bourse", titre: "Marchés", desc: "Taille d'une case = capitalisation (ou valeur de ta ligne) ; couleur = variation.", droite: selecteur("Vue", Object.entries(VUES).map(([v, l]) => ({ href: `#/marches?vue=${v}`, label: l, actif: vue === v }))) })}${corps}</div>`;
+}
+
+/* ---- rapport ---- */
+function pRapport(sp) {
+  const f = filtre(sp, "CONSOLIDE"), an = Number(sp.get("annee")) === 2025 ? 2025 : 2026, enCours = an === 2026;
+  const h = histo(f), debut = h[enCours ? 12 : 0].valeur, finD = enCours ? AUJ : new Date(Date.UTC(2025, 11, 31)), fin = enCours ? h.at(-1).valeur : h[12].valeur;
+  const passifFin = passifAu(f, finD), evol = r2(fin - debut);
+  const bud = budget(f, periodeBudget(`${an}-01`, "annee")), a = bud.actuel, taux = tauxEpargne(a), excedent = r2(a.revenus - a.depenses);
+  const deb = new Date(Date.UTC(an, 0, 1));
+  const cr = CREDITS.filter(dans(f)).map((l) => { const e = echeancier(l).filter((x) => x.due >= deb && x.due <= finD);
+    return { label: l.label, resteDebut: crd(l, new Date(Date.UTC(an - 1, 11, 31))), resteFin: crd(l, finD), interets: r2(somme(e.map((x) => x.interet))), assurance: r2(somme(e.map((x) => x.assurance))) }; });
+  const L = (lab, v, fort) => `<div class="flex aib jsb g3 t-sm ${fort ? "gras" : ""}" style="padding:.375rem 0"><span class="${fort ? "" : "attenue"}">${lab}</span><span class="sh0 droite num">${v}</span></div>`;
+  const lien = (ch = {}) => `#/rapport?vue=${ch.vue || f}&annee=${ch.an || an}`;
+  return `<div class="pile">${enTete({ etiquette: `Rapport annuel · ${FILTRES.find(([k]) => k === f)[1]}`, titre: `Bilan ${an}`, desc: enCours ? `Année en cours : du 1er janvier au ${fDate.format(AUJ)}.` : `Du 1er janvier au 31 décembre ${an}.`,
+    droite: `<div class="flex wrap aic g3 no-print">${selFiltre((k) => lien({ vue: k }), f)}<button type="button" class="btn" data-action="imprimer">Imprimer ou enregistrer en PDF</button></div>` })}
+  <div class="flex aic g2 no-print">${an === 2026 ? `<a href="${lien({ an: 2025 })}" class="btn" style="padding:.25rem .75rem" aria-label="Année précédente">←</a>` : ""}<span class="t-lg gras centre" style="min-width:4rem">${an}</span>${an === 2025 ? `<a href="${lien({ an: 2026 })}" class="btn" style="padding:.25rem .75rem" aria-label="Année suivante">→</a>` : ""}</div>
+  <div class="grille xl2">
+    ${carte(`${titre("Patrimoine net")}<div class="mt2 liste">${L("Au 1er janvier", M(debut))}${L(enCours ? `Au ${fDate.format(AUJ)}` : "Au 31 décembre", M(fin))}${L("Évolution", `<span class="${evol < 0 ? "negatif" : "positif"}">${sg(evol)}${M(evol)}</span>`, true)}</div>
+      <div class="mt3 liste">${L("Patrimoine brut en fin de période", M(r2(fin + passifFin)))}${L("Crédits restant dus en fin de période", M(passifFin))}</div>`, { ordre: 0 })}
+    ${carte(`${titre("Revenus, dépenses et épargne")}<div class="mt2 liste">${L("Revenus", M(a.revenus))}${L("Dépenses", M(a.depenses))}${L("Excédent de trésorerie", `<span class="${excedent < 0 ? "negatif" : "positif"}">${M(excedent)}</span>`, true)}${L("Épargné et investi", M(a.epargne))}${L("Taux d'épargne", taux.reel === null ? "—" : taux.reel + " %")}</div>
+      <p class="mt3 t-xs attenue">Comptes de la vie courante uniquement, virements entre tes comptes et transactions mises de côté exclus — comme la page Budget en vue Année.${bud.nonCat.nombre ? ` ${bud.nonCat.nombre} transactions non catégorisées ne sont pas comptées.` : ""}</p>`, { ordre: 1 })}
+    ${carte(`${titre("Dépenses par catégorie")}${a.parCategorie.length ? `<div class="mt2 liste">${a.parCategorie.map((c) => L(c.categoryName, `${M(c.value)}<span class="ml2 t-xs attenue" style="display:inline-block;width:3rem">${Math.round((c.value / a.depenses) * 100)} %</span>`)).join("")}</div>` : `<p class="mt2 t-sm attenue">Aucune dépense catégorisée sur l'année.</p>`}`, { ordre: 2 })}
+    ${carte(`${titre("Crédits")}${cr.length ? `<div class="mt2 defile-x"><table class="tab serre num" style="min-width:28rem"><thead><tr><th style="padding-left:0">Crédit</th><th class="d">Reste dû 1er janv.</th><th class="d">Reste dû fin</th><th class="d">Intérêts</th><th class="d">Assurance</th></tr></thead><tbody>
+      ${cr.map((c) => `<tr><td style="padding-left:0">${c.label}</td><td class="d">${M(c.resteDebut)}</td><td class="d">${M(c.resteFin)}</td><td class="d">${M(c.interets)}</td><td class="d">${M(c.assurance)}</td></tr>`).join("")}
+      <tr class="fort"><td style="padding-left:0">Total</td><td colspan="2"></td><td class="d">${M(r2(somme(cr.map((c) => c.interets))))}</td><td class="d">${M(r2(somme(cr.map((c) => c.assurance))))}</td></tr></tbody></table></div>` : `<p class="mt2 t-sm attenue">Aucun crédit en cours sur l'année.</p>`}
+      <p class="mt3 t-xs attenue">Intérêts et assurance des échéances tombées sur la période, d'après l'échéancier de chaque crédit.</p>`, { ordre: 3 })}</div></div>`;
+}
+
+/* ---- paramètres ---- */
+function pParametres(sp) {
+  const ONGLETS = [["profil", "Profil"], ["societes", "Sociétés"], ["categories", "Catégories"], ["alertes", "Alertes"], ["mot-de-passe", "Mot de passe"], ["deux-facteurs", "Double authentification"]];
+  const onglet = ONGLETS.some(([k]) => k === sp.get("onglet")) ? sp.get("onglet") : "profil";
+  const champ = (lab, val, extra = "") => `<label class="pile1 t-xs attenue" style="display:block"><span>${lab}</span><input class="champ" value="${esc(val)}" ${extra}></label>`;
+  let corps = "";
+  if (onglet === "profil") corps = `<div class="pile2"><h2 class="h2">Profil</h2><form class="pile3" data-form="demo" style="max-width:24rem">
+      <div class="grille sm2 g3" style="gap:.75rem">${champ("Prénom", "Alex")}${champ("Nom", "Morel")}</div>
+      <label class="pile1 t-xs attenue" style="display:block"><span>Adresse e-mail</span><input class="champ" value="alex.morel@exemple.fr" readonly style="cursor:not-allowed;opacity:.7"><span style="display:block">Identifiant de connexion : il se change dans la configuration (AUTH_ALLOWED_EMAIL).</span></label>
+      ${champ("Téléphone", "", 'type="tel" placeholder="06 12 34 56 78"')}<button class="btn-p" style="width:100%;border-radius:.5rem;padding:.5rem">Enregistrer</button></form></div>
+    <div class="pile2"><h2 class="h2">Sur cet appareil</h2><label class="flex g3 t-sm" style="max-width:24rem;align-items:flex-start"><input type="checkbox" style="margin-top:.3rem" data-demo-coche>
+      <span>Secouer le téléphone pour masquer les montants<span class="t-xs attenue" style="display:block">Un geste rapide pour cacher les montants à l'écran, par exemple dans les transports. Réglage propre à cet appareil.</span></span></label></div>`;
+  else if (onglet === "societes") corps = `<div class="pile2"><div><h2 class="h2">Mes sociétés</h2><p class="t-xs attenue">Chaque société peut détenir comptes, biens, crédits et actifs ; elles sont regroupées dans la vue Professionnel.</p></div>
+    <div class="carte p4 liste lmaxxl" style="max-width:42rem">${[["SCI", "Les Tilleuls", [["Personnel", 99], ["EURL — Atelier Morel", 1]], 99.99], ["EURL", "Atelier Morel", [["Personnel", 100]], 100]].map(([forme, nom, parts, reelle]) => `<div class="pile2" style="padding:.75rem 0">
+      <form class="flex wrap g2" data-form="demo"><input class="champ petit f1" value="${nom}" aria-label="Nom de la société" style="min-width:10rem"><select class="champ petit" style="width:auto" aria-label="Forme juridique">${["SCI", "EURL", "SARL", "SASU", "SAS", "EI", "Autre"].map((f) => `<option ${f === forme ? "selected" : ""}>${f}</option>`).join("")}</select><button class="btn t-xs">Enregistrer</button></form>
+      <div class="t-xs attenue pile1"><div><span class="moyen" style="color:var(--foreground)">Détention</span> · ta part réelle : <strong style="color:var(--foreground)">${nf(reelle)} %</strong></div>
+      <div class="flex wrap g2">${parts.map(([q, p]) => `<span class="puce" style="border:1px solid var(--border);background:none">${q} · ${p} %</span>`).join("")}</div></div></div>`).join("")}
+      <form class="flex wrap g2" data-form="demo" style="padding-top:.75rem"><input class="champ petit f1" placeholder="Nom de la société" style="min-width:10rem"><select class="champ petit" style="width:auto"><option>SCI</option><option>EURL</option><option>SAS</option></select><button class="btn t-xs">+ Ajouter une société</button></form></div></div>`;
+  else if (onglet === "categories") {
+    const arbre = [["Revenus", ["Salaire", "Remboursements santé", "Autres revenus"]],
+      ["Dépenses", Object.entries(CATS.filter((c) => c.type === "DEPENSE").reduce((m, c) => { (m[GROUPES_DEPENSES[c.id] || "Autres dépenses"] ||= []).push(c.nom); return m; }, {}))
+        .map(([g, f]) => (f.length === 1 ? f[0] : [g, f]))],
+      ["Épargne", ["Livrets", "PEA", "Assurance-vie", "PER"]], ["Transferts internes", ["Virements entre mes comptes"]]];
+    const ligne = (nom, enfants, ajoutee) => `<li style="padding:.25rem 0"><div class="flex wrap aib" style="gap:.25rem .75rem"><span class="t-sm moyen">${nom}</span>${ajoutee ? '<span class="puce" style="background:none;border:1px solid var(--border);padding:0 .5rem;font-size:11px">ajoutée</span>' : ""}${demo("Déplacer…", "btn-s")}</div>${enfants || ""}</li>`;
+    corps = `<div class="pile2"><div><h2 class="h2">Catégories</h2><p class="t-xs attenue">Pour classer tes opérations. Déplace-les pour les regrouper (Maison › Logement, Énergie…) ; seules celles que tu ajoutes se renomment.</p></div>
+      <div class="carte p4" style="max-width:42rem"><ul style="list-style:none;margin:0;padding:0">${arbre.map(([racine, enfants]) => `<li style="padding:.375rem 0"><div class="t-sm gras">${racine}</div><ul style="list-style:none;margin:.25rem 0 0;padding-left:1rem;border-left:1px solid var(--border)">${
+        enfants.map((e) => Array.isArray(e) ? ligne(e[0], `<ul style="list-style:none;margin:.25rem 0 0;padding-left:1rem;border-left:1px solid var(--border)">${e[1].map((f) => ligne(f, "", f === "Cadeaux")).join("")}</ul>`, ["Vie quotidienne", "Loisirs", "Maison"].includes(e[0])) : ligne(e)).join("")}</ul></li>`).join("")}</ul>
+      <form class="flex wrap g2 mt3" data-form="demo"><input class="champ petit f1" placeholder="Nouvelle catégorie" style="min-width:10rem"><select class="champ petit" style="width:auto"><option>Dans Dépenses</option><option>Dans Maison</option><option>Dans Loisirs</option></select><button class="btn-p">Ajouter</button></form></div></div>`;
+  } else if (onglet === "mot-de-passe") corps = `<div class="pile2"><h2 class="h2">Mot de passe</h2><form class="pile3 lmaxxl" data-form="demo"><input class="champ" type="password" placeholder="Mot de passe actuel" autocomplete="off"><input class="champ" type="password" placeholder="Nouveau mot de passe" autocomplete="off"><input class="champ" type="password" placeholder="Confirmer le nouveau mot de passe" autocomplete="off"><div><button class="btn-p">Changer le mot de passe</button></div></form></div>`;
+  else if (onglet === "deux-facteurs") corps = `<div class="pile2"><h2 class="h2">Double authentification</h2>
+    <div class="carte apparition p4 pile3" style="max-width:36rem"><p class="t-sm"><span class="moyen positif">Activée.</span> Un code est demandé à chaque connexion. <span class="attenue">8 code(s) de secours restant(s).</span></p>
+      <p class="t-xs attenue">Régénérer les codes de secours (les anciens ne marcheront plus) :</p><form class="flex wrap aic g2" data-form="demo"><input class="champ petit mono" style="width:9rem;letter-spacing:.15em" placeholder="Code" aria-label="Code"><button class="btn">Régénérer</button></form>
+      <p class="t-xs attenue">Désactiver la double authentification :</p><form class="flex wrap aic g2" data-form="demo"><input class="champ petit mono" style="width:9rem;letter-spacing:.15em" placeholder="Code" aria-label="Code"><button class="btn">Désactiver</button></form></div>
+    <h2 class="h2" style="padding-top:1rem">Clés d'accès (empreinte, visage)</h2>
+    <div class="carte apparition p4 pile3" style="max-width:36rem"><p class="t-sm attenue">Connexion d'un toucher avec l'empreinte ou le visage de l'appareil, sans mot de passe ni code.</p>
+      <ul class="liste t-sm" style="list-style:none;margin:0;padding:0">${[["iPhone", "02/12/2026", "aujourd'hui"], ["MacBook Air", "05/12/2026", "le 08/12/2026"]].map(([n, a, u]) => `<li class="flex aic jsb g3" style="padding:.5rem 0"><span>${n}<span class="ml2 t-xs attenue">ajoutée le ${a} · utilisée ${u}</span></span>${demo("Retirer", "btn-s")}</li>`).join("")}</ul>
+      <form class="flex wrap aic g2" data-form="demo"><input class="champ petit" value="Windows" aria-label="Nom de cet appareil" style="width:auto"><button class="btn">Enregistrer cet appareil</button></form></div></div>`;
+  else corps = alertesParametres();
+  return `<div class="pile8">${enTete({ etiquette: "Mon compte", titre: "Paramètres" })}${selecteur("Sections des paramètres", ONGLETS.map(([k, l]) => ({ href: `#/parametres?onglet=${k}`, label: l, actif: k === onglet })))}${corps}</div>`;
+}
+function alertesParametres() {
+  const ALERTES = [["Plafonds de budget", "Une catégorie atteint 80 % de son plafond du mois, ou le dépasse.", true], ["Grosses dépenses", "Une nouvelle dépense atteint le seuil ci-dessous.", true],
+    ["Virements reçus", "De l'argent arrive sur un de tes comptes, quel que soit le montant.", false], ["Consentements bancaires", "Une banque est à reconnecter, ou son accès a expiré.", true], ["Synchro en échec", "Un compte n'a pas pu être mis à jour ce matin.", true]];
+  return `<div class="lmaxxl pile4"><div><h2 class="h2">Alertes sur le téléphone</h2><p class="t-xs attenue">Envoyées après la synchro du matin, une seule fois par événement. Active-les sur chaque appareil qui doit les recevoir.</p></div>
+    <div class="carte p4 flex wrap aic jsb g3"><span class="t-sm">Cet appareil ne reçoit pas les alertes.</span>${demo("Activer sur cet appareil", "btn")}</div>
+    <form class="carte apparition p4 pile3" data-form="demo">${ALERTES.map(([t, d, c]) => `<label class="flex g2" style="align-items:flex-start"><input type="checkbox" ${c ? "checked" : ""} style="margin-top:.3rem"><span class="t-sm">${t}<br><span class="t-xs attenue">${d}</span></span></label>`).join("")}
+      <label class="flex aic jsb g3 t-sm"><span>Seuil d'une grosse dépense (€)</span><input class="champ mini w28 num droite" style="font-size:.9375rem" value="250"></label><div><button class="btn-p">Enregistrer les alertes</button></div></form></div>`;
+}
+
+/* ---- acheter ou louer ---- */
+function comparerAchatLocation(e, annees) {
+  const emprunt = Math.max(0, e.prix + e.frais - e.apport), r = e.taux / 100 / 12, n = e.dureeMois, ass = r2((emprunt * e.assurance) / 100 / 12);
+  const P = emprunt > 0 ? (r > 0 ? (emprunt * r) / (1 - Math.pow(1 + r, -n)) : emprunt / n) : 0;
+  const tm = Math.pow(1 + e.rendementEpargne / 100, 1 / 12) - 1, lignes = [];
+  let crdP = emprunt, plac = e.apport;
+  for (let mois = 1; mois <= annees * 12; mois++) {
+    let total = 0;
+    if (emprunt > 0 && mois <= n) { const i = crdP * r, cap = mois === n ? crdP : P - i; crdP = Math.max(0, crdP - cap); total = cap + i + ass; }
+    const idx = Math.pow(1 + e.hausseLoyers / 100, Math.floor((mois - 1) / 12));
+    plac = plac * (1 + tm) + total + (e.charges / 12) * idx - e.loyer * idx;
+    if (mois % 12) continue;
+    const an = mois / 12, acheter = r2(e.prix * Math.pow(1 + e.hausseprix / 100, an) * (1 - e.fraisRevente / 100) - (mois <= n ? crdP : 0));
+    lignes.push({ annee: an, acheter, louer: r2(plac), ecart: r2(acheter - plac), mensualite: r2(P + ass) });
+  }
+  return lignes;
+}
+function pAchatLocation(sp) {
+  // Démo : un projet d'achat sans autre crédit en cours (l'application propose ici la somme des crédits personnels).
+  const DEF = { prix: "320000", apport: "40000", frais: "26000", taux: "3.4", duree: "25", assurance: "0.3", charges: "2400", loyer: "1150", revenus: "5200", autresCredits: "0", p1: "0", p2: "1", p3: "2", epargne: "4", hausseLoyers: "1.5", revente: "5" };
+  const v = (k) => sp.get(k) ?? DEF[k], n = (k) => { const x = Number(String(v(k)).replace(",", ".").replace(/\s/g, "")); return Number.isFinite(x) ? x : NaN; };
+  const e = { prix: n("prix"), apport: n("apport") || 0, frais: n("frais") || 0, taux: n("taux"), dureeMois: Math.round(n("duree") * 12), assurance: n("assurance") || 0, loyer: n("loyer"), charges: n("charges") || 0, rendementEpargne: n("epargne"), hausseLoyers: n("hausseLoyers"), fraisRevente: n("revente") };
+  const ok = e.prix > 0 && e.taux >= 0 && e.dureeMois > 0 && e.loyer >= 0 && e.apport >= 0;
+  const dureeAns = Math.ceil(e.dureeMois / 12), horizon = Math.max(10, dureeAns);
+  const sc = ok ? [n("p1"), n("p2"), n("p3")].map((p) => { const lignes = comparerAchatLocation({ ...e, hausseprix: p }, horizon); return { p, lignes, rentable: lignes.find((l) => l.annee <= dureeAns && l.ecart > 0)?.annee ?? null }; }) : [];
+  const mens = sc[0]?.lignes[0]?.mensualite ?? 0, rev = n("revenus"), endet = ok && rev > 0 ? Math.round(((mens + (n("autresCredits") || 0)) / rev) * 1000) / 10 : null;
+  const pc = (p) => `${p > 0 ? "+" : ""}${nf(p)} %/an`;
+  const ch = (k, lab) => `<label class="pile1 t-sm" style="display:block"><span style="display:block">${lab}</span><input name="${k}" class="champ" inputmode="decimal" value="${esc(v(k))}"></label>`;
+  const bloc = (leg, champs) => `<fieldset class="grille d2 sm3 g4" style="border:0;padding:0;margin:0"><legend class="t-sm moyen attenue" style="margin-bottom:.5rem">${leg}</legend>${champs}</fieldset>`;
+  return `<div class="lmax3xl pile">${enTete({ etiquette: "Simulation", titre: "Acheter ou louer", desc: "Acheter sa résidence principale ou rester locataire et placer la différence. Estimation, pas un conseil." })}
+  <form class="pile" data-form="achat-location">
+    ${bloc("Achat", ch("prix", "Prix (€)") + ch("apport", "Apport (€)") + ch("frais", "Frais : notaire, garantie, dossier (€)") + ch("taux", "Taux (%)") + ch("duree", "Durée (années)") + ch("assurance", "Assurance (%)") + ch("charges", "Charges du propriétaire par an (€)"))}
+    ${bloc("Location et budget", ch("loyer", "Loyer d'un logement équivalent (€/mois)") + ch("revenus", "Revenus nets (€/mois)") + ch("autresCredits", "Crédits en cours (€/mois)"))}
+    ${bloc("Hypothèses", ch("p1", "Prix, scénario 1 (%/an)") + ch("p2", "Prix, scénario 2 (%/an)") + ch("p3", "Prix, scénario 3 (%/an)") + ch("epargne", "Rendement de l'épargne (%/an)") + ch("hausseLoyers", "Hausse loyers et charges (%/an)") + ch("revente", "Frais de revente (%)"))}
+    <button class="btn-p" style="width:100%;border-radius:.5rem;padding:.5rem 1rem">Comparer</button></form>
+  ${ok ? `<div class="apparition pile4"><div class="grille sm2 g3" style="gap:.75rem">
+      <div class="carte p4 t-sm"><p class="attenue">Mensualité, assurance comprise</p><p class="t-lg moyen num">${M(mens)}</p></div>
+      <div class="carte p4 t-sm"><p class="attenue">Taux d'endettement</p>${endet === null ? `<p class="attenue">Saisissez vos revenus.</p>` : `<p class="t-lg moyen num ${endet > 35 ? "negatif" : ""}">${nf(endet, 1)} %${endet > 35 ? " — au-delà de 35 %" : ""}</p>`}</div></div>
+    <ul class="t-sm pile1" style="list-style:none;padding:0;margin:0">${sc.map((s) => `<li>Prix ${pc(s.p)} : <span class="moyen">${s.rentable ? `acheter devient gagnant à partir de l'année ${s.rentable}` : "pas avant la fin du prêt"}</span></li>`).join("")}</ul>
+    <div class="carte p0 defile-x"><table class="tab serre"><caption class="t-xs attenue" style="text-align:left;padding:.75rem .75rem 0">Écart acheter − louer (positif : acheter est gagnant)</caption>
+      <thead class="fond"><tr><th>Au bout de</th>${sc.map((s) => `<th class="d">Prix ${pc(s.p)}</th>`).join("")}</tr></thead>
+      <tbody>${[3, 5, 10].map((an) => `<tr><td class="attenue">${an} ans</td>${sc.map((s) => { const x = s.lignes[an - 1].ecart; return `<td class="d num ${x > 0 ? "positif" : "negatif"}">${M(x)}</td>`; }).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="t-xs attenue">Estimation, pas un conseil. Hors impôts sur les placements et hors plus-value immobilière. Acheter : valeur du bien moins frais de revente et capital restant dû. Louer : apport placé, plus chaque mois la différence entre le coût du propriétaire et le loyer, placée au rendement de l'épargne.</p></div>` : ""}</div>`;
+}
+const introuvable = () => `<div class="pile">${enTete({ etiquette: "Erreur", titre: "Page introuvable", desc: `<a href="#/tableau-de-bord" class="souligne">Revenir au tableau de bord</a>` })}</div>`;
+
+/* ================================================================== graphiques */
+function ticksY(max) {
+  if (max <= 0) return [0, 1];
+  const brut = max / 4, p = Math.pow(10, Math.floor(Math.log10(brut))), m = brut / p;
+  const pas = (m <= 1 ? 1 : m <= 2 ? 2 : m <= 2.5 ? 2.5 : m <= 5 ? 5 : 10) * p, t = [];
+  for (let v = 0; v <= Math.ceil(max / pas) * pas + 1e-6; v += pas) t.push(v);
+  return t;
+}
+function chemin(P) {
+  const n = P.length; if (n < 2) return "";
+  const dx = [], m = [], t = [];
+  for (let i = 0; i < n - 1; i++) { dx[i] = P[i + 1][0] - P[i][0]; m[i] = (P[i + 1][1] - P[i][1]) / dx[i]; }
+  t[0] = m[0]; t[n - 1] = m[n - 2];
+  for (let i = 1; i < n - 1; i++) t[i] = m[i - 1] * m[i] <= 0 ? 0 : (m[i - 1] + m[i]) / 2;
+  for (let i = 0; i < n - 1; i++) { if (m[i] === 0) { t[i] = 0; t[i + 1] = 0; continue; } const a = t[i] / m[i], b = t[i + 1] / m[i], s = a * a + b * b; if (s > 9) { const k = 3 / Math.sqrt(s); t[i] = k * a * m[i]; t[i + 1] = k * b * m[i]; } }
+  let d = `M${P[0][0]},${P[0][1]}`;
+  for (let i = 0; i < n - 1; i++) { const h = dx[i] / 3; d += ` C${P[i][0] + h},${P[i][1] + h * t[i]} ${P[i + 1][0] - h},${P[i + 1][1] - h * t[i + 1]} ${P[i + 1][0]},${P[i + 1][1]}`; }
+  return d;
+}
+const bulle = document.getElementById("bulle");
+function montrerBulle(html, x, y) { bulle.innerHTML = html; bulle.classList.add("visible"); const r = bulle.getBoundingClientRect(); bulle.style.left = Math.min(x + 14, innerWidth - r.width - 8) + "px"; bulle.style.top = Math.max(8, y - r.height - 10) + "px"; }
+const cacherBulle = () => bulle.classList.remove("visible");
+function dessinerCourbe(el, s) {
+  const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  if (etat.masque) { el.innerHTML = `<div class="masque">Courbe masquée</div>`; return; }
+  const ml = 56, mr = 8, mt = 8, mb = s.legende ? 46 : 24, w = W - ml - mr, h = H - mt - mb, pts = s.points, n = pts.length;
+  const ticks = ticksY(Math.max(...pts.flatMap((p) => s.series.map((x) => p[x.cle])))), top = ticks.at(-1);
+  const X = (i) => ml + (n === 1 ? w / 2 : (i * w) / (n - 1)), Y = (v) => mt + h - (v / top) * h;
+  const fmt = (v) => (s.k || Math.abs(v) >= 10000 ? `${Math.round(v / 1000)}k` : Math.round(v).toLocaleString("fr-FR"));
+  const pasX = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(w / 58))));
+  let svg = `<svg width="${W}" height="${H}" role="img" aria-label="${esc(s.label)}"><defs><linearGradient id="deg${el.dataset.g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" style="stop-color:var(--primary);stop-opacity:.22"/><stop offset="100%" style="stop-color:var(--primary);stop-opacity:0"/></linearGradient></defs>`;
+  ticks.forEach((t) => (svg += `<line class="grid" x1="${ml}" x2="${ml + w}" y1="${Y(t)}" y2="${Y(t)}"/><text class="ax" x="${ml - 8}" y="${Y(t) + 4}" text-anchor="end">${fmt(t)}</text>`));
+  pts.forEach((p, i) => { if (i % pasX === 0 || i === n - 1 && (n - 1) % pasX > pasX / 2) svg += `<text class="ax" x="${X(i)}" y="${mt + h + 17}" text-anchor="${X(i) + 24 > W ? "end" : "middle"}">${p.x}</text>`; });
+  for (const se of s.series) {
+    const P = pts.map((p, i) => [X(i), Y(p[se.cle])]), d = chemin(P);
+    if (s.aire) svg += `<path d="${d} L${X(n - 1)},${Y(0)} L${X(0)},${Y(0)} Z" fill="url(#deg${el.dataset.g})"/>`;
+    svg += `<path d="${d}" fill="none" style="stroke:${se.couleur}" stroke-width="${se.ep}" ${se.tirets ? 'stroke-dasharray="4 3"' : ""}/>`;
+  }
+  svg += `<g class="survol" style="display:none"><line x1="0" x2="0" y1="${mt}" y2="${mt + h}" style="stroke:var(--muted-foreground)" stroke-width="1" stroke-dasharray="3 3"/>${s.series.map((se) => `<circle r="4" style="fill:var(--card);stroke:${se.couleur}" stroke-width="2"/>`).join("")}</g>`;
+  svg += `<rect x="${ml}" y="${mt}" width="${w}" height="${h}" fill="transparent"/></svg>`;
+  el.innerHTML = svg + (s.legende ? `<div class="legende" style="margin-top:-${mb - 22}px">${s.series.map((se) => `<span><i style="background:${se.couleur}"></i><span style="color:${se.couleur}">${se.nom}</span></span>`).join("")}</div>` : "");
+  const g = el.querySelector(".survol"), rect = el.querySelector("rect");
+  rect.addEventListener("mousemove", (e) => {
+    const bx = rect.getBoundingClientRect(), i = Math.max(0, Math.min(n - 1, Math.round(((e.clientX - bx.left) / bx.width) * (n - 1))));
+    g.style.display = ""; g.querySelector("line").setAttribute("transform", `translate(${X(i)},0)`);
+    g.querySelectorAll("circle").forEach((c, j) => { c.setAttribute("cx", X(i)); c.setAttribute("cy", Y(pts[i][s.series[j].cle])); });
+    montrerBulle(`<div class="attenue">${pts[i].x}</div>${s.series.map((se) => `<div class="num" style="color:${se.couleur}">${se.nom} : ${fEUR.format(pts[i][se.cle])}</div>`).join("")}`, e.clientX, e.clientY);
+  });
+  rect.addEventListener("mouseleave", () => { g.style.display = "none"; cacherBulle(); });
+}
+const COULEURS_FLUX = { revenu: "var(--flux-revenu)", total: "var(--flux-revenu)", deficit: "var(--negatif)", depense: "var(--flux-depense)", epargne: "var(--flux-epargne)", reste: "var(--muted-foreground)" };
+function dessinerSankey(el, s) {
+  const W = el.clientWidth, H = el.clientHeight; if (!W || !H) return;
+  if (etat.masque) { el.innerHTML = `<div class="masque">Flux masqués</div>`; return; }
+  const nodes = s.flux.nodes.map((n) => ({ ...n, entree: 0, sortie: 0, oIn: 0, oOut: 0 })), links = s.flux.links;
+  const a3 = nodes.some((n) => n.col === 3), ml = 8, mr = a3 ? 230 : 8, mt = 8, mb = 8, nw = 10, pad = 18;
+  const cols = Math.max(...nodes.map((n) => n.col));
+  links.forEach((l) => { nodes[l.s].sortie += l.v; nodes[l.t].entree += l.v; });
+  nodes.forEach((n) => (n.v = Math.max(n.entree, n.sortie)));
+  let k = Infinity;
+  for (let c = 0; c <= cols; c++) { const ns = nodes.filter((n) => n.col === c); if (ns.length) k = Math.min(k, (H - mt - mb - (ns.length - 1) * pad) / somme(ns.map((n) => n.v))); }
+  for (let c = 0; c <= cols; c++) { let y = mt; nodes.filter((n) => n.col === c).forEach((n) => { n.x = ml + (cols ? (c * (W - ml - mr - nw)) / cols : 0); n.y = y; n.h = n.v * k; y += n.h + pad; }); }
+  const court = (nom) => (nom.length > 22 ? nom.slice(0, 21) + "…" : nom);
+  let svg = `<svg width="${W}" height="${H}">`;
+  for (const l of links) {
+    const a = nodes[l.s], b = nodes[l.t], w = l.v * k, y0 = a.y + a.oOut + w / 2, y1 = b.y + b.oIn + w / 2; a.oOut += w; b.oIn += w;
+    const x0 = a.x + nw, x1 = b.x, cx = (x0 + x1) / 2;
+    svg += `<path class="flux-lien" d="M${x0},${y0} C${cx},${y0} ${cx},${y1} ${x1},${y1}" fill="none" style="stroke:${COULEURS_FLUX[b.role]}" stroke-width="${Math.max(w, 1)}"><title>${esc(a.name)} → ${esc(b.name)} : ${fEUR.format(l.v)}</title></path>`;
+  }
+  for (const n of nodes) {
+    const droite = n.col !== 2, tx = droite ? n.x + nw + 6 : n.x - 6, ty = n.y + n.h / 2, ancre = droite ? "start" : "end";
+    svg += `<rect x="${n.x}" y="${n.y}" width="${nw}" height="${Math.max(n.h, 2)}" rx="2" style="fill:${COULEURS_FLUX[n.role]}"><title>${esc(n.name)} : ${fEUR.format(n.v)}</title></rect>`;
+    svg += n.h >= 26
+      ? `<text class="flux-txt" x="${tx}" y="${ty}" text-anchor="${ancre}"><tspan x="${tx}" dy="-0.2em" font-size="12" font-weight="500">${esc(court(n.name))}</tspan><tspan x="${tx}" dy="1.25em" font-size="11" class="flux-mt">${fEUR.format(n.v)}</tspan></text>`
+      : `<text class="flux-txt" x="${tx}" y="${ty}" dy="0.35em" text-anchor="${ancre}" font-size="12"><tspan font-weight="500">${esc(court(n.name))}</tspan><tspan dx="6" font-size="11" class="flux-mt">${fEUR.format(n.v)}</tspan></text>`;
+  }
+  el.innerHTML = svg + "</svg>";
+}
+const dessinerGraphe = (el) => { const s = graphes[el.dataset.g]; (s.type === "sankey" ? dessinerSankey : dessinerCourbe)(el, s); };
+function dessinerCarte(el) {
+  const c = cartes[el.dataset.carte], W = el.clientWidth, H = el.clientHeight; if (!W) return;
+  const blocs = disposer(c.groupes.map((g) => somme(g.children.map((x) => x.size))), { x: 0, y: 0, w: W, h: H });
+  let html = "";
+  blocs.forEach((b, gi) => {
+    const gr = c.groupes[gi], ent = b.h > 50, inn = { x: b.x + 2, y: b.y + (ent ? 20 : 2), w: Math.max(b.w - 4, 0), h: Math.max(b.h - (ent ? 20 : 2) - 2, 0) };
+    if (ent) html += `<div class="tm-entete" style="left:${b.x}px;top:${b.y + 3}px;width:${b.w}px">${gr.name}</div>`;
+    disposer(gr.children.map((x) => x.size), inn).forEach((r, i) => {
+      const x = gr.children[i], col = couleurVariation(x.variation, c.echelle), lisible = r.w > 56 && r.h > 34;
+      html += `<button type="button" class="tm-case" data-tm="${gi}:${i}" aria-label="${esc(`${x.name}, ${x.enveloppe}, ${pcv(x.variation)}`)}" style="left:${r.x + 1}px;top:${r.y + 1}px;width:${Math.max(r.w - 2, 0)}px;height:${Math.max(r.h - 2, 0)}px;background:${col.fond};color:${col.texte}">${lisible ? `<span class="b gras">${x.name}</span><span class="b num">${pcv(x.variation)}</span>` : ""}</button>`;
+    });
+  });
+  el.innerHTML = html;
+  const detail = document.getElementById("tm-detail-" + el.dataset.carte);
+  let choisie = null;
+  const choisir = (e) => { const b = e.target.closest(".tm-case"); if (!b) return; const [gi, i] = b.dataset.tm.split(":").map(Number), x = c.groupes[gi].children[i];
+    // Souris : le survol a déjà choisi la case, le clic ouvre la fiche. Téléphone : 1er toucher = détail, 2e = fiche.
+    if (e.type === "click" && choisie === x && x.lien) { window.open(x.lien, "_blank", "noopener,noreferrer"); return; }
+    choisie = x;
+    const val = c.valeur === "montant" ? M(x.size) : `${nf(x.size / 1e9, x.size < 1e10 ? 1 : 0)} Md€`;
+    detail.innerHTML = `<span class="moyen">${x.name}</span><span class="attenue"> · ${x.enveloppe} · </span>${val}<span class="${x.variation === null ? "attenue" : x.variation < 0 ? "negatif" : "positif"}"> · ${pcv(x.variation)}</span>${x.lien ? ` · <a href="${x.lien}" target="_blank" rel="noopener noreferrer" class="lien" style="color:var(--primary)">Voir la fiche ↗</a>` : ""}`; };
+  el.addEventListener("mouseover", choisir); el.addEventListener("focusin", choisir); el.addEventListener("click", choisir);
+}
+const tailles = new WeakMap();
+const observateur = typeof ResizeObserver === "function" ? new ResizeObserver((entrees) => {
+  for (const { target: el } of entrees) {
+    const t = `${el.clientWidth}x${el.clientHeight}`;
+    if (tailles.get(el) === t) continue;
+    tailles.set(el, t);
+    if (el.dataset.carte !== undefined) dessinerCarte(el); else dessinerGraphe(el);
+  }
+}) : null;
+function dessiner() {
+  observateur?.disconnect();
+  document.querySelectorAll("[data-g]").forEach((el) => { dessinerGraphe(el); tailles.set(el, `${el.clientWidth}x${el.clientHeight}`); observateur?.observe(el); });
+  document.querySelectorAll("[data-carte]").forEach((el) => { dessinerCarte(el); tailles.set(el, `${el.clientWidth}x${el.clientHeight}`); observateur?.observe(el); });
+}
+let attente; addEventListener("resize", () => { clearTimeout(attente); attente = setTimeout(dessiner, 120); });
+
+/* ================================================================== routeur et actions */
+const page = document.getElementById("page"), lateral = document.getElementById("lateral");
+let cheminPrecedent = "";
+function rendre() {
+  const brut = location.hash.replace(/^#/, "") || "/tableau-de-bord", [chemin, qs] = brut.split("?"), sp = new URLSearchParams(qs || ""), seg = chemin.split("/").filter(Boolean);
+  graphes = []; cartes = []; cacherBulle();
+  const pages = {
+    "tableau-de-bord": () => pTableau(sp), actifs: pActifs, comptes: () => (seg[1] ? pCompte(seg[1], sp) : pActifs()), biens: () => (seg[1] ? pBien(seg[1]) : pActifs()),
+    "autres-actifs": () => (seg[1] ? pAutre(seg[1]) : pActifs()), credits: () => (seg[1] === "simulation" ? (seg[2] === "achat-location" ? pAchatLocation(sp) : pComparateur(sp)) : seg[1] ? pCredit(seg[1], sp) : pCredits()),
+    budget: () => pBudget(sp), recurrents: () => pRecurrents(sp), projection: () => pProjection(sp), marches: () => pMarches(sp), rapport: () => pRapport(sp), parametres: () => pParametres(sp),
+  };
+  page.innerHTML = (pages[seg[0]] || (() => pTableau(sp)))();
+  const ch = "/" + (seg.join("/") || "tableau-de-bord");
+  lateral.innerHTML = menu(ch);
+  document.body.classList.remove("menu-ouvert");
+  if (document.getElementById("actifs-grille")) majActifs();
+  dessiner();
+  if (sp.get("ancre")) document.getElementById(sp.get("ancre"))?.scrollIntoView();
+  else if (ch !== cheminPrecedent) scrollTo(0, 0);
+  cheminPrecedent = ch;
+  document.title = `${page.querySelector("h1")?.textContent || "Patrimo"} · Patrimo (démo)`;
+}
+let minuteur;
+function toast(t = "Version de démonstration : rien n'est enregistré.") { const el = document.getElementById("toast"); el.textContent = t; el.classList.add("visible"); clearTimeout(minuteur); minuteur = setTimeout(() => el.classList.remove("visible"), 2200); }
+document.addEventListener("click", (e) => {
+  const d = e.target.closest("[data-demo]"); if (d) { e.preventDefault(); d.closest("details")?.removeAttribute("open"); toast(); return; }
+  const an = e.target.closest("[data-ancre]"); if (an) { e.preventDefault(); const cible = document.getElementById(an.dataset.ancre); if (cible) { if (cible.tagName === "DETAILS") cible.open = true; cible.scrollIntoView({ behavior: "smooth" }); } return; }
+  const a = e.target.closest("[data-action]"); if (!a) return;
+  const act = a.dataset.action;
+  if (act === "menu") document.body.classList.toggle("menu-ouvert");
+  else if (act === "theme") { const t = sombre() ? "light" : "dark"; document.documentElement.dataset.theme = t; try { localStorage.setItem("patrimo-demo-theme", t); } catch (er) {} rendre(); }
+  else if (act === "masque") { etat.masque = !etat.masque; try { localStorage.setItem("patrimo-demo-masque", etat.masque ? "1" : "0"); } catch (er) {} rendre(); }
+  else if (act === "imprimer") print();
+  else if (act === "det" || act === "cat") { etat.actifs[act] = a.dataset.val; majActifs(); }
+});
+document.addEventListener("input", (e) => { if (e.target.id === "actifs-q") { etat.actifs.q = e.target.value; majActifs(); } });
+document.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const f = e.target, fd = new FormData(f), t = f.dataset.form;
+  if (t === "projection") location.hash = `#/projection?vue=${f.dataset.vue}&annees=${fd.get("annees")}&epargne=${encodeURIComponent(fd.get("epargne"))}`;
+  else if (t === "comparateur") location.hash = "#/credits/simulation?" + new URLSearchParams([...fd].map(([k, v]) => [k, String(v).replace(",", ".")])).toString();
+  else if (t === "achat-location") location.hash = "#/credits/simulation/achat-location?" + new URLSearchParams([...fd]).toString();
+  else if (t === "simulation") location.hash = `#/credits/${f.dataset.id}?` + new URLSearchParams([...fd]).toString();
+  else if (t === "filtre-tx") { const p = new URLSearchParams({ onglet: "transactions" }); if (fd.get("cat")) p.set("cat", fd.get("cat")); if (fd.get("nc")) p.set("nc", "1"); if (fd.get("dc")) p.set("dc", "1"); location.hash = `#/comptes/${f.dataset.id}?${p}`; }
+  else toast();
+});
+addEventListener("hashchange", rendre);
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", () => { if (!document.documentElement.dataset.theme) rendre(); });
+rendre();
+</script>
+</body>
+</html>
