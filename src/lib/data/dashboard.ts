@@ -57,7 +57,7 @@ export type NetWorthSnapshot = {
 // l'archivage (setAccountActive), ils comptent donc pour leur vraie valeur
 // avant cette date et pour 0 après. Les exclure retirait leur argent des mois
 // passés et créait de faux gains dans la courbe et les écarts.
-const chargerPatrimoine = cache(async (filter: OwnerFilter) => {
+export const chargerPatrimoine = cache(async (filter: OwnerFilter) => {
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
   const [accounts, loans, properties, otherAssets, parts] = await Promise.all([

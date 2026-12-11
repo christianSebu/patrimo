@@ -730,6 +730,12 @@ model ReglagesAlertes {
   consentements       Boolean @default(true)
   synchroEchec        Boolean @default(true)
   virementsRecus      Boolean @default(true)
+  // Seuils de la page Diversification (#48), en % du patrimoine brut.
+  seuilLigne          Int     @default(20)
+  seuilBien           Int     @default(50)
+  seuilEtablissement  Int     @default(50)
+  seuilImmobilier     Int     @default(60)
+  seuilNonLiquide     Int     @default(70)
 }
 
 // Alertes déjà envoyées, pour ne jamais répéter la même (clé du type

@@ -47,6 +47,13 @@ const ICONES = {
       <path d="M15 8.5h5.5V14" />
     </>
   ),
+  diversification: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 3.5V12l6 6" />
+      <path d="M12 12H3.5" />
+    </>
+  ),
   marches: (
     <>
       <rect x="3.5" y="3.5" width="10" height="17" rx="1.5" />
@@ -86,6 +93,7 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/tableau-de-bord", label: "Tableau de bord", icon: "tableau" },
   { href: "/actifs", label: "Actifs", icon: "actifs", alsoActiveOn: ["/comptes", "/biens", "/autres-actifs"] },
   { href: "/credits", label: "Passif", icon: "passif" },
+  { href: "/diversification", label: "Diversification", icon: "diversification" },
   { href: "/budget", label: "Budget", icon: "budget" },
   { href: "/recurrents", label: "Récurrents", icon: "recurrents" },
   { href: "/projection", label: "Projection", icon: "projection" },
