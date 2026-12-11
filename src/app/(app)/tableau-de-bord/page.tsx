@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OngletsTableauDeBord } from "./onglets";
 import type { CSSProperties } from "react";
 import { lireVue, optionsVues } from "@/lib/vues";
 import type { ReactNode } from "react";
@@ -126,6 +127,7 @@ export default async function Home({
           options={FILTERS.map((f) => ({ href: `/tableau-de-bord?vue=${f.value}`, label: f.label, actif: filter === f.value }))}
         />
       </EnTete>
+      <OngletsTableauDeBord actif="tableau" vue={filter} />
 
       {(staleWarnings.length > 0 || connectionsNeedingAttention.length > 0) && (
         <div className="apparition space-y-1.5 rounded-2xl border border-alerte/35 bg-alerte/10 px-4 py-2.5 text-sm text-alerte">

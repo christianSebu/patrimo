@@ -9,6 +9,7 @@ import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { BoutonImprimer } from "./bouton-imprimer";
+import { OngletsTableauDeBord } from "../tableau-de-bord/onglets";
 import { getFraisBancaires } from "@/lib/data/frais-bancaires";
 
 function Ligne({ label, children, fort }: { label: string; children: React.ReactNode; fort?: boolean }) {
@@ -108,6 +109,7 @@ export default async function RapportPage({
           <BoutonImprimer />
         </div>
       </EnTete>
+      <OngletsTableauDeBord actif="rapport" vue={filter} />
 
       <div className="flex items-center gap-2 print:hidden">
         <Link href={lien({ annee: annee - 1 })} aria-label="Année précédente" className="rounded-full border border-input px-3 py-1 text-sm transition-colors hover:bg-muted">

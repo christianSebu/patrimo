@@ -674,12 +674,11 @@ const ICONES = {
   diversification: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/><path d="M12 12H3.5"/>',
   marches: '<rect x="3.5" y="3.5" width="10" height="17" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/>',
   parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
-  rapport: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.5 12.5h5M9.5 16h5"/>',
 };
 const NAV = [
-  ["/tableau-de-bord", "Tableau de bord", "tableau"], ["/actifs", "Actifs", "actifs", ["/comptes", "/biens", "/autres-actifs"]],
+  ["/tableau-de-bord", "Tableau de bord", "tableau", ["/rapport"]], ["/actifs", "Actifs", "actifs", ["/comptes", "/biens", "/autres-actifs"]],
   ["/credits", "Passif", "passif"], ["/diversification", "Diversification", "diversification"], ["/budget", "Budget", "budget"],
-  ["/projection", "Projection", "projection"], ["/marches", "Marchés", "marches"], ["/rapport", "Rapport annuel", "rapport"],
+  ["/projection", "Projection", "projection"], ["/marches", "Marchés", "marches"],
 ];
 const svgIcone = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
 const sombre = () => { const t = document.documentElement.dataset.theme; return t ? t === "dark" : matchMedia("(prefers-color-scheme: dark)").matches; };
@@ -802,6 +801,8 @@ function pDiversification(sp) {
   </div>`;
 }
 
+// Le rapport annuel est le deuxième onglet du tableau de bord.
+const ongletsTableau = (f, actif) => `<div class="no-print">${selecteur("Sections du tableau de bord", [{ href: `#/tableau-de-bord?vue=${f}`, label: "Tableau de bord", actif: actif === "tableau" }, { href: `#/rapport?vue=${f}`, label: "Rapport annuel", actif: actif === "rapport" }])}</div>`;
 function pTableau(sp) {
   const f = filtre(sp, "CONSOLIDE"), b = bilan(f), h = histo(f), n = h.length;
   const bp = bilan("PERSONNEL"), bpro = bilan("PROFESSIONNEL"), s = sante(f), p = perfPlacements(f);
@@ -814,7 +815,7 @@ function pTableau(sp) {
       <div class="flex wrap aic jsb g3"><span>Consentement Crédit Mutuel — expire dans 12 jour(s)</span>${demo("Reconnecter", "mini-bouton")}</div>
       <div>À valoriser : <a href="#/comptes/per" class="souligne">PER Linxea Spirit</a> (depuis le ${fDate.format(D("2026-09-02"))})</div></div>` : "";
   return `<div class="pile">
-  ${enTete({ etiquette: `Vue d'ensemble · ${fJour.format(AUJ)}`, titre: "Tableau de bord", droite: selFiltre((k) => `#/tableau-de-bord?vue=${k}`, f) })}
+  ${enTete({ etiquette: `Vue d'ensemble · ${fJour.format(AUJ)}`, titre: "Tableau de bord", droite: selFiltre((k) => `#/tableau-de-bord?vue=${k}`, f) })}${ongletsTableau(f, "tableau")}
   ${alertes}
   <div class="grille xl12">
     ${carte(`${titre("Patrimoine net")}<div class="t-4xl sm-5xl gras serre num" style="margin:.25rem 0 1rem">${M(b.net)}</div>
@@ -1254,7 +1255,7 @@ function pRapport(sp) {
   const L = (lab, v, fort) => `<div class="flex aib jsb g3 t-sm ${fort ? "gras" : ""}" style="padding:.375rem 0"><span class="${fort ? "" : "attenue"}">${lab}</span><span class="sh0 droite num">${v}</span></div>`;
   const lien = (ch = {}) => `#/rapport?vue=${ch.vue || f}&annee=${ch.an || an}`;
   return `<div class="pile">${enTete({ etiquette: `Rapport annuel · ${FILTRES.find(([k]) => k === f)[1]}`, titre: `Bilan ${an}`, desc: enCours ? `Année en cours : du 1er janvier au ${fDate.format(AUJ)}.` : `Du 1er janvier au 31 décembre ${an}.`,
-    droite: `<div class="flex wrap aic g3 no-print">${selFiltre((k) => lien({ vue: k }), f)}<button type="button" class="btn" data-action="imprimer">Imprimer ou enregistrer en PDF</button></div>` })}
+    droite: `<div class="flex wrap aic g3 no-print">${selFiltre((k) => lien({ vue: k }), f)}<button type="button" class="btn" data-action="imprimer">Imprimer ou enregistrer en PDF</button></div>` })}${ongletsTableau(f, "rapport")}
   <div class="flex aic g2 no-print">${an === 2026 ? `<a href="${lien({ an: 2025 })}" class="btn" style="padding:.25rem .75rem" aria-label="Année précédente">←</a>` : ""}<span class="t-lg gras centre" style="min-width:4rem">${an}</span>${an === 2025 ? `<a href="${lien({ an: 2026 })}" class="btn" style="padding:.25rem .75rem" aria-label="Année suivante">→</a>` : ""}</div>
   <div class="grille xl2">
     ${carte(`${titre("Patrimoine net")}<div class="mt2 liste">${L("Au 1er janvier", M(debut))}${L(enCours ? `Au ${fDate.format(AUJ)}` : "Au 31 décembre", M(fin))}${L("Évolution", `<span class="${evol < 0 ? "negatif" : "positif"}">${sg(evol)}${M(evol)}</span>`, true)}</div>

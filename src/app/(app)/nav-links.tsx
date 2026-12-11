@@ -53,13 +53,6 @@ const ICONES = {
       <rect x="13.5" y="12.5" width="7" height="8" rx="1.5" />
     </>
   ),
-  rapport: (
-    <>
-      <path d="M6.5 3.5h8l4 4v13h-12z" />
-      <path d="M14.5 3.5v4h4" />
-      <path d="M9.5 12.5h5M9.5 16h5" />
-    </>
-  ),
 };
 
 function Icone({ nom }: { nom: keyof typeof ICONES }) {
@@ -82,14 +75,13 @@ function Icone({ nom }: { nom: keyof typeof ICONES }) {
 }
 
 const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoActiveOn?: string[] }[] = [
-  { href: "/tableau-de-bord", label: "Tableau de bord", icon: "tableau" },
+  { href: "/tableau-de-bord", label: "Tableau de bord", icon: "tableau", alsoActiveOn: ["/rapport"] },
   { href: "/actifs", label: "Actifs", icon: "actifs", alsoActiveOn: ["/comptes", "/biens", "/autres-actifs"] },
   { href: "/credits", label: "Passif", icon: "passif" },
   { href: "/diversification", label: "Diversification", icon: "diversification" },
   { href: "/budget", label: "Budget", icon: "budget" },
   { href: "/projection", label: "Projection", icon: "projection" },
   { href: "/marches", label: "Marchés", icon: "marches" },
-  { href: "/rapport", label: "Rapport annuel", icon: "rapport" },
 ];
 
 // Liens du menu : barre latérale du grand écran et menu dépliant du téléphone.
