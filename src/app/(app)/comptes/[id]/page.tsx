@@ -1,5 +1,8 @@
 import { ChampDetenteur } from "@/components/champ-detenteur";
 import { ImportReleve } from "@/components/import-releve";
+import { ImportPositions } from "@/components/import-positions";
+import { listerImportsPositions, TYPES_IMPORT_POSITIONS } from "@/lib/data/import-positions";
+import { validerReglagesPositions } from "@/lib/import-csv/positions";
 import { listerImports } from "@/lib/data/import-releve";
 import { validerReglages } from "@/lib/import-csv/reglages";
 import { annulerImportAction } from "./import-actions";
@@ -129,6 +132,9 @@ export default async function CompteDetailPage({
         ])
       : [[], []];
   const imports = onglet === "transactions" && importable ? await listerImports(account.id) : [];
+  // Import CSV des positions (#50).
+  const positionsImportables = onglet === "apercu" && account.feedMode === "MANUAL" && TYPES_IMPORT_POSITIONS.includes(account.accountType);
+  const importsPositions = positionsImportables ? await listerImportsPositions(account.id) : [];
 
   const mergeCandidates =
     onglet === "parametres" && account.feedMode === "MANUAL" && !isCrypto
@@ -431,6 +437,14 @@ export default async function CompteDetailPage({
                 </table>
               </div>
               </>
+            )}
+
+            {positionsImportables && (
+              <ImportPositions
+                accountId={account.id}
+                reglagesMemorises={validerReglagesPositions(account.importPositions)}
+                dernierImport={importsPositions[0] ?? null}
+              />
             )}
 
             <form action={boundAddPosition} className="flex flex-wrap items-end gap-2">

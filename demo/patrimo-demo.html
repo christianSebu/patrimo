@@ -981,6 +981,11 @@ function positionsCompte(c) {
     <td class="d num ${pv === null ? "attenue" : pv < 0 ? "negatif" : "positif"}">${pv === null ? "—" : `${sg(pv)}${M(pv)}<span class="t-xs" style="display:block">${sg(pc)}${nf(pc)} %</span>`}</td>
     <td class="d">${demo("✕", "btn-s")}</td></tr>`; }).join("")}</tbody></table></div>
   ${fe ? `<div class="carte p3 flex aic jsb g3 t-sm" style="padding:.75rem 1rem"><span>${fe.label}<span class="t-xs attenue"> · fonds en euros, sans cotation</span></span>${M(fe.valeur, "moyen")}</div>` : ""}
+  <details class="carte p3"><summary class="t-sm moyen">Importer les positions (CSV)</summary><div class="pile2 mt3">
+    <p class="t-xs attenue">Export du portefeuille de ta banque ou de ton assureur. Colonnes devinées puis corrigeables (libellé, ISIN, quantité, cours, valeur, PRU, date), lignes rapprochées par ISIN sinon par libellé, poche espèces jamais touchée. Aperçu avant import, et le dernier import s'annule d'un clic.</p>
+    <input type="file" class="t-sm" disabled aria-label="Portefeuille CSV">
+    <p class="t-sm"><strong>0 nouvelle</strong> · ${c.positions.length} mise(s) à jour · 0 retirée · total après import ${M(valeurCompte(c))}</p>
+    <div>${demo("Importer", "btn-p")}</div></div></details>
   <form class="flex wrap aie g2" data-form="demo"><div><label class="lbl-xs">ISIN</label><input class="champ petit w36" placeholder="IE00B4L5Y983"></div><div><label class="lbl-xs">Libellé</label><input class="champ petit w40" placeholder="iShares MSCI World"></div>
   <div><label class="lbl-xs">Quantité</label><input class="champ petit w24" placeholder="12"></div><div><label class="lbl-xs">PRU <span class="normal attenue">(facultatif)</span></label><input class="champ petit w24" placeholder="98,50"></div><button class="btn carre">+ Ajouter</button></form>
   <p class="t-xs attenue">Prix récupéré automatiquement sur Boursorama à partir de l'ISIN (cotation en euros) — pas de DSP2 disponible pour le détail des lignes PEA/assurance-vie/PER. Quantité et PRU (prix de revient unitaire, sur le relevé de ta banque) modifiables dans le tableau, validés par OK. Sans PRU, aucune plus-value n'est affichée pour la ligne.</p>

@@ -259,6 +259,9 @@ model Account {
   // Import CSV (#37) : derniers réglages de correspondance des colonnes.
   importCsv        Json?
   importsReleve    ImportReleve[]
+  // Import CSV des positions (#50) : réglages mémorisés et historique (annulation).
+  importPositions     Json?
+  importsPortefeuille ImportPortefeuille[]
   holdings         Holding[]
   loans            Loan[]
 
@@ -753,4 +756,19 @@ model CompositionValeur {
   pays     Json     @default("[]")
   secteurs Json     @default("[]")
   majLe    DateTime @default(now())
+}
+
+// Import CSV des positions d'un compte (#50). `etat` garde ce qu'il faut pour
+// l'annuler : positions créées, état d'avant des positions modifiées ou
+// retirées, solde d'avant si le solde a été mis à jour.
+model ImportPortefeuille {
+  id         String   @id @default(cuid())
+  accountId  String
+  account    Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  nomFichier String
+  nbLignes   Int
+  etat       Json
+  createdAt  DateTime @default(now())
+
+  @@index([accountId, createdAt])
 }

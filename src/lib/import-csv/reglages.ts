@@ -49,9 +49,9 @@ export function lireMontant(valeur: string): number | null {
   return /^[+-]?\d+(\.\d+)?$/.test(v) ? Number(v) : null;
 }
 
-const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+export const normaliser = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 
-function colonne(entetes: string[], candidats: string[], prefixe?: string): number {
+export function colonne(entetes: string[], candidats: string[], prefixe?: string): number {
   const n = entetes.map(normaliser);
   for (const c of candidats) {
     const i = n.indexOf(c);
@@ -60,17 +60,22 @@ function colonne(entetes: string[], candidats: string[], prefixe?: string): numb
   return prefixe ? n.findIndex((e) => e.startsWith(prefixe)) : -1;
 }
 
-export function detecterReglages(texte: string): { reglages: Reglages; entetes: string[] } {
+// En-tête : première ligne au nombre de champs le plus fréquent, avec au
+// moins deux cellules remplies (les banques ajoutent des lignes de
+// présentation avant le tableau, parfois complétées de séparateurs vides).
+// Partagé avec l'import des positions (#50).
+export function trouverEntete(texte: string) {
   const separateur = detecterSeparateur(texte);
   const lignes = lireCsv(texte, separateur);
-  // En-tête : première ligne au nombre de champs le plus fréquent (les
-  // banques ajoutent des lignes de présentation avant le tableau).
   const frequences = new Map<number, number>();
   for (const l of lignes) if (l.length >= 3) frequences.set(l.length, (frequences.get(l.length) ?? 0) + 1);
   const largeur = [...frequences].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
-  const lignesIgnorees = Math.max(0, lignes.findIndex((l) => l.length === largeur));
-  const entetes = lignes[lignesIgnorees] ?? [];
-  const donnees = lignes.slice(lignesIgnorees + 1);
+  const lignesIgnorees = Math.max(0, lignes.findIndex((l) => l.length === largeur && l.filter((c) => c.trim()).length >= 2));
+  return { separateur, lignesIgnorees, entetes: lignes[lignesIgnorees] ?? [], donnees: lignes.slice(lignesIgnorees + 1) };
+}
+
+export function detecterReglages(texte: string): { reglages: Reglages; entetes: string[] } {
+  const { separateur, lignesIgnorees, entetes, donnees } = trouverEntete(texte);
 
   const colDate = Math.max(0, colonne(entetes, ["date", "date operation", "date comptable", "booking date", "date de l'operation"], "date"));
   const colLibelle = Math.max(0, colonne(entetes, ["libelle", "description", "label", "operation", "details", "libelle operation"], "libelle"));
