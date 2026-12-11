@@ -669,13 +669,14 @@ const ICONES = {
   budget: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12h8.5"/>',
   recurrents: '<path d="M17 3 20.5 6.5 17 10"/><path d="M3.5 11.5v-2a3 3 0 0 1 3-3h14"/><path d="M7 21 3.5 17.5 7 14"/><path d="M20.5 12.5v2a3 3 0 0 1-3 3h-14"/>',
   projection: '<path d="m3.5 17.5 6-6 4 4 7-7"/><path d="M15 8.5h5.5V14"/>',
+  diversification: '<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5V12l6 6"/><path d="M12 12H3.5"/>',
   marches: '<rect x="3.5" y="3.5" width="10" height="17" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="9" rx="1.5"/><rect x="13.5" y="12.5" width="7" height="8" rx="1.5"/>',
   parametres: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5v2.2M12 18.3v2.2M3.5 12h2.2M18.3 12h2.2M6 6l1.6 1.6M16.4 16.4 18 18M6 18l1.6-1.6M16.4 7.6 18 6"/>',
   rapport: '<path d="M6.5 3.5h8l4 4v13h-12z"/><path d="M14.5 3.5v4h4"/><path d="M9.5 12.5h5M9.5 16h5"/>',
 };
 const NAV = [
   ["/tableau-de-bord", "Tableau de bord", "tableau"], ["/actifs", "Actifs", "actifs", ["/comptes", "/biens", "/autres-actifs"]],
-  ["/credits", "Passif", "passif"], ["/budget", "Budget", "budget"], ["/recurrents", "Récurrents", "recurrents"],
+  ["/credits", "Passif", "passif"], ["/diversification", "Diversification", "diversification"], ["/budget", "Budget", "budget"], ["/recurrents", "Récurrents", "recurrents"],
   ["/projection", "Projection", "projection"], ["/marches", "Marchés", "marches"], ["/rapport", "Rapport annuel", "rapport"],
 ];
 const svgIcone = (n) => `<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICONES[n]}</svg>`;
@@ -701,13 +702,110 @@ function menu(chemin) {
 }
 
 /* ================================================================== pages */
+/* ---------------------------------------------------------------- diversification (#48) */
+// Composition fictive des fonds de la démo (pays et secteurs, en % ; le reste va dans « Autres »).
+const COMPOSITIONS = {
+  FR0010756098: { pays: [["États-Unis", 70.4], ["Japon", 5.7], ["Royaume-Uni", 3.6], ["Canada", 3.3], ["France", 2.9], ["Suisse", 2.5]], secteurs: [["Technologie", 26.8], ["Finance", 15.9], ["Santé", 10.6], ["Industrie", 10.4], ["Consommation cyclique", 10.1]] },
+  IE00B4L5Y983: { pays: [["États-Unis", 71.2], ["Japon", 5.5], ["Royaume-Uni", 3.4], ["Canada", 3.1], ["France", 2.8]], secteurs: [["Technologie", 27.4], ["Finance", 15.6], ["Santé", 10.9], ["Industrie", 10.2]] },
+  FR0000284689: { pays: [["États-Unis", 57.8], ["Japon", 9.1], ["France", 6.2], ["Pays-Bas", 5.4], ["Danemark", 4.1]], secteurs: [["Technologie", 30.2], ["Santé", 21.7], ["Industrie", 13.9], ["Consommation", 11.3]] },
+};
+const PAYS_ISIN = { FR: "France", US: "États-Unis", NL: "Pays-Bas", DE: "Allemagne", IE: "Irlande", LU: "Luxembourg" };
+const SEUILS_DIV = { ligne: 20, bien: 50, etablissement: 50, immobilier: 60, nonLiquide: 70 };
+const DEPOTS_ORD = ["COMPTE_COURANT", "LIVRET_BANCAIRE", "COMPTE_COURANT_SOCIETE"], DEPOTS_REG = ["LIVRET_A", "LDDS", "LEP"];
+
+function diversification(f) {
+  const comptes = COMPTES.filter(dans(f)).map((c) => ({
+    c, valeur: valeurCompte(c),
+    lignes: c.type === "CRYPTO" ? [{ nom: c.label, valeur: valeurCompte(c), immobilier: false, position: true, crypto: true }]
+      : (c.positions || []).map((p) => ({ nom: p.label, isin: p.isin, valeur: valeurLigne(p), immobilier: p.classe === "IMMOBILIER", position: !!p.isin, crypto: false })),
+  }));
+  const biens = BIENS.filter(dans(f)).map((b) => ({ nom: b.label, valeur: b.valeur }));
+  const autres = AUTRES.filter(dans(f)).map((a) => ({ nom: a.label, valeur: a.valeur }));
+  const total = r2(somme(comptes.map((x) => x.valeur)) + somme(biens.map((b) => b.valeur)) + somme(autres.map((a) => a.valeur)));
+  const part = (v) => (total > 0 ? r2((v / total) * 100) : null);
+  const constat = (x, seuil) => (x ? { ...x, part: part(x.valeur), depasse: part(x.valeur) > seuil } : null);
+  const plusGros = (l) => l.reduce((m, x) => (!m || x.valeur > m.valeur ? x : m), null);
+  const lignes = comparesLignes(comptes);
+  const etab = {};
+  for (const x of comptes) etab[x.c.inst] = (etab[x.c.inst] || 0) + x.valeur;
+  const immo = [...biens, ...lignes.filter((l) => l.immobilier)], nonLiq = [...biens, ...autres, ...lignes.filter((l) => l.immobilier)];
+  const bloc = (d, seuil) => { const v = r2(somme(d.map((x) => x.valeur))); return { valeur: v, part: part(v), depasse: part(v) > seuil, detail: d }; };
+  const depots = {};
+  for (const x of comptes) {
+    const reg = DEPOTS_REG.includes(x.c.type); if (!reg && !DEPOTS_ORD.includes(x.c.type)) continue;
+    const k = x.c.det + "|" + x.c.inst, d = (depots[k] ||= { deposant: x.c.det === "perso" ? "Personnel" : DET[x.c.det].nom, etab: x.c.inst, ord: 0, reg: 0 });
+    if (reg) d.reg += x.valeur; else d.ord += x.valeur;
+  }
+  return {
+    total,
+    ligne: constat(plusGros(lignes.filter((l) => l.position)), SEUILS_DIV.ligne),
+    bien: constat(plusGros(biens), SEUILS_DIV.bien),
+    etabs: Object.entries(etab).map(([nom, valeur]) => constat({ nom, valeur }, SEUILS_DIV.etablissement)).sort((a, b) => b.valeur - a.valeur),
+    immo: bloc(immo, SEUILS_DIV.immobilier), nonLiq: bloc(nonLiq, SEUILS_DIV.nonLiquide),
+    depots: Object.values(depots).map((d) => ({ ...d, depasse: d.ord > 100000 || d.reg > 100000 })),
+    repartition: repartitionGeo(lignes.filter((l) => l.position)),
+  };
+}
+const comparesLignes = (comptes) => comptes.flatMap((x) => x.lignes);
+
+// Pays et secteurs des placements cotés : fonds éclatés selon leur composition, actions par ISIN, crypto à part.
+function repartitionGeo(positions) {
+  const pays = {}, secteurs = {}, nr = [];
+  const ajout = (m, k, v) => { if (v > 0) m[k] = (m[k] || 0) + v; };
+  const eclater = (m, parts, v, autres) => { if (!parts.length) return ajout(m, "Non renseigné", v); for (const [n, p] of parts) ajout(m, n, (v * p) / 100); ajout(m, autres, v * (1 - somme(parts.map((p) => p[1])) / 100)); };
+  for (const p of positions) {
+    if (p.crypto) { ajout(pays, "Crypto (sans pays)", p.valeur); ajout(secteurs, "Crypto", p.valeur); continue; }
+    const c = COMPOSITIONS[p.isin];
+    if (c) { eclater(pays, c.pays, p.valeur, "Autres pays"); eclater(secteurs, c.secteurs, p.valeur, "Autres secteurs"); }
+    else if (PAYS_ISIN[p.isin.slice(0, 2)]) { ajout(pays, PAYS_ISIN[p.isin.slice(0, 2)], p.valeur); ajout(secteurs, "Non renseigné", p.valeur); }
+    else { ajout(pays, "Non renseigné", p.valeur); ajout(secteurs, "Non renseigné", p.valeur); nr.push(p); }
+  }
+  const total = r2(somme(positions.map((p) => p.valeur)));
+  const rang = (n) => (n === "Non renseigné" ? 2 : n.startsWith("Autres") ? 1 : 0);
+  const liste = (m) => Object.entries(m).map(([nom, v]) => ({ nom, valeur: r2(v), part: total ? r2((v / total) * 100) : null })).sort((a, b) => rang(a.nom) - rang(b.nom) || b.valeur - a.valeur);
+  return { total, pays: liste(pays), secteurs: liste(secteurs), nr };
+}
+
+function pDiversification(sp) {
+  const f = filtre(sp, "CONSOLIDE"), a = diversification(f), r = a.repartition;
+  const pct = (p) => (p === null ? "—" : `${nf(p, 1)} %`);
+  const jauge = (p, seuil, dep) => `<div style="position:relative;margin-top:.5rem" aria-hidden="true"><div class="barre-fond"><div class="barre-pleine" style="width:${Math.min(Math.max(p || 0, 0), 100)}%;${dep ? "background:var(--alerte)" : ""}"></div></div><div style="position:absolute;top:-4px;left:calc(${seuil}% - 1px);width:2px;height:14px;border-radius:2px;background:var(--foreground);opacity:.4"></div></div>`;
+  const signal = (dep, seuil) => (dep ? `<span class="t-xs alerte moyen">▲ au-delà de ${seuil} %</span>` : `<span class="t-xs attenue">seuil ${seuil} %</span>`);
+  const chiffre = (t, p, seuil, dep, sous) => carte(`${titre(t)}<div class="t-2xl gras serre num ${dep ? "alerte" : ""}" style="margin-top:.25rem">${pct(p)}</div>${jauge(p, seuil, dep)}<div class="flex wrap aib jsb g2 mt2 t-xs attenue"><span class="tronque">${sous}</span>${signal(dep, seuil)}</div>`);
+  const ligneC = (t, c, seuil) => `<div style="padding:.75rem 0"><div class="flex wrap aib jsb g3"><span class="t-xs attenue">${t}</span>${c ? signal(c.depasse, seuil) : ""}</div>${c ? `<div class="flex wrap aib jsb g3 t-sm mt1"><span class="tronque moyen">${c.nom}</span><span class="num">${M(c.valeur)} <span class="attenue">· ${pct(c.part)}</span></span></div>${jauge(c.part, seuil, c.depasse)}` : `<div class="t-sm attenue">Aucun</div>`}</div>`;
+  const parts = (t, l) => { const max = Math.max(...l.map((x) => x.part || 0), 1);
+    return `<div class="min0"><h3 class="t-xs attenue moyen">${t}</h3>${l.slice(0, 12).map((x) => { const gris = x.nom === "Non renseigné" || x.nom.startsWith("Autres");
+      return `<div style="padding:.375rem 0"><div class="flex aib jsb g3 t-sm"><span class="tronque ${gris ? "attenue" : ""}">${x.nom}</span><span class="sh0 num">${pct(x.part)} <span class="t-xs attenue">· ${M(x.valeur)}</span></span></div><div class="barre-fond mt1"><div class="barre-pleine" style="width:${((x.part || 0) / max) * 100}%;${gris ? "background:var(--muted-foreground);opacity:.4" : ""}"></div></div></div>`; }).join("")}</div>`; };
+  const premier = a.etabs[0], auDela = a.depots.filter((d) => d.depasse).length;
+  return `<div class="pile">
+  ${enTete({ etiquette: "Patrimoine", titre: "Diversification", desc: "Des constats chiffrés sur la concentration de ton patrimoine, sans conseil d'achat ni de vente." })}
+  ${selFiltre((k) => `#/diversification?vue=${k}`, f)}
+  <p class="t-xs attenue">Parts du patrimoine brut (${M(a.total)}), quotes-parts de détention appliquées.</p>
+  <div class="grille sm2 xl4">
+    ${chiffre("Immobilier", a.immo.part, SEUILS_DIV.immobilier, a.immo.depasse, "biens et SCPI")}
+    ${chiffre("Non liquide", a.nonLiq.part, SEUILS_DIV.nonLiquide, a.nonLiq.depasse, "biens, autres actifs, SCPI")}
+    ${chiffre("Premier établissement", premier ? premier.part : null, SEUILS_DIV.etablissement, premier ? premier.depasse : false, premier ? premier.nom : "aucun")}
+    ${carte(`${titre("Garantie des dépôts")}<div class="t-2xl gras serre ${auDela ? "alerte" : ""}" style="margin-top:.25rem">${a.depots.length === 0 ? "—" : auDela ? `${auDela} au-delà sur ${a.depots.length}` : "Tout est couvert"}</div><p class="mt2 t-xs attenue">Plafond de 100 000 € par déposant et par banque</p>`)}
+  </div>
+  <div class="grille xl2" style="align-items:start">
+    ${carte(`${titre("Concentration")}<div class="liste">${ligneC("Plus grosse ligne de placement", a.ligne, SEUILS_DIV.ligne)}${ligneC("Plus gros bien immobilier", a.bien, SEUILS_DIV.bien)}</div>`)}
+    ${carte(`${titre("Par établissement")}<div class="liste">${a.etabs.map((e) => `<div style="padding:.625rem 0"><div class="flex wrap aib jsb g3 t-sm"><span class="tronque">${e.nom}</span><span class="num">${M(e.valeur)} <span class="attenue">· ${pct(e.part)}</span></span></div>${jauge(e.part, SEUILS_DIV.etablissement, e.depasse)}</div>`).join("")}</div>`)}
+  </div>
+  ${carte(`<div class="flex wrap aic jsb g3">${titre("Répartition des placements cotés")}${demo("Mettre à jour", "mini-bouton")}</div>
+    <p class="mt1 t-xs attenue">${M(r.total)} de placements (ETF, fonds, actions, crypto), en regardant à l'intérieur des ETF et des fonds. Les 10 premiers pays et secteurs de chaque fonds, le reste dans « Autres ».</p>
+    <div class="grille xl2 mt3">${parts("Pays", r.pays)}${parts("Secteurs", r.secteurs)}</div>`)}
+  ${carte(`${titre("Liquidités et garantie des dépôts")}<p class="mt1 t-xs attenue">100 000 € par déposant et par banque ; Livret A, LDDS et LEP ont leur propre plafond de 100 000 €. Une société est un déposant distinct.</p>
+    <div style="overflow-x:auto" class="mt3"><table class="tab" style="min-width:32rem"><thead><tr class="t-xs attenue"><th class="gauche" style="padding:.5rem .75rem .5rem 0">Déposant</th><th class="gauche" style="padding:.5rem .75rem">Banque</th><th class="droite" style="padding:.5rem .75rem">Comptes et livrets</th><th class="droite" style="padding:.5rem .75rem">Livrets réglementés</th><th class="droite" style="padding:.5rem 0">Garantie</th></tr></thead>
+    <tbody>${a.depots.map((d) => `<tr style="border-top:1px solid var(--border)"><td style="padding:.5rem .75rem .5rem 0">${d.deposant}</td><td style="padding:.5rem .75rem">${d.etab}</td><td class="droite num" style="padding:.5rem .75rem">${M(d.ord)}</td><td class="droite num" style="padding:.5rem .75rem">${M(d.reg)}</td><td class="droite t-xs" style="padding:.5rem 0">${d.depasse ? '<span class="alerte moyen">▲ au-delà</span>' : '<span class="attenue">couvert</span>'}</td></tr>`).join("")}</tbody></table></div>`)}
+  </div>`;
+}
+
 function pTableau(sp) {
   const f = filtre(sp, "CONSOLIDE"), b = bilan(f), h = histo(f), n = h.length;
   const bp = bilan("PERSONNEL"), bpro = bilan("PROFESSIONNEL"), s = sante(f), p = perfPlacements(f);
   const variation = (label, v) => `<div class="puce num"><span class="attenue" style="margin-right:.375rem">${label}</span><span class="moyen ${v >= 0 ? "positif" : "negatif"}">${sg(v)}${M(v)}</span></div>`;
   const barres = (lignes) => { const max = Math.max(...lignes.map((l) => l.value), 1);
     return lignes.length ? `<div class="mt3 pile3">${lignes.map((l) => `<div><div class="flex aib jsb g3 t-sm mb1"><span class="tronque attenue">${l.label}</span><span class="sh0">${M(l.value)}</span></div><div class="barre-fond"><div class="barre-pleine" style="width:${Math.max((l.value / max) * 100, 2)}%"></div></div></div>`).join("")}</div>` : `<p class="mt3 t-sm attenue">Aucune donnée</p>`; };
-  const etab = Object.entries(b.etab).sort((a, c) => c[1] - a[1]).map(([k, v]) => ({ label: k, value: v }));
   const env = Object.entries(b.env).filter(([, v]) => v > 0).sort((a, c) => c[1] - a[1]).map(([k, v]) => ({ label: ENVELOPPES[k], value: v }));
   const vide = s.dette === null && s.matelas === null && s.excedent === null;
   const alertes = f !== "PROFESSIONNEL" ? `<div class="apparition encadre-alerte pile1">
@@ -733,8 +831,8 @@ function pTableau(sp) {
         <div style="padding:.625rem 0">${ligneKV("Taux d'endettement", `<span class="gras">${s.dette} %</span>`, "Mensualités des crédits ÷ revenus moyens des 3 derniers mois")}</div>
         <div style="padding:.625rem 0">${ligneKV("Matelas de sécurité", `<span class="gras">${nf(s.matelas, 1)} mois</span>`, "Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois")}</div>
         <div style="padding-top:.625rem">${ligneKV("Excédent du mois", M(s.excedent, `gras ${s.excedent < 0 ? "negatif" : "positif"}`), "Revenus − dépenses du mois en cours, remboursements déduits")}</div></div>`}`, { ordre: 5, cls: "c4" })}
-    ${carte(`${titre("Par établissement")}${barres(etab)}`, { ordre: 6, cls: "c6" })}
-    ${carte(`${titre("Par enveloppe fiscale")}${barres(env)}`, { ordre: 7, cls: "c6" })}
+    ${carte(`${titre("Par enveloppe fiscale")}${barres(env)}`, { ordre: 6, cls: "c8" })}
+    ${carte(`<div>${titre("Concentration")}<p class="mt2 t-sm">Par établissement, par pays et par secteur, avec la garantie des dépôts.</p></div><span class="mt4 t-sm" style="display:block;color:var(--primary)">Voir la diversification →</span>`, { ordre: 7, cls: "c4", tag: "a", href: `#/diversification?vue=${f}` })}
   </div></div>`;
 }
 
@@ -1380,7 +1478,7 @@ function rendre() {
   const pages = {
     "tableau-de-bord": () => pTableau(sp), actifs: pActifs, comptes: () => (seg[1] ? pCompte(seg[1], sp) : pActifs()), biens: () => (seg[1] ? pBien(seg[1]) : pActifs()),
     "autres-actifs": () => (seg[1] ? pAutre(seg[1]) : pActifs()), credits: () => (seg[1] === "simulation" ? (seg[2] === "achat-location" ? pAchatLocation(sp) : pComparateur(sp)) : seg[1] ? pCredit(seg[1], sp) : pCredits()),
-    budget: () => pBudget(sp), recurrents: () => pRecurrents(sp), projection: () => pProjection(sp), marches: () => pMarches(sp), rapport: () => pRapport(sp), parametres: () => pParametres(sp),
+    diversification: () => pDiversification(sp), budget: () => pBudget(sp), recurrents: () => pRecurrents(sp), projection: () => pProjection(sp), marches: () => pMarches(sp), rapport: () => pRapport(sp), parametres: () => pParametres(sp),
   };
   page.innerHTML = (pages[seg[0]] || (() => pTableau(sp)))();
   const ch = "/" + (seg.join("/") || "tableau-de-bord");
