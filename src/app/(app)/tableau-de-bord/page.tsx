@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { lireVue, optionsVues } from "@/lib/vues";
 import type { ReactNode } from "react";
 import {
@@ -110,9 +111,6 @@ export default async function Home({
   ]);
 
   const staleWarnings = staleAccounts.filter((a) => freshnessOf(a.lastValuedAt) !== "vert");
-  const parEtablissement = [...snapshot.byInstitution]
-    .sort((a, b) => b.value - a.value)
-    .map((r) => ({ cle: r.institutionName, label: r.institutionName, value: r.value }));
   const parEnveloppe = [...snapshot.byFiscalEnvelope]
     .filter((r) => r.value > 0)
     .sort((a, b) => b.value - a.value)
@@ -312,15 +310,23 @@ export default async function Home({
           )}
         </Carte>
 
-        <Carte ordre={6} className="xl:col-span-6">
-          <Titre>Par établissement</Titre>
-          <Barres lignes={parEtablissement} />
-        </Carte>
-
-        <Carte ordre={7} className="xl:col-span-6">
+        <Carte ordre={6} className="xl:col-span-8">
           <Titre>Par enveloppe fiscale</Titre>
           <Barres lignes={parEnveloppe} />
         </Carte>
+
+        {/* La répartition par établissement vit sur la page Diversification (parts, seuils, garantie des dépôts). */}
+        <Link
+          href={`/diversification?vue=${filter}`}
+          className="apparition group flex flex-col justify-between rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)] transition-colors hover:border-primary/40 xl:col-span-4"
+          style={{ "--delai": "420ms" } as CSSProperties}
+        >
+          <div>
+            <Titre>Concentration</Titre>
+            <p className="mt-2 text-sm">Par établissement, par pays et par secteur, avec la garantie des dépôts.</p>
+          </div>
+          <span className="mt-4 text-sm text-primary group-hover:underline">Voir la diversification →</span>
+        </Link>
       </div>
     </div>
   );
