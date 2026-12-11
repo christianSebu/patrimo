@@ -1253,10 +1253,23 @@ function pRapport(sp) {
     ${carte(`${titre("Revenus, dépenses et épargne")}<div class="mt2 liste">${L("Revenus", M(a.revenus))}${L("Dépenses", M(a.depenses))}${L("Excédent de trésorerie", `<span class="${excedent < 0 ? "negatif" : "positif"}">${M(excedent)}</span>`, true)}${L("Épargné et investi", M(a.epargne))}${L("Taux d'épargne", taux.reel === null ? "—" : taux.reel + " %")}</div>
       <p class="mt3 t-xs attenue">Comptes de la vie courante uniquement, virements entre tes comptes et transactions mises de côté exclus — comme la page Budget en vue Année.${bud.nonCat.nombre ? ` ${bud.nonCat.nombre} transactions non catégorisées ne sont pas comptées.` : ""}</p>`, { ordre: 1 })}
     ${carte(`${titre("Dépenses par catégorie")}${a.parCategorie.length ? `<div class="mt2 liste">${a.parCategorie.map((c) => L(c.categoryName, `${M(c.value)}<span class="ml2 t-xs attenue" style="display:inline-block;width:3rem">${Math.round((c.value / a.depenses) * 100)} %</span>`)).join("")}</div>` : `<p class="mt2 t-sm attenue">Aucune dépense catégorisée sur l'année.</p>`}`, { ordre: 2 })}
-    ${carte(`${titre("Crédits")}${cr.length ? `<div class="mt2 defile-x"><table class="tab serre num" style="min-width:28rem"><thead><tr><th style="padding-left:0">Crédit</th><th class="d">Reste dû 1er janv.</th><th class="d">Reste dû fin</th><th class="d">Intérêts</th><th class="d">Assurance</th></tr></thead><tbody>
+    ${carte(`${titre("Crédits")}${cr.length ? `<div class="mt2 defile-x"><table class="tab serre num" style="min-width:28rem"><thead><tr><th style="padding-left:0">Crédit</th><th class="d">Dû début</th><th class="d">Dû fin</th><th class="d">Intérêts</th><th class="d">Assurance</th></tr></thead><tbody>
       ${cr.map((c) => `<tr><td style="padding-left:0">${c.label}</td><td class="d">${M(c.resteDebut)}</td><td class="d">${M(c.resteFin)}</td><td class="d">${M(c.interets)}</td><td class="d">${M(c.assurance)}</td></tr>`).join("")}
       <tr class="fort"><td style="padding-left:0">Total</td><td colspan="2"></td><td class="d">${M(r2(somme(cr.map((c) => c.interets))))}</td><td class="d">${M(r2(somme(cr.map((c) => c.assurance))))}</td></tr></tbody></table></div>` : `<p class="mt2 t-sm attenue">Aucun crédit en cours sur l'année.</p>`}
-      <p class="mt3 t-xs attenue">Intérêts et assurance des échéances tombées sur la période, d'après l'échéancier de chaque crédit.</p>`, { ordre: 3 })}</div></div>`;
+      <p class="mt3 t-xs attenue">Intérêts et assurance des échéances tombées sur la période, d'après l'échéancier de chaque crédit.</p>`, { ordre: 3 })}
+    ${(() => {
+      // Frais bancaires (#61) : opérations de la catégorie sur l'année et la précédente, remboursements déduits.
+      const fraisDe = (y) => { const ops = []; for (let m = 0; m < 12; m++) ops.push(...txMois(y, m).filter((t) => t.cat === "frais-bancaires")); return ops; };
+      const ops = fraisDe(an), total = r2(-somme(ops.map((t) => t.montant))), prec = r2(-somme(fraisDe(an - 1).map((t) => t.montant)));
+      const type = (t) => (/COTIS/.test(t.libelle) ? "Cotisations bancaires" : /ZONE EURO/.test(t.libelle) ? "Frais à l'étranger" : "Commissions bancaires");
+      const parType = {}; for (const t of ops) parType[type(t)] = r2((parType[type(t)] || 0) - t.montant);
+      const gestion = COMPTES.filter(dans(f)).filter((c) => c.frais > 0).map((c) => ({ nom: c.label, taux: c.frais, valeur: r2((valeurCompte(c) * c.frais) / 100) }));
+      return carte(`${titre("Frais bancaires")}<div class="mt2 liste">${L(`Total ${an}`, M(total), true)}${L(`Rappel ${an - 1}`, M(prec))}</div>
+        <h3 class="mt3 t-xs attenue moyen">Par banque</h3><div class="liste">${L("Crédit Mutuel", M(total))}</div>
+        <h3 class="mt3 t-xs attenue moyen">Par type</h3><div class="liste">${Object.entries(parType).sort((a, b) => b[1] - a[1]).map(([k, v]) => L(k, M(v))).join("")}</div>
+        ${gestion.length ? `<h3 class="mt3 t-xs attenue moyen">Pour mémoire : frais de gestion des contrats (estimés sur un an)</h3><div class="liste">${gestion.map((g) => L(`${g.nom} · ${nf(g.taux)} %`, M(g.valeur))).join("")}</div>` : ""}
+        <p class="mt3 t-xs attenue">Opérations de la catégorie « Frais bancaires », remboursements déduits. Frais de gestion : pourcentage annuel du contrat × sa valeur actuelle.</p>`, { ordre: 4 });
+    })()}</div></div>`;
 }
 
 /* ---- paramètres ---- */

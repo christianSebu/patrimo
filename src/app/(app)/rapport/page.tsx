@@ -9,6 +9,7 @@ import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { BoutonImprimer } from "./bouton-imprimer";
+import { getFraisBancaires } from "@/lib/data/frais-bancaires";
 
 function Ligne({ label, children, fort }: { label: string; children: React.ReactNode; fort?: boolean }) {
   return (
@@ -41,7 +42,7 @@ export default async function RapportPage({
   const periode = periodeBudget(`${annee}-01`, "annee");
   const ownerIds = await resolveOwnerIds(filter);
 
-  const [patrimoineDebut, patrimoineFin, budget, credits] = await Promise.all([
+  const [patrimoineDebut, patrimoineFin, budget, credits, frais] = await Promise.all([
     getNetWorthSnapshot(filter, debut),
     getNetWorthSnapshot(filter, fin),
     getBudgetOverview(filter, periode),
@@ -56,6 +57,7 @@ export default async function RapportPage({
         schedules: { select: { dueDate: true, interestPart: true, insurancePart: true, remainingAfter: true } },
       },
     }),
+    getFraisBancaires(filter, annee),
   ]);
 
   const { actuel } = budget;
@@ -242,6 +244,48 @@ export default async function RapportPage({
           )}
           <p className="mt-3 text-xs text-muted-foreground">
             Intérêts et assurance des échéances tombées sur la période, d&apos;après l&apos;échéancier de chaque crédit.
+          </p>
+        </Carte>
+
+        <Carte ordre={4} className="break-inside-avoid">
+          <Titre>Frais bancaires</Titre>
+          {frais.resume.total === 0 && frais.resume.precedent === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">Aucun frais bancaire catégorisé sur {annee} ni {annee - 1}.</p>
+          ) : (
+            <>
+              <Ligne label={`Total ${annee}`} fort>
+                <Amount value={frais.resume.total} />
+              </Ligne>
+              <Ligne label={`Rappel ${annee - 1}`}>
+                <Amount value={frais.resume.precedent} />
+              </Ligne>
+              {frais.resume.parEtablissement.length > 0 && <h3 className="mt-3 text-xs font-medium text-muted-foreground">Par banque</h3>}
+              {frais.resume.parEtablissement.map((l) => (
+                <Ligne key={l.nom} label={l.nom}>
+                  <Amount value={l.valeur} />
+                </Ligne>
+              ))}
+              {frais.resume.parType.length > 0 && <h3 className="mt-3 text-xs font-medium text-muted-foreground">Par type</h3>}
+              {frais.resume.parType.map((l) => (
+                <Ligne key={l.nom} label={l.nom}>
+                  <Amount value={l.valeur} />
+                </Ligne>
+              ))}
+            </>
+          )}
+          {frais.gestion.length > 0 && (
+            <>
+              <h3 className="mt-3 text-xs font-medium text-muted-foreground">Pour mémoire : frais de gestion des contrats (estimés sur un an)</h3>
+              {frais.gestion.map((c) => (
+                <Ligne key={c.nom} label={`${c.nom} · ${formatPourcent(c.taux)}`}>
+                  <Amount value={c.valeur} />
+                </Ligne>
+              ))}
+            </>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">
+            Opérations de la catégorie « Frais bancaires », remboursements déduits. Frais de gestion : pourcentage annuel du
+            contrat × sa valeur actuelle, déjà prélevés dans la valeur.
           </p>
         </Carte>
       </div>
