@@ -9,9 +9,10 @@ import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 function getKey(): Buffer {
   const raw = process.env.ENCRYPTION_KEY;
   if (!raw) throw new Error("ENCRYPTION_KEY manquante dans l'environnement.");
-  const key = Buffer.from(raw, "base64");
+  // Base64 (README) ou hexadécimal de 64 caractères (générateur proposé par le bouton Vercel).
+  const key = /^[0-9a-f]{64}$/i.test(raw) ? Buffer.from(raw, "hex") : Buffer.from(raw, "base64");
   if (key.length !== 32) {
-    throw new Error("ENCRYPTION_KEY doit décoder en exactement 32 octets (AES-256) — générer via crypto.randomBytes(32).toString('base64').");
+    throw new Error("ENCRYPTION_KEY doit décoder en exactement 32 octets (AES-256) — générer via crypto.randomBytes(32).toString('base64') ou 64 caractères hexadécimaux.");
   }
   return key;
 }

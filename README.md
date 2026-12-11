@@ -83,6 +83,33 @@ npm run dev    # http://localhost:3000
 La région de `vercel.json` (`lhr1`, Londres) est à rapprocher de celle de la
 base de données.
 
+### Installer sur Vercel en un clic
+
+Sans terminal : un compte [Vercel](https://vercel.com) et un compte GitHub suffisent.
+
+[![Déployer sur Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FchristianSebu%2Fpatrimo&project-name=patrimo&repository-name=patrimo&env=AUTH_ALLOWED_EMAIL,INSTALL_TOKEN,AUTH_SECRET,ENCRYPTION_KEY,CRON_SECRET&envDescription=Votre%20email%2C%20un%20jeton%20d'installation%20de%20votre%20choix%20(16%20caract%C3%A8res%20minimum)%20et%20trois%20cl%C3%A9s%20secr%C3%A8tes%20%3A%20ouvrez%20https%3A%2F%2Fgenerate-secret.vercel.app%2F32%20une%20fois%20par%20cl%C3%A9.&envLink=https%3A%2F%2Fgithub.com%2FchristianSebu%2Fpatrimo%23installer-sur-vercel-en-un-clic&products=%5B%7B%22type%22%3A%22integration%22%2C%22protocol%22%3A%22storage%22%2C%22productSlug%22%3A%22neon%22%2C%22integrationSlug%22%3A%22neon%22%7D%5D&build-command=npm%20run%20build%3Ainstallation)
+
+1. Le bouton copie Patrimo sur votre GitHub et propose de créer la base
+   **Neon** (offre gratuite).
+2. Renseigner les variables demandées :
+   - `AUTH_ALLOWED_EMAIL` : votre email, seul autorisé à se connecter ;
+   - `INSTALL_TOKEN` : un mot de passe d'installation de votre choix
+     (16 caractères minimum), demandé une seule fois à l'étape 4 ;
+   - `AUTH_SECRET`, `ENCRYPTION_KEY`, `CRON_SECRET` : ouvrir
+     https://generate-secret.vercel.app/32 une fois par clé et copier la valeur.
+     **Ne jamais changer `ENCRYPTION_KEY` ensuite** : les IBAN et secrets
+     enregistrés deviendraient illisibles.
+3. Déployer. Les tables et les données initiales sont créées pendant le
+   déploiement.
+4. Ouvrir l'adresse de l'appli : la page **Installation** demande le jeton
+   d'installation, l'email et un mot de passe. Elle disparaît dès que le
+   compte existe.
+
+Banque, emails, Estima et MCP se configurent ensuite dans *Project Settings →
+Environment Variables*. Quand une mise à jour ajoute une migration, la
+commande de build `npm run build:installation` (réglée par le bouton)
+l'applique au déploiement suivant.
+
 ### Installer avec Docker
 
 Pour héberger Patrimo chez soi (serveur, NAS) ou chez un autre hébergeur.
@@ -107,6 +134,10 @@ Puis :
 docker compose up -d                                   # appli, base et tâches planifiées
 docker compose exec app npm run creer-compte -- moi@exemple.fr
 ```
+
+Ou, sans commande : ajouter `INSTALL_TOKEN="…"` (16 caractères minimum) dans
+`.env` avant le premier démarrage, puis créer le compte sur la page
+**Installation** qui s'ouvre à la première visite.
 
 L'appli répond sur http://localhost:3000 (port modifiable avec `PORT` dans
 `.env`). Pour y accéder depuis l'extérieur, la placer derrière un proxy HTTPS
