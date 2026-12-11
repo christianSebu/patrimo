@@ -405,14 +405,14 @@ const CATS = [
   ["logement", "Logement et énergie", "DEPENSE"], ["credits", "Mensualités de crédit", "DEPENSE"], ["courses", "Courses", "DEPENSE"],
   ["restaurants", "Restaurants et sorties", "DEPENSE"], ["transport", "Transport", "DEPENSE"], ["abonnements", "Abonnements", "DEPENSE"],
   ["sante", "Santé", "DEPENSE"], ["loisirs", "Loisirs", "DEPENSE"], ["shopping", "Shopping", "DEPENSE"], ["voyages", "Voyages", "DEPENSE"],
-  ["impots", "Impôts et taxes", "DEPENSE"], ["cadeaux", "Cadeaux", "DEPENSE"], ["assurances", "Assurances", "DEPENSE"],
+  ["impots", "Impôts et taxes", "DEPENSE"], ["cadeaux", "Cadeaux", "DEPENSE"], ["assurances", "Assurances", "DEPENSE"], ["frais-bancaires", "Frais bancaires", "DEPENSE"],
   ["ep-livret", "Livrets", "EPARGNE"], ["ep-pea", "PEA", "EPARGNE"], ["ep-av", "Assurance-vie", "EPARGNE"], ["ep-per", "PER", "EPARGNE"],
   ["virements", "Virements entre mes comptes", "TRANSFERT"],
 ].map(([id, nom, type]) => ({ id, nom, type }));
 const CAT = Object.fromEntries(CATS.map((c) => [c.id, c]));
 // Grandes catégories (sous-catégories regroupées, comme Maison › Logement, Énergie) : servent au diagramme des flux.
 const GROUPES_DEPENSES = { logement: "Maison", assurances: "Maison", courses: "Vie quotidienne", restaurants: "Vie quotidienne", sante: "Vie quotidienne",
-  shopping: "Vie quotidienne", transport: "Transport", credits: "Crédits", loisirs: "Loisirs", voyages: "Loisirs", abonnements: "Loisirs", cadeaux: "Loisirs", impots: "Impôts" };
+  shopping: "Vie quotidienne", transport: "Transport", credits: "Crédits", loisirs: "Loisirs", voyages: "Loisirs", abonnements: "Loisirs", cadeaux: "Loisirs", impots: "Impôts", "frais-bancaires": "Frais bancaires" };
 function fluxBudget(a) {
   const nets = {};
   for (const t of a.details) { const n = (nets[t.cat] ||= { type: t.type, total: 0 }); n.total += t.type === "REVENU" ? t.montant : -t.montant; }
@@ -474,6 +474,9 @@ function txMois(y, m) {
   if (m === 11) add(6, "CB NATURE ET DECOUVERTES", -entre(60, 140), "cadeaux");
   if (m === 4) add(jour(), "CB INTERFLORA", -entre(40, 70), "cadeaux");
   if (m === 0) add(15, "PRLV MAIF HABITATION", -324.6, "assurances");
+  add(5, "COTISATION CARTE VISA PREMIER", -11.25, "frais-bancaires");
+  if (m % 3 === 1) add(2, "FRAIS TENUE DE COMPTE", -6, "frais-bancaires");
+  if ([3, 6, 7].includes(m)) add(jour(), "FRAIS PAIEMENT HORS ZONE EURO", -entre(1.5, 8), "frais-bancaires");
   add(6, "VIR LIVRET A", -300, "ep-livret"); add(8, "VIR PEA BOURSORAMA", -400, "ep-pea");
   add(10, "VIR LINXEA SPIRIT 2", -300, "ep-av"); add(10, "VIR PER LINXEA", -150, "ep-per");
   let res = L;
