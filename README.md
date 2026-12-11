@@ -32,6 +32,24 @@ Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 
 ## Installation
 
+Trois façons d'installer Patrimo :
+
+| | [**Bouton Vercel**](#installer-sur-vercel-en-un-clic) | [**Docker**](#installer-avec-docker) | **Manuelle** (étapes 1 à 5 ci-dessous) |
+|---|---|---|---|
+| Pour qui | Tout le monde, sans terminal | Auto-hébergement (serveur, NAS, autre hébergeur) | Développeurs |
+| Ce qu'il faut | Comptes Vercel et GitHub | Docker | Node.js et une base Postgres (Neon…) |
+| Base de données | Neon, créée par le bouton | Postgres inclus | À créer soi-même |
+| Clés secrètes | À copier depuis le générateur Vercel | Générées toutes seules au premier démarrage | À générer avec une commande |
+| Tables et données initiales | Au déploiement | À chaque démarrage | `prisma migrate deploy` puis `prisma db seed` |
+| Compte | Page « Installation » | Page « Installation » ou commande | `npm run creer-compte` |
+| Tâches planifiées | Crons Vercel | Service `taches` inclus | Crons Vercel si déployé sur Vercel |
+| Accès depuis Internet | Immédiat, en HTTPS | Derrière un proxy HTTPS (Caddy, nginx…) | Selon l'hébergement |
+| Mises à jour | Redéployer : migrations appliquées toutes seules | `git pull` puis `docker compose up -d --build` | `prisma migrate deploy` à la main |
+
+Le **bouton Vercel** convient à la plupart des gens, **Docker** à ceux qui
+veulent garder leurs données chez eux, l'installation **manuelle** à ceux qui
+veulent modifier le code.
+
 ### 1. Prérequis
 
 - Node.js 20 ou plus récent.
