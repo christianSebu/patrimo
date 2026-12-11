@@ -1,8 +1,9 @@
 import { optionsVues, type Vue } from "@/lib/vues";
-import type { Constat, Diversification, Seuils } from "@/lib/diversification";
+import { NON_RENSEIGNE, type Constat, type Diversification, type RepartitionPlacements, type Seuils } from "@/lib/diversification";
 import { Amount } from "@/components/amount";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { FormulaireSeuils } from "./seuils";
+import { BoutonMiseAJour } from "./bouton-maj";
 
 const pourcent = (p: number | null) => (p === null ? "—" : `${p.toLocaleString("fr-FR", { maximumFractionDigits: 1 })} %`);
 
@@ -93,7 +94,17 @@ function Detail({ titre, elements }: { titre: string; elements: { nom: string; v
 }
 
 // Diversification (#48, étape 1) : chiffres clés, concentration, garantie des dépôts, seuils.
-export function VueDiversification({ a, seuils, vue }: { a: Diversification; seuils: Seuils; vue: Vue }) {
+export function VueDiversification({
+  a,
+  seuils,
+  vue,
+  placements,
+}: {
+  a: Diversification;
+  seuils: Seuils;
+  vue: Vue;
+  placements: { repartition: RepartitionPlacements; majLe: Date | null; aCompleter: number };
+}) {
   const premier = a.etablissements[0] ?? null;
   const depotsAuDela = a.depots.filter((d) => d.depasse).length;
 
@@ -170,6 +181,8 @@ export function VueDiversification({ a, seuils, vue }: { a: Diversification; seu
             </Carte>
           </div>
 
+          <CarteRepartition r={placements.repartition} majLe={placements.majLe} aCompleter={placements.aCompleter} />
+
           <Carte>
             <Titre>Liquidités et garantie des dépôts</Titre>
             <p className="mt-1 max-w-3xl text-xs text-muted-foreground">
@@ -233,5 +246,92 @@ export function VueDiversification({ a, seuils, vue }: { a: Diversification; seu
         </>
       )}
     </div>
+  );
+}
+
+type LignePart = { nom: string; valeur: number; part: number | null };
+
+// Une répartition (pays ou secteurs) : barres d'une seule teinte, « Autres… »
+// et « Non renseigné » en gris, jamais répartis au prorata.
+function ListeParts({ titre, lignes }: { titre: string; lignes: LignePart[] }) {
+  const max = Math.max(...lignes.map((l) => l.part ?? 0), 1);
+  const ligne = (l: LignePart) => {
+    const gris = l.nom === NON_RENSEIGNE || l.nom.startsWith("Autres");
+    return (
+      <li key={l.nom} className="py-1.5">
+        <div className="flex items-baseline justify-between gap-3 text-sm">
+          <span className={`min-w-0 truncate ${gris ? "text-muted-foreground" : ""}`}>{l.nom}</span>
+          <span className="shrink-0 tabular-nums">
+            {pourcent(l.part)} <span className="text-xs text-muted-foreground">· <Amount value={l.valeur} /></span>
+          </span>
+        </div>
+        <div className="mt-1 h-1.5 rounded-full bg-muted" aria-hidden>
+          <div className={`h-full rounded-full ${gris ? "bg-muted-foreground/40" : "bg-primary"}`} style={{ width: `${((l.part ?? 0) / max) * 100}%` }} />
+        </div>
+      </li>
+    );
+  };
+  const reels = lignes.filter((l) => l.nom !== NON_RENSEIGNE && !l.nom.startsWith("Autres"));
+  const fin = lignes.filter((l) => !reels.includes(l));
+  return (
+    <div className="min-w-0">
+      <h3 className="text-xs font-medium text-muted-foreground">{titre}</h3>
+      <ul className="mt-1">{[...reels.slice(0, 10), ...fin].map(ligne)}</ul>
+      {reels.length > 10 && (
+        <details className="mt-1 text-xs">
+          <summary className="cursor-pointer text-muted-foreground hover:text-foreground">{reels.length - 10} autres</summary>
+          <ul>{reels.slice(10).map(ligne)}</ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+export function CarteRepartition({ r, majLe, aCompleter }: { r: RepartitionPlacements; majLe: Date | null; aCompleter: number }) {
+  return (
+    <Carte>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <Titre>Répartition des placements cotés</Titre>
+          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+            <Amount value={r.total} /> de placements (ETF, fonds, actions, crypto), en regardant à l&apos;intérieur des ETF et des
+            fonds. Données Morningstar via Boursorama
+            {majLe ? `, mises à jour au plus tard le ${majLe.toLocaleDateString("fr-FR")}` : ""} ; les 10 premiers pays et
+            secteurs de chaque fonds, le reste dans « Autres ».
+          </p>
+        </div>
+        <BoutonMiseAJour />
+      </div>
+      {aCompleter > 0 && (
+        <p className="mt-3 text-sm text-alerte">
+          {aCompleter} ligne{aCompleter > 1 ? "s" : ""} sans composition encore lue : clique sur « Mettre à jour ».
+        </p>
+      )}
+      {r.total === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Aucun placement coté dans cette vue.</p>
+      ) : (
+        <>
+          <div className="mt-4 grid gap-6 md:grid-cols-2">
+            <ListeParts titre="Pays" lignes={r.pays} />
+            <ListeParts titre="Secteurs" lignes={r.secteurs} />
+          </div>
+          {r.nonRenseignes.length > 0 && (
+            <details className="mt-3 text-xs">
+              <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                Lignes « non renseigné » ({r.nonRenseignes.length})
+              </summary>
+              <ul className="mt-1 divide-y divide-border rounded-lg border border-border">
+                {r.nonRenseignes.map((l, i) => (
+                  <li key={`${l.nom}-${i}`} className="flex justify-between gap-3 px-3 py-1.5">
+                    <span className="min-w-0 truncate">{l.nom}</span>
+                    <Amount value={l.valeur} />
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+        </>
+      )}
+    </Carte>
   );
 }

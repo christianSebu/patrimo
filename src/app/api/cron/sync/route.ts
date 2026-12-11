@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cronAutorise } from "@/lib/cron-auth";
 import { runDailySync } from "@/lib/data/sync";
+import { mettreAJourCompositions } from "@/lib/data/diversification";
 
 // Appelé quotidiennement par Vercel Cron (voir vercel.json). Vercel ajoute
 // automatiquement `Authorization: Bearer $CRON_SECRET` sur ces requêtes
@@ -20,6 +21,8 @@ export async function GET(request: Request) {
 
   const report = await runDailySync();
   const errors = report.accounts.filter((r) => r.status === "error");
+  // Composition des ETF et fonds de plus d'un mois (page Diversification) ; jamais bloquant.
+  const compositions = await mettreAJourCompositions().catch(() => 0);
 
   return NextResponse.json({
     total: report.accounts.length,
@@ -28,6 +31,7 @@ export async function GET(request: Request) {
     connectionsExpired: report.connectionsExpired,
     expiryEmailsSent: report.expiryEmailsSent,
     alertesEnvoyees: report.alertesEnvoyees,
+    compositions,
     results: report.accounts,
   });
 }

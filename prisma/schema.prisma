@@ -744,3 +744,13 @@ model AlerteEnvoyee {
   cle       String   @id
   createdAt DateTime @default(now())
 }
+
+// Composition d'un ETF ou d'un fonds par ISIN (#48, étape 2), lue sur
+// Boursorama et gardée un mois. statut : fonds | action | introuvable.
+model CompositionValeur {
+  isin     String   @id
+  statut   String
+  pays     Json     @default("[]")
+  secteurs Json     @default("[]")
+  majLe    DateTime @default(now())
+}

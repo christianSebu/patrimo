@@ -78,3 +78,42 @@ test("plus grosse ligne : seulement les positions (ISIN, crypto), pas la ligne q
   );
   assert.equal(a.plusGrosseLigne?.nom, "ETF");
 });
+
+import { repartitionPlacements } from "./diversification";
+
+test("répartition des placements : fonds éclaté par pays et secteur, action par ISIN, crypto à part, inconnu « non renseigné »", () => {
+  const r = repartitionPlacements(
+    [
+      { nom: "ETF Monde", isin: "IE00B4L5Y983", valeur: 10_000, crypto: false },
+      { nom: "Action US", isin: "US0378331005", valeur: 2_000, crypto: false },
+      { nom: "Bitcoin", isin: "XF000BTC0017", valeur: 1_000, crypto: true },
+      { nom: "Fonds introuvable", isin: "LU0000000000", valeur: 3_000, crypto: false },
+    ],
+    new Map([
+      ["IE00B4L5Y983", { statut: "fonds" as const, pays: [{ nom: "États-Unis", part: 70 }, { nom: "Japon", part: 20 }], secteurs: [{ nom: "Technologie", part: 30 }] }],
+      ["US0378331005", { statut: "action" as const, pays: [], secteurs: [] }],
+    ])
+  );
+  assert.equal(r.total, 16_000);
+  assert.deepEqual(r.pays.map((p) => [p.nom, p.valeur]), [
+    ["États-Unis", 9_000],
+    ["Japon", 2_000],
+    ["Crypto (sans pays)", 1_000],
+    ["Autres pays", 1_000],
+    ["Non renseigné", 3_000],
+  ]);
+  assert.deepEqual(r.secteurs.map((s) => [s.nom, s.valeur]), [
+    ["Technologie", 3_000],
+    ["Crypto", 1_000],
+    ["Autres secteurs", 7_000],
+    ["Non renseigné", 5_000],
+  ]);
+  assert.equal(r.pays.find((p) => p.nom === "États-Unis")?.part, 56.25);
+  assert.deepEqual(r.nonRenseignes.map((l) => l.nom), ["Fonds introuvable"]);
+});
+
+test("répartition des placements : aucun placement → listes vides", () => {
+  const r = repartitionPlacements([], new Map());
+  assert.equal(r.total, 0);
+  assert.deepEqual(r.pays, []);
+});

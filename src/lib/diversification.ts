@@ -1,4 +1,5 @@
 import type { AccountType } from "@/generated/prisma/client";
+import { paysIsin } from "@/lib/prices/composition";
 
 // Diversification (#48, étape 1) — logique pure. Des constats chiffrés, jamais
 // de conseil d'achat ou de vente. Valeurs déjà pondérées par les quotes-parts
@@ -88,3 +89,60 @@ export function analyserDiversification(e: EntreeDiversification, seuils: Seuils
 }
 
 export type Diversification = ReturnType<typeof analyserDiversification>;
+
+// ---------------------------------------------------------------------------
+// Étape 2 : répartition géographique et sectorielle des placements cotés,
+// en regardant à l'intérieur des ETF et des fonds (composition Boursorama).
+
+export type CompositionConnue = { statut: "fonds" | "action" | "introuvable"; pays: { nom: string; part: number }[]; secteurs: { nom: string; part: number }[] };
+export type Position = { nom: string; isin: string | null; valeur: number; crypto: boolean };
+
+export const NON_RENSEIGNE = "Non renseigné";
+const AUTRES_PAYS = "Autres pays";
+const AUTRES_SECTEURS = "Autres secteurs";
+// Ordre d'affichage : catégories réelles par montant, puis « Autres… », puis « Non renseigné ».
+const RANG: Record<string, number> = { [AUTRES_PAYS]: 1, [AUTRES_SECTEURS]: 1, [NON_RENSEIGNE]: 2 };
+
+export function repartitionPlacements(positions: Position[], compositions: Map<string, CompositionConnue>) {
+  const pays = new Map<string, number>();
+  const secteurs = new Map<string, number>();
+  const ajouter = (m: Map<string, number>, nom: string, v: number) => v > 0 && m.set(nom, (m.get(nom) ?? 0) + v);
+  // Parts détaillées, et le reste du fonds dans « Autres… » (jamais réparti au prorata).
+  const eclater = (m: Map<string, number>, parts: { nom: string; part: number }[], valeur: number, autres: string) => {
+    if (parts.length === 0) return ajouter(m, NON_RENSEIGNE, valeur);
+    for (const p of parts) ajouter(m, p.nom, (valeur * p.part) / 100);
+    ajouter(m, autres, valeur * (1 - parts.reduce((s, p) => s + p.part, 0) / 100));
+  };
+
+  const nonRenseignes: { nom: string; valeur: number }[] = [];
+  for (const p of positions) {
+    if (p.valeur <= 0) continue;
+    if (p.crypto) {
+      ajouter(pays, "Crypto (sans pays)", p.valeur);
+      ajouter(secteurs, "Crypto", p.valeur);
+      continue;
+    }
+    const c = p.isin ? compositions.get(p.isin) : undefined;
+    if (c?.statut === "fonds") {
+      eclater(pays, c.pays, p.valeur, AUTRES_PAYS);
+      eclater(secteurs, c.secteurs, p.valeur, AUTRES_SECTEURS);
+    } else if (c?.statut === "action" && p.isin && paysIsin(p.isin)) {
+      ajouter(pays, paysIsin(p.isin)!, p.valeur);
+      ajouter(secteurs, NON_RENSEIGNE, p.valeur);
+    } else {
+      ajouter(pays, NON_RENSEIGNE, p.valeur);
+      ajouter(secteurs, NON_RENSEIGNE, p.valeur);
+      nonRenseignes.push({ nom: p.nom, valeur: arrondi(p.valeur) });
+    }
+  }
+
+  const total = arrondi(positions.reduce((s, p) => s + Math.max(p.valeur, 0), 0));
+  const liste = (m: Map<string, number>) =>
+    [...m]
+      .map(([nom, v]) => ({ nom, valeur: arrondi(v), part: total > 0 ? arrondi((v / total) * 100) : null }))
+      .filter((x) => x.valeur > 0)
+      .sort((a, b) => (RANG[a.nom] ?? 0) - (RANG[b.nom] ?? 0) || b.valeur - a.valeur);
+  return { total, pays: liste(pays), secteurs: liste(secteurs), nonRenseignes };
+}
+
+export type RepartitionPlacements = ReturnType<typeof repartitionPlacements>;
