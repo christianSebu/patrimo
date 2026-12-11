@@ -25,12 +25,14 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
   const hasHistory = asset.valuations.length > 0;
 
   return (
-    <div className="max-w-lg space-y-8">
+    <div className="grid max-w-6xl items-start gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="lg:col-span-2">
       <EnTete
         etiquette={asset.isActive ? "Autre actif" : "Autre actif · archivé"}
         titre={asset.label}
         description={asset.description ?? "Aucune description"}
       />
+      </div>
 
       <div className="apparition rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
@@ -88,7 +90,7 @@ export default async function AutreActifDetailPage({ params }: { params: Promise
         </div>
       )}
 
-      <form action={boundUpdate} className="space-y-4">
+      <form action={boundUpdate} className="space-y-4 lg:col-start-2 lg:row-span-4 lg:row-start-2">
         <h2 className="text-sm font-medium text-muted-foreground">Modifier</h2>
         <div className="space-y-1">
           <label className="text-sm font-medium">Libellé</label>

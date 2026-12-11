@@ -32,12 +32,14 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
   );
 
   return (
-    <div className="max-w-lg space-y-8">
+    <div className="grid max-w-6xl items-start gap-x-10 gap-y-8 lg:grid-cols-2">
+      <div className="lg:col-span-2">
       <EnTete
         etiquette={property.isActive ? "Bien immobilier" : "Bien immobilier · archivé"}
         titre={property.label}
         description={property.address ?? "Adresse non renseignée"}
       />
+      </div>
 
       <div className="apparition rounded-card border border-border bg-card p-4 shadow-[var(--shadow-card)]">
         <div className="text-xs text-muted-foreground">Valeur actuelle</div>
@@ -114,7 +116,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
         </div>
       )}
 
-      <form action={boundUpdate} className="space-y-4">
+      <form action={boundUpdate} className="space-y-4 lg:col-start-2 lg:row-span-4 lg:row-start-2">
         <h2 className="text-sm font-medium text-muted-foreground">Modifier</h2>
         <div className="space-y-1">
           <label className="text-sm font-medium">Libellé</label>

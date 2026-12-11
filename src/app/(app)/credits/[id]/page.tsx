@@ -90,7 +90,7 @@ export default async function CreditDetailPage({
   const totalInsurance = loan.schedules.reduce((acc, s) => acc + Number(s.insurancePart), 0);
 
   return (
-    <div className="max-w-3xl space-y-8">
+    <div className="max-w-5xl space-y-8">
       <EnTete
         etiquette={`${LOAN_TYPE_LABELS[loan.loanType]} · ${AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · ${RATE_TYPE_LABELS[loan.rateType]}`}
         titre={loan.label}

@@ -136,7 +136,7 @@ export default async function CompteDetailPage({
       : [];
 
   return (
-    <div className="max-w-2xl space-y-8">
+    <div className="max-w-5xl space-y-8">
       <EnTete
         etiquette={`${account.institution.name} · ${ACCOUNT_TYPE_LABELS[account.accountType]}`}
         titre={account.label}
@@ -318,7 +318,7 @@ export default async function CompteDetailPage({
                 </div>
               )}
               <div className="overflow-x-auto rounded-card border border-border bg-card shadow-[var(--shadow-card)]">
-                <table className="w-full text-sm">
+                <table className="w-full whitespace-nowrap text-sm">
                   <thead>
                     <tr className="border-b border-border text-xs text-muted-foreground">
                       <th className="px-4 py-2 text-left font-medium">Nom</th>
@@ -346,7 +346,7 @@ export default async function CompteDetailPage({
                         const formId = `position-${holding.id}`;
                         return (
                         <tr key={holding.id}>
-                          <td className="max-w-40 truncate px-4 py-2.5 font-medium">{holding.label}</td>
+                          <td className="max-w-72 truncate px-4 py-2.5 font-medium">{holding.label}</td>
                           <td className="px-4 py-2.5 text-muted-foreground">{holding.isin}</td>
                           <td className="px-4 py-2.5 text-right tabular-nums">
                             {/* Quantité et PRU dans deux cellules, un seul formulaire (attribut form). */}
