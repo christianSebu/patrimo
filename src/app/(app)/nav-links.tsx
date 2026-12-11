@@ -33,14 +33,6 @@ const ICONES = {
       <path d="M12 3.5V12h8.5" />
     </>
   ),
-  recurrents: (
-    <>
-      <path d="M17 3 20.5 6.5 17 10" />
-      <path d="M3.5 11.5v-2a3 3 0 0 1 3-3h14" />
-      <path d="M7 21 3.5 17.5 7 14" />
-      <path d="M20.5 12.5v2a3 3 0 0 1-3 3h-14" />
-    </>
-  ),
   projection: (
     <>
       <path d="m3.5 17.5 6-6 4 4 7-7" />
@@ -95,7 +87,6 @@ const NAV_ITEMS: { href: string; label: string; icon: keyof typeof ICONES; alsoA
   { href: "/credits", label: "Passif", icon: "passif" },
   { href: "/diversification", label: "Diversification", icon: "diversification" },
   { href: "/budget", label: "Budget", icon: "budget" },
-  { href: "/recurrents", label: "Récurrents", icon: "recurrents" },
   { href: "/projection", label: "Projection", icon: "projection" },
   { href: "/marches", label: "Marchés", icon: "marches" },
   { href: "/rapport", label: "Rapport annuel", icon: "rapport" },

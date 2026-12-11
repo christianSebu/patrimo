@@ -21,6 +21,7 @@ import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { BudgetFlux } from "@/components/budget-flux";
 import { fluxBudget } from "@/lib/flux-budget";
+import { Recurrents } from "./recurrents";
 
 const PERIODES: Record<TypePeriode, string> = { mois: "Mois", "3mois": "3 mois", annee: "Année" };
 
@@ -135,11 +136,38 @@ function SectionGroupes({
 export default async function BudgetPage({
   searchParams,
 }: {
-  searchParams: Promise<{ vue?: string; mois?: string; periode?: string; recategorized?: string }>;
+  searchParams: Promise<{ vue?: string; mois?: string; periode?: string; recategorized?: string; onglet?: string }>;
 }) {
   const sp = await searchParams;
-  const filter = lireVue(sp.vue);
   const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
+  const vueEnCours = sp.vue ? `&vue=${encodeURIComponent(sp.vue)}` : "";
+  const onglets = (actif: "budget" | "recurrents") => (
+    <Selecteur
+      label="Sections du budget"
+      options={[
+        { href: `/budget?onglet=budget${vueEnCours}`, label: "Budget", actif: actif === "budget" },
+        { href: `/budget?onglet=recurrents${vueEnCours}`, label: "Récurrents", actif: actif === "recurrents" },
+      ]}
+    />
+  );
+
+  if (sp.onglet === "recurrents") {
+    const filtre = lireVue(sp.vue, "PERSONNEL");
+    return (
+      <div className="space-y-8">
+        <EnTete etiquette="Vie courante" titre="Budget">
+          <Selecteur
+            label="Périmètre"
+            options={FILTERS.map((f) => ({ href: `/budget?onglet=recurrents&vue=${f.value}`, label: f.label, actif: filtre === f.value }))}
+          />
+        </EnTete>
+        {onglets("recurrents")}
+        <Recurrents filter={filtre} />
+      </div>
+    );
+  }
+
+  const filter = lireVue(sp.vue);
   const typePeriode: TypePeriode = (TYPES_PERIODE as readonly string[]).includes(sp.periode ?? "")
     ? (sp.periode as TypePeriode)
     : "mois";
@@ -219,6 +247,7 @@ export default async function BudgetPage({
           options={FILTERS.map((f) => ({ href: lien({ vue: f.value }), label: f.label, actif: filter === f.value }))}
         />
       </EnTete>
+      {onglets("budget")}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-2">
