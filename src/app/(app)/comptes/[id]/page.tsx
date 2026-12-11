@@ -6,7 +6,7 @@ import { annulerImportAction } from "./import-actions";
 import { notFound } from "next/navigation";
 import { getAccountDetail, listOwners, listApiSyncAccounts } from "@/lib/data/accounts";
 import { ACCOUNT_TYPE_LABELS, FISCAL_ENVELOPE_LABELS, categoryForAccountType } from "@/lib/account-labels";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { EnTete, Carte, Titre, Selecteur } from "@/components/mise-en-page";
@@ -274,7 +274,7 @@ export default async function CompteDetailPage({
 
             {fraisCompte && (
               <p className="rounded-lg border border-alerte/40 bg-alerte/10 px-3 py-2 text-sm">
-                Frais de gestion {Number(account.fraisGestion)} %/an : ≈ <Amount value={fraisCompte.annuel} /> cette année,
+                Frais de gestion {formatPourcent(Number(account.fraisGestion))}/an : ≈ <Amount value={fraisCompte.annuel} /> cette année,
                 soit un manque à gagner d&apos;environ <Amount value={fraisCompte.dix.cumule} /> sur 10 ans et{" "}
                 <Amount value={fraisCompte.vingt.cumule} /> sur 20 ans (rendement de 5 %/an supposé, sans nouveau versement).
               </p>
@@ -299,7 +299,7 @@ export default async function CompteDetailPage({
                   <span className={`font-semibold ${perfEnveloppe.plusValue < 0 ? "text-negatif" : "text-positif"}`}>
                     {perfEnveloppe.plusValue >= 0 ? "+" : ""}
                     <Amount value={perfEnveloppe.plusValue} />
-                    {perfEnveloppe.pourcent !== null && ` (${perfEnveloppe.pourcent >= 0 ? "+" : ""}${perfEnveloppe.pourcent} %)`}
+                    {perfEnveloppe.pourcent !== null && ` (${formatPourcent(perfEnveloppe.pourcent, { signe: true })})`}
                   </span>
                   <span className="text-xs text-muted-foreground">plus/moins-value latente</span>
                   {perfEnveloppe.lignesSansPru > 0 && (
@@ -401,8 +401,7 @@ export default async function CompteDetailPage({
                                 <Amount value={perf.plusValue} />
                                 {perf.pourcent !== null && (
                                   <span className="block text-xs">
-                                    {perf.pourcent >= 0 ? "+" : ""}
-                                    {perf.pourcent} %
+                                    {formatPourcent(perf.pourcent, { signe: true })}
                                   </span>
                                 )}
                               </>

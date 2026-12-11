@@ -10,7 +10,7 @@ import {
   PHASE_TYPE_LABELS,
   LOAN_EVENT_TYPE_LABELS,
 } from "@/lib/loan-labels";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { deleteLoanAction, applyLoanEventAction } from "../actions";
 import { EventFormFields } from "./event-fields";
@@ -141,7 +141,7 @@ export default async function CreditDetailPage({
         </div>
         <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
           <div className="text-xs text-muted-foreground">Taux</div>
-          <div className="text-lg font-semibold tabular-nums">{loan.interestRate.toString()}%</div>
+          <div className="text-lg font-semibold tabular-nums">{formatPourcent(Number(loan.interestRate), { decimales: 4 })}</div>
         </div>
       </div>
 
@@ -150,7 +150,7 @@ export default async function CreditDetailPage({
         <div>1ère échéance : {formatDate(loan.firstPaymentDate)}</div>
         <div>Échéance finale : {formatDate(loan.endDate)}</div>
         <div>Durée : {loan.durationMonths} mois</div>
-        <div>Base assurance : {INSURANCE_BASE_LABELS[loan.insuranceBase]} ({loan.insuranceRate.toString()}%)</div>
+        <div>Base assurance : {INSURANCE_BASE_LABELS[loan.insuranceBase]} ({formatPourcent(Number(loan.insuranceRate), { decimales: 4 })})</div>
         <div>
           Coût total intérêts : <Amount value={totalInterest} />
         </div>

@@ -2,7 +2,7 @@ import { libelleDetenteur } from "@/lib/societes";
 import Link from "next/link";
 import { listLoansByOwner, currentRemainingCapital } from "@/lib/data/loans";
 import { AMORTIZATION_TYPE_LABELS } from "@/lib/loan-labels";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { prisma } from "@/lib/db";
 import { EnTete } from "@/components/mise-en-page";
@@ -77,7 +77,7 @@ export default async function CreditsPage() {
                     <div>
                       <div className="text-sm font-medium">{loan.label}</div>
                       <div className="text-xs text-muted-foreground">
-                        {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · {loan.interestRate.toString()}%
+                        {AMORTIZATION_TYPE_LABELS[loan.amortizationType]} · {formatPourcent(Number(loan.interestRate), { decimales: 4 })}
                         {loan.property && ` · ${loan.property.label}`}
                         {loan.otherAsset && ` · ${loan.otherAsset.label}`}
                       </div>

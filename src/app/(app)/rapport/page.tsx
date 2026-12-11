@@ -5,7 +5,7 @@ import { getNetWorthSnapshot, resolveOwnerIds } from "@/lib/data/dashboard";
 import { getBudgetOverview } from "@/lib/data/budget";
 import { periodeBudget, tauxEpargne } from "@/lib/budget-calcul";
 import { resumeCredit } from "@/lib/rapport";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { EnTete, Selecteur, Carte, Titre } from "@/components/mise-en-page";
 import { BoutonImprimer } from "./bouton-imprimer";
@@ -163,7 +163,7 @@ export default async function RapportPage({
             <Ligne label="Épargné et investi">
               <Amount value={actuel.epargne} />
             </Ligne>
-            <Ligne label="Taux d'épargne">{taux.reel === null ? "—" : `${taux.reel} %`}</Ligne>
+            <Ligne label="Taux d'épargne">{taux.reel === null ? "—" : formatPourcent(taux.reel)}</Ligne>
           </div>
           <p className="mt-3 text-xs text-muted-foreground">
             Comptes de la vie courante uniquement, virements entre tes comptes et transactions mises de côté exclus — comme la

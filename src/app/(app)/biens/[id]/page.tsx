@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getPropertyDetail } from "@/lib/data/properties";
 import { currentRemainingCapital } from "@/lib/data/loans";
 import { listOwners } from "@/lib/data/accounts";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { ValeurNette } from "@/components/valeur-nette";
 import {
@@ -206,7 +206,7 @@ export default async function BienDetailPage({ params }: { params: Promise<{ id:
                         }
                       >
                         Estimation auto
-                        {v.confidenceScore != null && ` · confiance ${Math.round(v.confidenceScore * 100)}%`}
+                        {v.confidenceScore != null && ` · confiance ${formatPourcent(Math.round(v.confidenceScore * 100))}`}
                         {v.confidenceScore != null && v.confidenceScore < 0.2 && " (peu fiable)"}
                       </span>
                     )}

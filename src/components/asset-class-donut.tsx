@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
 import { usePrivacy } from "@/lib/privacy-context";
-import { formatEUR } from "@/lib/format";
+import { formatEUR, formatPourcent } from "@/lib/format";
 import { ASSET_BUCKET_LABELS } from "@/lib/account-labels";
 import type { AssetBucket } from "@/generated/prisma/client";
 
@@ -72,8 +72,8 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
             <Tooltip
               formatter={(value, _name, item) => {
                 const bucket = item.payload.bucket as AssetBucket;
-                const pct = ((Number(value) / total) * 100).toFixed(1);
-                return [`${formatEUR(Number(value))} · ${pct} %`, ASSET_BUCKET_LABELS[bucket]];
+                const pct = formatPourcent((Number(value) / total) * 100, { decimales: 1 });
+                return [`${formatEUR(Number(value))} · ${pct}`, ASSET_BUCKET_LABELS[bucket]];
               }}
               contentStyle={{
                 background: "var(--color-card)",
@@ -101,7 +101,7 @@ export function AssetClassDonut({ data }: { data: { bucket: AssetBucket; value: 
               <span className="truncate">{ASSET_BUCKET_LABELS[d.bucket]}</span>
             </span>
             <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-              {((d.value / total) * 100).toFixed(1)} %
+              {formatPourcent((d.value / total) * 100, { decimales: 1 })}
             </span>
           </li>
         ))}

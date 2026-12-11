@@ -11,7 +11,7 @@ import {
 import { prisma } from "@/lib/db";
 import { listConnectionsNeedingAttention } from "@/lib/data/connections";
 import { FISCAL_ENVELOPE_LABELS } from "@/lib/account-labels";
-import { formatDate, freshnessOf } from "@/lib/format";
+import { formatDate, freshnessOf, formatPourcent, formatNombre } from "@/lib/format";
 import { Amount } from "@/components/amount";
 import { NetWorthChart } from "@/components/net-worth-chart";
 import { AssetClassDonut } from "@/components/asset-class-donut";
@@ -240,8 +240,7 @@ export default async function Home({
                 <Amount value={placements.plusValue} />
                 {placements.pourcent !== null && (
                   <span className="ml-1 text-sm font-normal">
-                    ({placements.pourcent >= 0 ? "+" : ""}
-                    {placements.pourcent} %)
+                    ({formatPourcent(placements.pourcent, { signe: true })})
                   </span>
                 )}
               </div>
@@ -258,7 +257,7 @@ export default async function Home({
             <Ligne label={`Dividendes ${placements.annee}`}>
               <Amount value={placements.dividendesAnnee} />
             </Ligne>
-            <Ligne label="Part en enveloppe avantagée">{snapshot.taxAdvantagedShare} %</Ligne>
+            <Ligne label="Part en enveloppe avantagée">{formatPourcent(snapshot.taxAdvantagedShare)}</Ligne>
           </div>
         </Carte>
 
@@ -282,7 +281,7 @@ export default async function Home({
             <div className="mt-1 divide-y divide-border">
               <div className="py-2.5">
                 <Ligne label="Taux d'endettement" title="Mensualités des crédits ÷ revenus moyens des 3 derniers mois">
-                  {health.debtRatio === null ? PAS_ASSEZ : <span className="font-semibold">{health.debtRatio} %</span>}
+                  {health.debtRatio === null ? PAS_ASSEZ : <span className="font-semibold">{formatPourcent(health.debtRatio)}</span>}
                 </Ligne>
               </div>
               <div className="py-2.5">
@@ -293,7 +292,7 @@ export default async function Home({
                   {health.safetyCushionMonths === null ? (
                     PAS_ASSEZ
                   ) : (
-                    <span className="font-semibold">{health.safetyCushionMonths} mois</span>
+                    <span className="font-semibold">{formatNombre(health.safetyCushionMonths)} mois</span>
                   )}
                 </Ligne>
               </div>

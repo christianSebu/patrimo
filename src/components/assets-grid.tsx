@@ -1,6 +1,6 @@
 "use client";
 
-import { FRESHNESS_DOT } from "@/lib/format";
+import { FRESHNESS_DOT, formatPourcent } from "@/lib/format";
 
 import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
@@ -184,8 +184,7 @@ export function AssetsGrid({ items }: { items: AssetItem[] }) {
               </div>
               {item.changePct !== null && (
                 <div className={`text-xs ${item.changePct >= 0 ? "text-positif" : "text-negatif"}`}>
-                  {item.changePct >= 0 ? "+" : ""}
-                  {item.changePct.toFixed(2)} %{" "}
+                  {formatPourcent(item.changePct, { signe: true })}{" "}
                   {item.category === "CRYPTOMONNAIES" || item.category === "INVESTISSEMENTS"
                     ? "depuis le début du suivi"
                     : "depuis l'achat"}

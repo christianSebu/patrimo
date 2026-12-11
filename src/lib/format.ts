@@ -35,3 +35,16 @@ export function freshnessOf(lastValuedAt: Date | string | null): Freshness {
   if (days < 60) return "orange";
   return "rouge";
 }
+
+// Nombres et pourcentages à la française (virgule décimale, espaces fines),
+// partout où un nombre est affiché hors montant en euros.
+export function formatNombre(value: number, decimales = 2): string {
+  return new Intl.NumberFormat("fr-FR", { maximumFractionDigits: decimales }).format(value);
+}
+
+export function formatPourcent(value: number, { decimales = 2, signe = false }: { decimales?: number; signe?: boolean } = {}): string {
+  return new Intl.NumberFormat("fr-FR", {
+    maximumFractionDigits: decimales,
+    signDisplay: signe ? "exceptZero" : "auto",
+  }).format(value) + " %";
+}

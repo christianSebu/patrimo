@@ -2,7 +2,7 @@ import Link from "next/link";
 import { lireVue, optionsVues } from "@/lib/vues";
 import { getBudgetOverview, type DetailBudget } from "@/lib/data/budget";
 import { Amount } from "@/components/amount";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatPourcent } from "@/lib/format";
 import {
   periodeBudget,
   moisVersParam,
@@ -36,7 +36,7 @@ function Ecart({ actuel, precedent, inverse = false }: { actuel: number; precede
     <span className={`text-xs ${bon ? "text-positif" : "text-negatif"}`}>
       {e.montant > 0 ? "+" : ""}
       <Amount value={e.montant} />
-      {e.pourcent !== null && ` (${e.pourcent > 0 ? "+" : ""}${e.pourcent} %)`} vs période précédente
+      {e.pourcent !== null && ` (${formatPourcent(e.pourcent, { signe: true })})`} vs période précédente
     </span>
   );
 }
@@ -302,7 +302,7 @@ export default async function BudgetPage({
               <Amount value={actuel.epargne} />
             </div>
             <div className="text-xs text-muted-foreground">
-              taux d&apos;épargne {taux.reel === null ? "—" : `${taux.reel} %`} ⓘ
+              taux d&apos;épargne {taux.reel === null ? "—" : formatPourcent(taux.reel)} ⓘ
             </div>
             <Ecart actuel={actuel.epargne} precedent={precedent.epargne} />
           </Carte>
@@ -315,7 +315,7 @@ export default async function BudgetPage({
               <Amount value={excedent} />
             </div>
             <div className="text-xs text-muted-foreground">
-              taux d&apos;épargne possible {taux.possible === null ? "—" : `${taux.possible} %`} ⓘ
+              taux d&apos;épargne possible {taux.possible === null ? "—" : formatPourcent(taux.possible)} ⓘ
             </div>
           </Carte>
         </div>
