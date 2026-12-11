@@ -1,5 +1,6 @@
 import { AssetBucket, CategoryType, OwnerType, RuleSource } from "../src/generated/prisma/client";
 import { prisma } from "../src/lib/db";
+import { REGLES_FRAIS_BANCAIRES } from "../src/lib/frais-bancaires";
 
 
 const assetClasses: { name: string; bucket: AssetBucket }[] = [
@@ -46,6 +47,17 @@ const categories: CategorySeed[] = [
       { name: "Loisirs", type: CategoryType.DEPENSE, icon: "smile" },
       { name: "Impôts", type: CategoryType.DEPENSE, icon: "file-text" },
       { name: "Autres dépenses", type: CategoryType.DEPENSE, icon: "more-horizontal" },
+      {
+        name: "Frais bancaires",
+        type: CategoryType.DEPENSE,
+        icon: "landmark",
+        children: [
+          { name: "Cotisations bancaires", type: CategoryType.DEPENSE },
+          { name: "Commissions bancaires", type: CategoryType.DEPENSE },
+          { name: "Agios", type: CategoryType.DEPENSE },
+          { name: "Frais à l'étranger", type: CategoryType.DEPENSE },
+        ],
+      },
     ],
   },
   {
@@ -111,6 +123,8 @@ const defaultRules: { pattern: string; categoryName: string; priority?: number }
     pattern: "ZARA|\\bH&M\\b|UNIQLO|SHEIN|VINTED|AMAZON\\.FR|AMAZON MKTPLACE|CDISCOUNT|SEPHORA|NOCIBE|COTISATION CARTE|FRAIS TENUE DE COMPTE",
     categoryName: "Autres dépenses",
   },
+  // Plus prioritaires que la règle « Autres dépenses » ci-dessus (COTISATION CARTE, FRAIS TENUE DE COMPTE).
+  ...REGLES_FRAIS_BANCAIRES,
 ];
 
 async function seedCategorizationRules() {
