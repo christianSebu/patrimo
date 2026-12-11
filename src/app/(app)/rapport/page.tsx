@@ -193,34 +193,35 @@ export default async function RapportPage({
 
         <Carte ordre={3} className="break-inside-avoid">
           <Titre>Crédits</Titre>
+          <p className="mt-1 text-xs text-muted-foreground">« Dû » : capital restant dû au début et à la fin de la période.</p>
           {resumes.length === 0 ? (
             <p className="mt-2 text-sm text-muted-foreground">Aucun crédit en cours sur l&apos;année.</p>
           ) : (
             <div className="mt-2 overflow-x-auto">
-              <table className="w-full min-w-[28rem] text-sm tabular-nums">
+              <table className="w-full min-w-[26rem] whitespace-nowrap text-sm tabular-nums">
                 <thead>
                   <tr className="text-xs text-muted-foreground">
                     <th className="py-1.5 text-left font-medium">Crédit</th>
-                    <th className="py-1.5 text-right font-medium">Reste dû 1er janv.</th>
-                    <th className="py-1.5 text-right font-medium">Reste dû fin</th>
-                    <th className="py-1.5 text-right font-medium">Intérêts</th>
-                    <th className="py-1.5 text-right font-medium">Assurance</th>
+                    <th className="py-1.5 pl-3 text-right font-medium">Dû début</th>
+                    <th className="py-1.5 pl-3 text-right font-medium">Dû fin</th>
+                    <th className="py-1.5 pl-3 text-right font-medium">Intérêts</th>
+                    <th className="py-1.5 pl-3 text-right font-medium">Assurance</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {resumes.map((c) => (
                     <tr key={c.id}>
-                      <td className="py-1.5">{c.label}</td>
-                      <td className="py-1.5 text-right">
+                      <td className="max-w-48 truncate py-1.5" title={c.label}>{c.label}</td>
+                      <td className="py-1.5 pl-3 text-right">
                         <Amount value={c.resteDebut} />
                       </td>
-                      <td className="py-1.5 text-right">
+                      <td className="py-1.5 pl-3 text-right">
                         <Amount value={c.resteFin} />
                       </td>
-                      <td className="py-1.5 text-right">
+                      <td className="py-1.5 pl-3 text-right">
                         <Amount value={c.interets} />
                       </td>
-                      <td className="py-1.5 text-right">
+                      <td className="py-1.5 pl-3 text-right">
                         <Amount value={c.assurance} />
                       </td>
                     </tr>
@@ -228,10 +229,10 @@ export default async function RapportPage({
                   <tr className="font-semibold">
                     <td className="py-1.5">Total</td>
                     <td colSpan={2} />
-                    <td className="py-1.5 text-right">
+                    <td className="py-1.5 pl-3 text-right">
                       <Amount value={totalInterets} />
                     </td>
-                    <td className="py-1.5 text-right">
+                    <td className="py-1.5 pl-3 text-right">
                       <Amount value={totalAssurance} />
                     </td>
                   </tr>

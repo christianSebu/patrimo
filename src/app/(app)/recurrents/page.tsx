@@ -47,7 +47,11 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
   const FILTERS = optionsVues().map((o) => ({ value: o.valeur, label: o.libelle }));
   const { actifs, ignores } = await listRecurrents(filter);
   const totalMensuel = Math.round(actifs.reduce((s, r) => s + r.mensuel, 0) * 100) / 100;
-  const prochaines = [...actifs].sort((a, b) => a.prochaine.getTime() - b.prochaine.getTime()).slice(0, 5);
+  // À venir seulement : une échéance dépassée sans prélèvement constaté est signalée à part.
+  const maintenant = new Date();
+  const aujourdhui = Date.UTC(maintenant.getUTCFullYear(), maintenant.getUTCMonth(), maintenant.getUTCDate());
+  const prochaines = actifs.filter((r) => r.prochaine.getTime() >= aujourdhui).sort((a, b) => a.prochaine.getTime() - b.prochaine.getTime()).slice(0, 5);
+  const enRetard = actifs.filter((r) => r.prochaine.getTime() < aujourdhui).length;
 
   return (
     <div className="space-y-8">
@@ -70,9 +74,9 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+            <div className="apparition rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Total par mois</div>
-              <div className="text-xl font-semibold tabular-nums">
+              <div className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
                 <Amount value={totalMensuel} />
               </div>
               <div className="text-xs text-muted-foreground">
@@ -80,7 +84,7 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
                 ramenées au mois
               </div>
             </div>
-            <div className="apparition rounded-card border border-border bg-card p-3 shadow-[var(--shadow-card)]">
+            <div className="apparition rounded-card border border-border bg-card p-5 shadow-[var(--shadow-card)]">
               <div className="text-xs text-muted-foreground">Prochains prélèvements</div>
               <ul className="mt-1 space-y-0.5 text-sm">
                 {prochaines.map((r) => (
@@ -93,7 +97,13 @@ export default async function RecurrentsPage({ searchParams }: { searchParams: P
                     </span>
                   </li>
                 ))}
+                {prochaines.length === 0 && <li className="text-muted-foreground">Aucun d&apos;ici la prochaine synchro.</li>}
               </ul>
+              {enRetard > 0 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  {enRetard} attendu{enRetard > 1 ? "s" : ""} mais pas encore prélevé{enRetard > 1 ? "s" : ""} (date passée).
+                </p>
+              )}
             </div>
           </div>
 

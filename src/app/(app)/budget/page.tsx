@@ -302,7 +302,7 @@ export default async function BudgetPage({
               <Amount value={actuel.epargne} />
             </div>
             <div className="text-xs text-muted-foreground">
-              taux d&apos;épargne {taux.reel === null ? "—" : formatPourcent(taux.reel)} ⓘ
+              taux d&apos;épargne <span className="whitespace-nowrap">{taux.reel === null ? "—" : formatPourcent(taux.reel)} ⓘ</span>
             </div>
             <Ecart actuel={actuel.epargne} precedent={precedent.epargne} />
           </Carte>
@@ -311,11 +311,11 @@ export default async function BudgetPage({
             title="Excédent de trésorerie = revenus − dépenses (ce qui reste, épargné ou non). Taux d'épargne possible = excédent ÷ revenus"
           >
             <Titre>Excédent de trésorerie</Titre>
-            <div className={`text-xl font-semibold tabular-nums ${excedent < 0 ? "text-negatif" : "text-positif"}`}>
+            <div className={`mt-1 text-2xl font-semibold tracking-tight tabular-nums ${excedent < 0 ? "text-negatif" : "text-positif"}`}>
               <Amount value={excedent} />
             </div>
             <div className="text-xs text-muted-foreground">
-              taux d&apos;épargne possible {taux.possible === null ? "—" : formatPourcent(taux.possible)} ⓘ
+              taux d&apos;épargne possible <span className="whitespace-nowrap">{taux.possible === null ? "—" : formatPourcent(taux.possible)} ⓘ</span>
             </div>
           </Carte>
         </div>
@@ -332,7 +332,7 @@ export default async function BudgetPage({
 
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-12">
         {lignes.length > 0 && (
-        <Carte ordre={4} className="xl:col-span-7 xl:row-span-2">
+        <Carte ordre={4} className="xl:col-span-7">
           <Titre>Dépenses par catégorie</Titre>
           <div className="mt-3 space-y-3">
             {lignes.map((row) => {
@@ -391,13 +391,14 @@ export default async function BudgetPage({
           </div>
         </Carte>
         )}
+        {/* Revenus et épargne empilés : leur hauteur ne dépend pas de la carte des dépenses. */}
+        <div className={`grid gap-6 ${lignes.length > 0 ? "xl:col-span-5" : "xl:col-span-12 xl:grid-cols-2"}`}>
         <SectionGroupes
           titre="Revenus par catégorie"
           groupes={grouper("REVENU", 1)}
           couleur="bg-positif"
           lignes={detailsDe("REVENU")}
           ordre={5}
-          className={lignes.length > 0 ? "xl:col-span-5" : "xl:col-span-6"}
         />
         <SectionGroupes
           titre="Épargné et investi par catégorie"
@@ -405,8 +406,8 @@ export default async function BudgetPage({
           couleur="bg-primary"
           lignes={detailsDe("EPARGNE")}
           ordre={6}
-          className={lignes.length > 0 ? "xl:col-span-5" : "xl:col-span-6"}
         />
+        </div>
       </div>
 
       {typePeriode === "mois" && (
