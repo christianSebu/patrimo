@@ -15,7 +15,6 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
   PER_INDIVIDUEL: "PER individuel",
   PER_ENTREPRISE: "PER entreprise",
   COMPTE_COURANT_SOCIETE: "Compte courant société",
-  COMPTE_COURANT_ASSOCIE: "Compte courant d'associé",
   CRYPTO: "Wallet crypto",
 };
 
@@ -47,7 +46,6 @@ export function suggestFiscalEnvelope(accountType: AccountType): FiscalEnvelope 
     case "PER_ENTREPRISE":
       return "PER";
     case "COMPTE_COURANT_SOCIETE":
-    case "COMPTE_COURANT_ASSOCIE":
       return "PROFESSIONNELLE";
     default:
       return "AUCUNE";
@@ -92,7 +90,6 @@ export function defaultAssetClassNameFor(accountType: AccountType): string {
     case "PEL":
     case "LIVRET_BANCAIRE":
     case "COMPTE_COURANT_SOCIETE":
-    case "COMPTE_COURANT_ASSOCIE":
       return "Liquidités";
     case "PEA":
     case "PEA_PME":
@@ -182,7 +179,6 @@ export function categoryForAccountType(accountType: AccountType): AssetCategory 
     case "PEL":
     case "LIVRET_BANCAIRE":
     case "COMPTE_COURANT_SOCIETE":
-    case "COMPTE_COURANT_ASSOCIE":
       return "COMPTES_BANCAIRES";
     default:
       return "AUTRES";

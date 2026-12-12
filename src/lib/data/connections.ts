@@ -38,10 +38,8 @@ export async function listCachedInstitutions(country: string = "FR") {
 // `state` en query param après consentement — pas besoin de le construire
 // à l'avance dans l'URL, `state` suffit à transporter notre corrélation.
 //
-// Champs Connection réutilisés avec un sens différent de GoCardless (pas
-// de migration de schéma, juste une relecture) :
-// - agreementId  ← authorization_id renvoyé par POST /auth (pré-consentement)
-// - requisitionId ← session_id renvoyé par POST /sessions (post-consentement)
+// authorizationId ← authorization_id de POST /auth (avant consentement),
+// sessionId ← session_id de POST /sessions (après consentement).
 export async function startConnection(institutionDbId: string, ownerId: string, baseUrl: string) {
   const institution = await prisma.institution.findUniqueOrThrow({ where: { id: institutionDbId } });
   if (!institution.externalId || !institution.country) {
@@ -54,8 +52,8 @@ export async function startConnection(institutionDbId: string, ownerId: string, 
   const connection = await prisma.connection.create({
     data: {
       institutionId: institution.id,
-      requisitionId: "pending",
-      agreementId: "pending",
+      sessionId: "pending",
+      authorizationId: "pending",
       consentGivenAt: now,
       consentExpiresAt,
       status: "PENDING",
@@ -85,7 +83,7 @@ export async function startConnection(institutionDbId: string, ownerId: string, 
 
     await prisma.connection.update({
       where: { id: connection.id },
-      data: { agreementId: auth.authorization_id, requisitionId: "awaiting_session" },
+      data: { authorizationId: auth.authorization_id, sessionId: "awaiting_session" },
     });
 
     return { connectionId: connection.id, redirectLink: auth.url };
@@ -202,7 +200,7 @@ export async function completeConnection(connectionId: string, ownerId: string, 
 
   await prisma.connection.update({
     where: { id: connectionId },
-    data: { status: "ACTIVE", requisitionId: session.session_id, lastSyncAt: new Date(), lastError: null },
+    data: { status: "ACTIVE", sessionId: session.session_id, lastSyncAt: new Date(), lastError: null },
   });
 
   return createdOrLinked;

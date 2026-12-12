@@ -1,6 +1,5 @@
 // Patrimo — schéma V1 (voir docs/spec-patrimo-v1.md, chapitre 4)
-// Décisions verrouillées : EUR uniquement (pas de FX), pas de logique
-// créance/dette pour COMPTE_COURANT_ASSOCIE, régénération des échéanciers
+// Décisions verrouillées : EUR uniquement (pas de FX), régénération des échéanciers
 // de prêt par suppression physique (pas de versioning).
 
 generator client {
@@ -152,8 +151,9 @@ model Connection {
   id                String           @id @default(cuid())
   institutionId     String
   institution       Institution      @relation(fields: [institutionId], references: [id])
-  requisitionId     String
-  agreementId       String
+  // Enable Banking : session_id (après consentement) et authorization_id (avant).
+  sessionId         String
+  authorizationId   String
   consentGivenAt    DateTime
   consentExpiresAt  DateTime
   status            ConnectionStatus @default(PENDING)
@@ -186,9 +186,6 @@ enum AccountType {
   PER_INDIVIDUEL
   PER_ENTREPRISE
   COMPTE_COURANT_SOCIETE
-  // Conservé pour compat future — pas de logique créance/dette en V1
-  // (décision : "compte courant d'associé ignoré en V1", cf. Ch.12 spec)
-  COMPTE_COURANT_ASSOCIE
   // Wallet self-custody (Ledger, etc.) — pas de DSP2 pour la crypto, solde
   // rafraîchi via une API publique de blockchain (cryptoChain + cryptoAddress).
   CRYPTO
