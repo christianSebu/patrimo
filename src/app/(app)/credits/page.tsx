@@ -36,12 +36,6 @@ export default async function CreditsPage() {
             Comparateur
           </Link>
           <Link
-            href="/credits/simulation/achat-location"
-            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
-          >
-            Acheter ou louer
-          </Link>
-          <Link
             href="/credits/nouveau"
             className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
