@@ -152,7 +152,7 @@ export default async function BudgetPage({
   );
 
   if (sp.onglet === "recurrents") {
-    const filtre = lireVue(sp.vue, "PERSONNEL");
+    const filtre = lireVue(sp.vue);
     return (
       <div className="space-y-8">
         <EnTete etiquette="Vie courante" titre="Budget">

@@ -49,7 +49,10 @@ const options = (): RequestInit => ({ signal: AbortSignal.timeout(8000), headers
 export async function chargerComposition(isin: string): Promise<Composition | null> {
   const recherche = await fetch(`https://www.boursorama.com/recherche/ajax?query=${encodeURIComponent(isin)}`, options());
   if (!recherche.ok) throw new Error(`Boursorama ${recherche.status} : recherche impossible pour ${isin}.`);
-  const href = hrefComposition(extractQuoteHrefs(await recherche.text()));
+  const hrefs = extractQuoteHrefs(await recherche.text());
+  // Aucun résultat : page de recherche changée ou ISIN inconnu, pas une action. On réessaiera.
+  if (hrefs.length === 0) throw new Error(`Boursorama : aucun résultat pour ${isin}.`);
+  const href = hrefComposition(hrefs);
   if (!href) return null;
   const page = await fetch(`https://www.boursorama.com${href}`, options());
   if (!page.ok) throw new Error(`Boursorama ${page.status} : composition introuvable pour ${isin}.`);

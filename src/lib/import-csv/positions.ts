@@ -98,7 +98,8 @@ export function convertirPositions(texte: string, r: ReglagesPositions): { posit
     let cours = nombre(champs, r.colCours);
     const pruLu = nombre(champs, r.colPru);
     let valeur = nombre(champs, r.colValeur);
-    if (quantite !== null && cours !== null) valeur = auCentime(quantite * cours);
+    // La valorisation du fichier prime : elle est en euros même pour une ligne cotée en devise.
+    if (valeur === null && quantite !== null && cours !== null) valeur = auCentime(quantite * cours);
     if (valeur === null) return void illisibles.push({ ligne, raison: "ni cours ni valeur lisibles" });
     if (cours === null && quantite) cours = Math.round((valeur / quantite) * 1e6) / 1e6;
     positions.push({

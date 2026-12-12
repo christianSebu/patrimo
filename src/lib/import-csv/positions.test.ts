@@ -25,7 +25,7 @@ test("détection : en-tête après le préambule, colonnes reconnues par leur no
   );
 });
 
-test("lecture : valeur = quantité × cours, ou valeur lue ; total ignoré ; ligne illisible signalée", () => {
+test("lecture : valeur lue, ou quantité × cours à défaut ; total ignoré ; ligne illisible signalée", () => {
   const { reglages } = detecterReglagesPositions(EXPORT);
   const { positions, illisibles } = convertirPositions(EXPORT, reglages);
   assert.deepEqual(
@@ -81,4 +81,11 @@ test("réimport du même fichier : aucune création ; retrait des absentes seule
 test("PRU du fichier remplace le PRU saisi quand il est fourni", () => {
   const plan = planImport(existantes, [{ libelle: "LVMH", isin: "FR0000121014", quantite: 10, cours: 612.4, pru: 650, valeur: 6124, date: null }], { retirerAbsentes: false });
   assert.equal(plan.maj[0].data.averageCost, 650);
+});
+
+test("valorisation du fichier gardée quand elle est donnée (ligne en devise) ; quantité × cours seulement à défaut", () => {
+  const csv = ["Libellé;Code ISIN;Quantité;Cours;Valorisation", "Apple;US0378331005;10;190,00;1 754,00", "Air Liquide;FR0000120073;5;170,00;"].join("\n");
+  const { reglages } = detecterReglagesPositions(csv);
+  const { positions } = convertirPositions(csv, reglages);
+  assert.deepEqual(positions.map((p) => p.valeur), [1754, 850]);
 });

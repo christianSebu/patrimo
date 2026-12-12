@@ -9,10 +9,18 @@ import { prisma } from "@/lib/db";
 const MAX_TENTATIVES = 20;
 const FENETRE_MINUTES = 15;
 
-// IP telle que transmise par Vercel, hachée avec AUTH_SECRET : la table ne
-// contient jamais d'adresse IP en clair.
+// IP transmise par Vercel, qui écrase ces en-têtes. Ailleurs (Docker), c'est le
+// visiteur qui les écrit : une fausse IP par essai contournerait la limite, donc
+// une seule clé pour toute l'instance (un attaquant peut alors bloquer la
+// connexion 15 minutes, mais plus essayer sans fin).
+export function adresseClient(headers: Headers, env: Record<string, string | undefined> = process.env): string {
+  if (!env.VERCEL) return "hors-vercel";
+  return headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "inconnue";
+}
+
+// Hachée avec AUTH_SECRET : la table ne contient jamais d'adresse IP en clair.
 function cleIp(headers: Headers): string {
-  const ip = headers.get("x-real-ip") ?? headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "inconnue";
+  const ip = adresseClient(headers);
   return createHash("sha256").update(`${process.env.AUTH_SECRET ?? ""}:${ip}`).digest("hex").slice(0, 32);
 }
 

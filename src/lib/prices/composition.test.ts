@@ -36,3 +36,14 @@ test("pays d'une action d'après son ISIN ; inconnu → null", () => {
   assert.equal(paysIsin("FR0000121014"), "France");
   assert.equal(paysIsin("XF000BTC0017"), null);
 });
+
+test("recherche Boursorama sans aucun résultat (page changée) : erreur, jamais classé « action »", async () => {
+  const { chargerComposition } = await import("./composition");
+  const original = globalThis.fetch;
+  globalThis.fetch = (async () => new Response("<html>rien</html>")) as typeof fetch;
+  try {
+    await assert.rejects(chargerComposition("IE00B4L5Y983"));
+  } finally {
+    globalThis.fetch = original;
+  }
+});
