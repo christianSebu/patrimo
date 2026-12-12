@@ -10,7 +10,6 @@
     "postinstall": "prisma generate",
     "test": "tsx --env-file-if-exists=.env --test \"src/lib/**/*.test.ts\"",
     "creer-compte": "tsx scripts/creer-compte.ts",
-    "doublons-existants": "tsx scripts/doublons-existants.ts",
     "build:installation": "DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} prisma migrate deploy --config prisma7.config.ts && DATABASE_URL=${DATABASE_URL_UNPOOLED:-$DATABASE_URL} prisma db seed --config prisma7.config.ts && next build"
   },
   "dependencies": {
