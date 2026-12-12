@@ -4,7 +4,6 @@ import { lireReglagesAlertes } from "@/lib/data/alertes";
 import { BoutonEnvoi } from "@/components/bouton-envoi";
 import { ChangePasswordForm } from "./change-password-form";
 import { ProfilForm } from "./profil-form";
-import { OptionSecousse } from "./option-secousse";
 import { Categories } from "./categories";
 import { listerCategories } from "@/lib/data/categories";
 import { emplacementsPossibles } from "@/lib/categories";
@@ -72,7 +71,6 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
         <ProfilForm profil={{ prenom: user?.prenom ?? "", nom: user?.nom ?? "", email: email ?? "", telephone: user?.telephone ?? "" }} />
       </div>
       )}
-      {onglet === "profil" && <OptionSecousse />}
       {onglet === "categories" && (
         <div className="space-y-2">
           <div>
