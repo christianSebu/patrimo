@@ -63,11 +63,9 @@ test("rapprochement : ISIN, sinon libellé normalisé ; PRU saisi gardé si le f
   ]);
   assert.deepEqual(plan.creer.map((c) => [c.label, c.isin, c.averageCost]), [["TotalEnergies", "FR0000120271", null]]);
   assert.deepEqual(plan.retirer, []);
-  // L'état d'avant des lignes modifiées sert à l'annulation.
-  assert.deepEqual(plan.avant.map((a) => [a.id, a.totalValue, a.averageCost]), [["h1", 30000, 400], ["h2", 20000, null]]);
 });
 
-test("réimport du même fichier : aucune création ; retrait des absentes seulement si demandé, et gardées pour l'annulation", () => {
+test("réimport du même fichier : aucune création ; retrait des absentes seulement si demandé", () => {
   const { reglages } = detecterReglagesPositions(EXPORT);
   const { positions } = convertirPositions(EXPORT, reglages);
   const apres: PositionExistante[] = [
@@ -78,7 +76,6 @@ test("réimport du même fichier : aucune création ; retrait des absentes seule
   assert.equal(planImport(apres, positions, { retirerAbsentes: false }).creer.length, 0);
   const avecRetrait = planImport(apres, positions, { retirerAbsentes: true });
   assert.deepEqual(avecRetrait.retirer, ["h3"]);
-  assert.ok(avecRetrait.avant.some((a) => a.id === "h3" && a.label === "LVMH"));
 });
 
 test("PRU du fichier remplace le PRU saisi quand il est fourni", () => {

@@ -1,4 +1,4 @@
-// Patrimo — schéma V1 (voir spec-patrimo-v1.md, chapitre 4)
+// Patrimo — schéma V1 (voir docs/spec-patrimo-v1.md, chapitre 4)
 // Décisions verrouillées : EUR uniquement (pas de FX), pas de logique
 // créance/dette pour COMPTE_COURANT_ASSOCIE, régénération des échéanciers
 // de prêt par suppression physique (pas de versioning).

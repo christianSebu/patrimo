@@ -39,7 +39,6 @@ async function analyser(accountId: string, texte: string, reglages: ReglagesPosi
   const lu = convertirPositions(texte, reglages);
   const plan = planImport(lignes.map(enExistante), lu.positions, { retirerAbsentes });
   plan.retirer.push(...generique.map((h) => h.id));
-  plan.avant.push(...generique.map(enExistante));
   return { compte, lu, plan, holdings: compte.holdings, especes: especes.reduce((s, h) => s + Number(h.totalValue), 0) };
 }
 

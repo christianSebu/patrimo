@@ -315,7 +315,7 @@ Notes d'architecture :
   configuration dans `prisma7.config.ts`, client généré dans
   `src/generated/prisma` (hors git, régénéré à l'installation).
 - Chaque Server Action vérifie la session (`exigerSession()`).
-- Spécification complète et décisions : [spec-patrimo-v1.md](./spec-patrimo-v1.md).
+- Spécification complète et décisions : [docs/spec-patrimo-v1.md](./docs/spec-patrimo-v1.md).
 
 ## Licence
 

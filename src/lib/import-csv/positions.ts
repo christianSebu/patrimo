@@ -4,8 +4,7 @@ import { colonne, FORMATS_DATE, lireDate, lireMontant, normaliser, trouverEntete
 
 // Import CSV des positions d'un PEA, CTO, assurance-vie ou PER (#50).
 // Logique pure : détection des colonnes, lecture des lignes, rapprochement
-// avec les positions existantes et plan d'import (avec l'état d'avant, pour
-// l'annulation).
+// avec les positions existantes et plan d'import.
 
 export type ReglagesPositions = {
   separateur: string;
@@ -133,13 +132,12 @@ export type PlanImport = {
   maj: { id: string; data: { isin: string | null; quantity: number | null; unitValue: number | null; averageCost: number | null; totalValue: number } }[];
   retirer: string[];
   doublons: string[]; // libellés présents deux fois dans le fichier, seconde ligne ignorée
-  avant: PositionExistante[]; // état des positions modifiées ou retirées, pour l'annulation
 };
 
 // Rapprochement par ISIN, sinon par libellé normalisé. Un PRU absent du
 // fichier ne remplace jamais celui saisi à la main.
 export function planImport(existantes: PositionExistante[], positions: PositionLue[], { retirerAbsentes }: { retirerAbsentes: boolean }): PlanImport {
-  const plan: PlanImport = { creer: [], maj: [], retirer: [], doublons: [], avant: [] };
+  const plan: PlanImport = { creer: [], maj: [], retirer: [], doublons: [] };
   const vues = new Set<string>();
   for (const p of positions) {
     const cle = p.isin ? `isin:${p.isin}` : `lib:${cleLibelle(p.libelle)}`;
@@ -157,7 +155,6 @@ export function planImport(existantes: PositionExistante[], positions: PositionL
         id: e.id,
         data: { isin: p.isin ?? e.isin, quantity: p.quantite, unitValue: p.cours, averageCost: p.pru ?? e.averageCost, totalValue: p.valeur },
       });
-      plan.avant.push(e);
     } else {
       plan.creer.push({ label: p.libelle, isin: p.isin, quantity: p.quantite, unitValue: p.cours, averageCost: p.pru, totalValue: p.valeur, classe: classeDe(p.libelle) });
     }
@@ -166,7 +163,6 @@ export function planImport(existantes: PositionExistante[], positions: PositionL
     for (const e of existantes) {
       if (plan.maj.some((m) => m.id === e.id)) continue;
       plan.retirer.push(e.id);
-      plan.avant.push(e);
     }
   }
   return plan;
