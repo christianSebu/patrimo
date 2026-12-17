@@ -46,7 +46,7 @@ Trois façons d'installer Patrimo :
 | Compte | Page « Installation » | Page « Installation » ou commande | `npm run creer-compte` |
 | Tâches planifiées | Crons Vercel | Service `taches` inclus | Crons Vercel si déployé sur Vercel |
 | Accès depuis Internet | Immédiat, en HTTPS | Derrière un proxy HTTPS (Caddy, nginx…) | Selon l'hébergement |
-| Mises à jour | Redéployer : migrations appliquées toutes seules | `git pull` puis `docker compose up -d --build` | `prisma migrate deploy` à la main |
+| Mises à jour | [Récupérer le code](#mettre-à-jour) puis `git push` : Vercel redéploie et applique les migrations | `git pull` puis `docker compose up -d --build` | `git pull` puis `prisma migrate deploy` à la main |
 
 Le **bouton Vercel** convient à la plupart des gens, **Docker** à ceux qui
 veulent garder leurs données chez eux, l'installation **manuelle** à ceux qui
@@ -126,9 +126,9 @@ Sans terminal : un compte [Vercel](https://vercel.com) et un compte GitHub suffi
    compte existe.
 
 Banque, emails, Estima et MCP se configurent ensuite dans *Project Settings →
-Environment Variables*. Quand une mise à jour ajoute une migration, la
-commande de build `npm run build:installation` (réglée par le bouton)
-l'applique au déploiement suivant.
+Environment Variables*. Pour les mises à jour, voir
+[Mettre à jour](#mettre-à-jour) : le bouton crée une copie indépendante du
+dépôt, qui ne reçoit pas les nouvelles versions toute seule.
 
 ### Installer avec Docker
 
@@ -177,6 +177,29 @@ et `AUTH_URL` doit alors contenir l'adresse publique.
 - **Sauvegarde** : `docker compose exec db pg_dump -U patrimo patrimo > sauvegarde.sql`.
 - Banque, emails, Estima et MCP se configurent ensuite dans `.env`, comme pour
   une installation classique, puis `docker compose up -d`.
+
+### Mettre à jour
+
+Le bouton Vercel crée dans votre compte GitHub une **copie indépendante** du
+dépôt, pas un fork : elle ne reçoit pas les nouvelles versions toute seule, et
+« Redeploy » dans Vercel reconstruit l'ancienne version. Pour mettre à jour :
+
+```bash
+git clone https://github.com/<votre-compte>/patrimo.git   # votre copie, une seule fois
+cd patrimo
+git remote add upstream https://github.com/christianSebu/patrimo.git   # une seule fois
+git pull upstream main
+git push
+```
+
+Le `git push` lance un déploiement sur Vercel, et la commande de build
+`npm run build:installation` (réglée par le bouton) applique les éventuelles
+migrations de la base. Si vous avez créé un **fork** sur GitHub, le bouton
+*Sync fork* remplace ces commandes.
+
+Avec **Docker** : `git pull` puis `docker compose up -d --build`. Installation
+**manuelle** : `git pull`, puis `npx prisma migrate deploy` avec la
+`DATABASE_URL` de production.
 
 ## Estimation automatique de l'immobilier
 
