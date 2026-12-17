@@ -247,7 +247,7 @@ td.montant, th.montant { text-align: right; }
       <div class="grille trois">
         <a class="carte lien-carte" href="#tableau-de-bord"><h3>Tableau de bord</h3><p>Le patrimoine net, son évolution sur un an, sa répartition et quelques indicateurs de santé financière.</p><span class="va">Ouvrir →</span></a>
         <a class="carte lien-carte" href="#actifs"><h3>Actifs</h3><p>Comptes synchronisés avec les banques, placements valorisés au dernier cours, appartements estimés chaque mois.</p><span class="va">Ouvrir →</span></a>
-        <a class="carte lien-carte" href="#passif"><h3>Passif</h3><p>Chaque crédit avec son reste dû, relié au bien qu'il finance pour voir ce qui m'appartient vraiment.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#passif"><h3>Passif</h3><p>Chaque crédit avec son reste dû, relié au bien qu'il finance, et ce qu'il est encore possible d'emprunter.</p><span class="va">Ouvrir →</span></a>
         <a class="carte lien-carte" href="#budget"><h3>Budget</h3><p>Dépenses classées automatiquement, plafonds par catégorie, taux d'épargne réel.</p><span class="va">Ouvrir →</span></a>
         <a class="carte lien-carte" href="#projection"><h3>Projection</h3><p>Trois scénarios à 20 ans, avec l'épargne réelle et le remboursement des crédits.</p><span class="va">Ouvrir →</span></a>
         <a class="carte lien-carte" href="#transactions"><h3>Transactions</h3><p>Toutes les opérations bancaires, catégorisées par des règles qui apprennent de mes corrections.</p><span class="va">Ouvrir →</span></a>
@@ -320,7 +320,8 @@ td.montant, th.montant { text-align: right; }
         <div class="carte s4">
           <h2>Santé financière</h2>
           <div class="ligne num"><span>Taux d'endettement</span><b>29 %</b></div>
-          <div class="ligne num sep"><span>Matelas de sécurité</span><b>4,6 mois</b></div>
+          <div class="ligne num sep"><span>Épargne de précaution</span><b>8,6 mois <span class="mute" style="font-weight:400">/ 6</span></b></div>
+          <p class="mute num" style="font-size:12px;text-align:right;margin-top:2px">Objectif atteint, 5 700 € au-dessus</p>
           <div class="ligne num sep"><span>Excédent du mois</span><b class="gain">+1 210 €</b></div>
         </div>
       </div>
@@ -390,6 +391,34 @@ td.montant, th.montant { text-align: right; }
           <div class="ligne num"><span>Fin</span><span>sept. 2029</span></div>
           <div class="sep"><div class="ligne num"><span>Finance : Voiture</span><b class="gain">3 700 € à moi</b></div></div>
         </div>
+      </div>
+
+      <div class="entete" style="margin-top:40px"><div><span class="etiquette">Nouveau projet · vue Personnel</span><h2 style="font-size:1.35rem;font-weight:600">Capacité d'emprunt</h2><p>Combien je peux encore emprunter, d'après mes revenus réels des 6 derniers mois et mes crédits en cours. Estimation indicative : chaque banque a ses propres règles.</p></div></div>
+      <div class="grille trois" style="margin-bottom:22px">
+        <div class="carte" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line))">
+          <h2>Montant empruntable</h2>
+          <div class="gros num">121 200 €</div>
+          <p class="mute" style="font-size:13px">sur 20 ans à 3,5 %, assurance 0,3 %</p>
+          <p style="font-size:13px;margin-top:10px"><u>Simuler ce prêt →</u></p>
+        </div>
+        <div class="carte">
+          <h2>Mensualité disponible</h2>
+          <div class="moyen num">733 €</div>
+          <p class="mute" style="font-size:13px">35 % des revenus − 546 € de crédits en cours</p>
+        </div>
+        <div class="carte">
+          <h2>Taux d'endettement actuel</h2>
+          <div class="moyen num">14,9 %</div>
+          <p class="mute" style="font-size:13px">reste à vivre après le nouveau prêt : 2 376 € par mois</p>
+        </div>
+      </div>
+      <div class="carte">
+        <h2>Hypothèses, toutes modifiables</h2>
+        <div class="ligne num"><span>Revenus mensuels retenus</span><span>3 655 €</span></div>
+        <div class="ligne num"><span>dont loyers, retenus à 70 % comme le font les banques</span><span>455 €</span></div>
+        <div class="ligne num"><span>Seuil d'endettement, assurance comprise</span><span>35 %</span></div>
+        <div class="ligne num sep"><span>Prêt immobilier · personnel (fin mars 2041)</span><span>546 €</span></div>
+        <p class="mute" style="font-size:13px;margin-top:8px">Un crédit qui se termine avant le nouveau projet peut être exclu d'une case.</p>
       </div>
     </section>
 
