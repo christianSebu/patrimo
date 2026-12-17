@@ -13,7 +13,8 @@ export default async function ActifsPage() {
           <summary className="list-none rounded-full bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90 [&::-webkit-details-marker]:hidden cursor-pointer">
             + Actif
           </summary>
-          <div className="absolute right-0 z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
+          {/* Sous md, le bouton passe sous le titre, à gauche : le menu s'ouvre vers la droite pour rester à l'écran. */}
+          <div className="absolute left-0 md:left-auto md:right-0 z-10 mt-2 w-56 overflow-hidden rounded-2xl border border-border bg-card shadow-[var(--shadow-card)]">
             <Link href="/comptes/nouveau" className="block px-3 py-2 text-sm transition-colors hover:bg-muted">
               Compte manuel
             </Link>
