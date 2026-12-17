@@ -5,7 +5,8 @@ import { prisma } from "@/lib/db";
 import { alertesPlafonds, alertesDepenses, alertesVirementsRecus, type Alerte, type Operation } from "@/lib/alertes";
 import { debutDuMois, jourParis, moisVersParam, periodeBudget } from "@/lib/budget-calcul";
 import { getBudgetOverview } from "@/lib/data/budget";
-import type { OwnerFilter } from "@/lib/data/dashboard";
+import { getFinancialHealthIndicators, type OwnerFilter } from "@/lib/data/dashboard";
+import { alertePrecaution } from "@/lib/epargne-precaution";
 import { formatDate } from "@/lib/format";
 import type { SyncResult } from "@/lib/data/sync";
 
@@ -132,6 +133,14 @@ async function alertesDesConsentements(): Promise<Alerte[]> {
   }));
 }
 
+// Vue Consolidé seulement, pour ne pas recevoir la même alerte deux fois ;
+// une par mois au plus (clé du mois).
+async function alerteDePrecaution(maintenant: Date): Promise<Alerte[]> {
+  const { precaution } = await getFinancialHealthIndicators("CONSOLIDE");
+  const alerte = precaution && alertePrecaution("CONSOLIDE", moisVersParam(debutDuMois(maintenant)), precaution, precaution.objectifMois);
+  return alerte ? [alerte] : [];
+}
+
 function alerteSynchro(resultats: SyncResult[], maintenant: Date): Alerte[] {
   const echecs = resultats.filter((r) => r.status === "error");
   if (echecs.length === 0) return [];
@@ -155,6 +164,7 @@ export async function envoyerAlertesDuMatin(debutSynchro: Date, resultats: SyncR
     ...(reglages.virementsRecus ? await alertesDesVirementsRecus(debutSynchro) : []),
     ...(reglages.consentements ? await alertesDesConsentements() : []),
     ...(reglages.synchroEchec ? alerteSynchro(resultats, maintenant) : []),
+    ...(reglages.precaution ? await alerteDePrecaution(maintenant) : []),
   ];
   return envoyerAlertes(alertes);
 }

@@ -1,4 +1,5 @@
 import { ChampDetenteur } from "@/components/champ-detenteur";
+import { compteDansEpargnePrecaution } from "@/lib/epargne-precaution";
 import { ImportReleve } from "@/components/import-releve";
 import { ImportPositions } from "@/components/import-positions";
 import { listerImportsPositions, TYPES_IMPORT_POSITIONS } from "@/lib/data/import-positions";
@@ -693,8 +694,24 @@ export default async function CompteDetailPage({
               Compte de la vie courante
               <br />
               <span className="text-xs text-muted-foreground">
-                Pris en compte dans le module budget (épargne nette, matelas de sécurité...) — décoche pour un compte
+                Pris en compte dans le module budget (revenus, dépenses, épargne nette…) — décoche pour un compte
                 d&apos;investissement ou professionnel qui ne sert pas les dépenses du quotidien.
+              </span>
+            </span>
+          </label>
+          <label className="flex items-start gap-2 rounded-card border border-border bg-card p-3">
+            <input
+              type="checkbox"
+              name="inclureEpargnePrecaution"
+              defaultChecked={compteDansEpargnePrecaution(account.accountType, account.inclureEpargnePrecaution)}
+              className="mt-0.5"
+            />
+            <span className="text-sm">
+              Épargne de précaution
+              <br />
+              <span className="text-xs text-muted-foreground">
+                Argent disponible tout de suite en cas de coup dur : compté dans les mois de dépenses couverts du tableau
+                de bord. Coché par défaut pour les comptes courants et les livrets.
               </span>
             </span>
           </label>

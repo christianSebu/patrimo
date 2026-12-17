@@ -38,6 +38,10 @@ export async function enregistrerReglagesAlertes(formData: FormData) {
   await exigerSession();
   const seuilDepense = Number(String(formData.get("seuilDepense") ?? "").replace(",", "."));
   if (!Number.isFinite(seuilDepense) || seuilDepense <= 0) throw new Error("Le seuil doit être un montant positif.");
+  const objectifPrecaution = Number(formData.get("objectifPrecaution"));
+  if (!Number.isInteger(objectifPrecaution) || objectifPrecaution < 1 || objectifPrecaution > 36) {
+    throw new Error("L'objectif d'épargne de précaution doit être un nombre de mois entre 1 et 36.");
+  }
   const reglages = {
     plafonds: formData.get("plafonds") === "on",
     depenseInhabituelle: formData.get("depenseInhabituelle") === "on",
@@ -45,6 +49,8 @@ export async function enregistrerReglagesAlertes(formData: FormData) {
     consentements: formData.get("consentements") === "on",
     synchroEchec: formData.get("synchroEchec") === "on",
     virementsRecus: formData.get("virementsRecus") === "on",
+    precaution: formData.get("precaution") === "on",
+    objectifPrecaution,
   };
   await prisma.reglagesAlertes.upsert({ where: { id: "reglages" }, update: reglages, create: reglages });
   revalidatePath("/parametres");

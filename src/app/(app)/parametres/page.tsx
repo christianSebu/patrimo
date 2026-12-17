@@ -25,6 +25,7 @@ const ALERTES = [
   { nom: "virementsRecus", titre: "Virements reçus", detail: "De l'argent arrive sur un de tes comptes, quel que soit le montant." },
   { nom: "consentements", titre: "Consentements bancaires", detail: "Une banque est à reconnecter, ou son accès a expiré." },
   { nom: "synchroEchec", titre: "Synchro en échec", detail: "Un compte n'a pas pu être mis à jour ce matin." },
+  { nom: "precaution", titre: "Épargne de précaution", detail: "Tes liquidités couvrent moins de mois de dépenses que l'objectif ci-dessous (une fois par mois)." },
 ] as const;
 
 const ONGLETS = [
@@ -141,6 +142,18 @@ export default async function ParametresPage({ searchParams }: { searchParams: P
               inputMode="decimal"
               required
               defaultValue={Number(reglages.seuilDepense)}
+              className="w-28 rounded-lg border border-input bg-transparent px-2 py-1 text-right text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+            />
+          </label>
+          <label className="flex items-center justify-between gap-3 text-sm">
+            <span>Objectif d&apos;épargne de précaution (mois de dépenses)</span>
+            <input
+              name="objectifPrecaution"
+              type="number"
+              min={1}
+              max={36}
+              required
+              defaultValue={reglages.objectifPrecaution}
               className="w-28 rounded-lg border border-input bg-transparent px-2 py-1 text-right text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
             />
           </label>

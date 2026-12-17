@@ -250,6 +250,9 @@ model Account {
   // Frais de gestion annuels du contrat, en % (assurance-vie, PER…) — issue
   // #34 : coût annuel, manque à gagner cumulé, rendement net de la projection.
   fraisGestion    Decimal? @db.Decimal(6, 3)
+  // Épargne de précaution (#58) : null = défaut selon le type (comptes
+  // courants et livrets), true/false = choix fait sur la fiche du compte.
+  inclureEpargnePrecaution Boolean?
 
   balanceSnapshots BalanceSnapshot[]
   transactions     Transaction[]
@@ -736,6 +739,9 @@ model ReglagesAlertes {
   seuilEtablissement  Int     @default(50)
   seuilImmobilier     Int     @default(60)
   seuilNonLiquide     Int     @default(70)
+  // Épargne de précaution (#58) : objectif en mois de dépenses, alerte facultative.
+  objectifPrecaution  Int     @default(6)
+  precaution          Boolean @default(false)
 }
 
 // Alertes déjà envoyées, pour ne jamais répéter la même (clé du type

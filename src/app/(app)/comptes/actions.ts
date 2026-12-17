@@ -68,6 +68,7 @@ export async function updateAccountAction(accountId: string, formData: FormData)
   const fiscalEnvelope = String(formData.get("fiscalEnvelope")) as FiscalEnvelope;
   const iban = String(formData.get("iban") ?? "").trim().replace(/\s+/g, "").toUpperCase() || undefined;
   const includeInBudget = formData.get("includeInBudget") === "on";
+  const inclureEpargnePrecaution = formData.get("inclureEpargnePrecaution") === "on";
   // Champ présent seulement sur les comptes d'investissement ; vide = non renseigné.
   const fraisGestion = formData.has("fraisGestion") ? (parseOptionalNumber(formData.get("fraisGestion")) ?? null) : undefined;
   if (fraisGestion != null && (fraisGestion < 0 || fraisGestion > 10)) {
@@ -85,6 +86,7 @@ export async function updateAccountAction(accountId: string, formData: FormData)
     fiscalEnvelope,
     iban,
     includeInBudget,
+    inclureEpargnePrecaution,
     fraisGestion,
   });
   revalidatePath("/comptes");

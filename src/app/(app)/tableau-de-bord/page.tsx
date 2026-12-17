@@ -117,7 +117,7 @@ export default async function Home({
     .sort((a, b) => b.value - a.value)
     .map((r) => ({ cle: r.envelope, label: FISCAL_ENVELOPE_LABELS[r.envelope], value: r.value }));
   const santeVide =
-    health.debtRatio === null && health.safetyCushionMonths === null && health.netSavingsThisMonth === null;
+    health.debtRatio === null && health.precaution === null && health.netSavingsThisMonth === null;
 
   return (
     <div className="space-y-6">
@@ -286,15 +286,25 @@ export default async function Home({
               </div>
               <div className="py-2.5">
                 <Ligne
-                  label="Matelas de sécurité"
-                  title="Comptes courants et livrets ÷ dépenses moyennes des 3 derniers mois"
+                  label="Épargne de précaution"
+                  title="Comptes courants et livrets (réglable sur chaque compte) ÷ dépenses moyennes des 6 derniers mois complets"
                 >
-                  {health.safetyCushionMonths === null ? (
+                  {health.precaution === null ? (
                     PAS_ASSEZ
                   ) : (
-                    <span className="font-semibold">{formatNombre(health.safetyCushionMonths)} mois</span>
+                    <span className="font-semibold">
+                      {formatNombre(health.precaution.mois)} mois{" "}
+                      <span className="font-normal text-muted-foreground">/ {health.precaution.objectifMois}</span>
+                    </span>
                   )}
                 </Ligne>
+                {health.precaution && (
+                  <p className={`mt-1 text-right text-xs ${health.precaution.ecart < 0 ? "text-alerte" : "text-muted-foreground"}`}>
+                    {health.precaution.ecart < 0 ? "Il manque " : "Objectif atteint, "}
+                    <Amount value={Math.abs(health.precaution.ecart)} />
+                    {health.precaution.ecart < 0 ? " pour l'objectif" : " au-dessus"}
+                  </p>
+                )}
               </div>
               <div className="pt-2.5">
                 <Ligne label="Excédent du mois" title="Revenus − dépenses du mois en cours, remboursements déduits">

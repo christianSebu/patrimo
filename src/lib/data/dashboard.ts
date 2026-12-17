@@ -5,7 +5,14 @@ import type { Vue } from "@/lib/vues";
 import { prisma } from "@/lib/db";
 import { remainingCapitalAt, addMonths } from "@/lib/loans/schedule";
 import { valeurA } from "@/lib/historique-compte";
-import { isLiquidAccountType, estEpargneDePrecaution, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
+import { isLiquidAccountType, repartirParClasse, bucketParDefaut } from "@/lib/account-labels";
+import {
+  compteDansEpargnePrecaution,
+  couverturePrecaution,
+  depensesMensuellesMoyennes,
+  MOIS_DEPENSES_PRECAUTION,
+  type CouverturePrecaution,
+} from "@/lib/epargne-precaution";
 import { agregerBudget, debutDuMois, dateBudgetaire, MARGE_SALAIRE_ANTICIPE_MS } from "@/lib/budget-calcul";
 import { performanceEnveloppe, type Performance } from "@/lib/performance";
 import type { AssetBucket, FiscalEnvelope } from "@/generated/prisma/client";
@@ -187,7 +194,9 @@ export async function getNetWorthSnapshot(filter: OwnerFilter, at: Date = new Da
 
 export type FinancialHealthIndicators = {
   debtRatio: number | null; // §7.3 : mensualités crédits / revenus mensuels, en %
-  safetyCushionMonths: number | null; // liquidités disponibles / dépenses mensuelles moyennes
+  safetyCushionMonths: number | null; // liquidités disponibles / dépenses mensuelles moyennes (6 mois, #58)
+  // Épargne de précaution (#58) : couverture comparée à l'objectif des réglages.
+  precaution: (CouverturePrecaution & { liquidites: number; objectifMois: number }) | null;
   netSavingsThisMonth: number | null; // excédent : revenus − dépenses du mois en cours, hors virements internes
   // Transactions des 3 derniers mois et du mois en cours ignorées faute de catégorie (issue #25).
   nonCategorisees: number;
@@ -199,7 +208,13 @@ export type FinancialHealthIndicators = {
 // et le matelas de sécurité (lisse les mois irréguliers) ; l'épargne nette,
 // elle, porte spécifiquement sur le mois calendaire en cours (§7.3).
 export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise<FinancialHealthIndicators> {
-  const empty: FinancialHealthIndicators = { debtRatio: null, safetyCushionMonths: null, netSavingsThisMonth: null, nonCategorisees: 0 };
+  const empty: FinancialHealthIndicators = {
+    debtRatio: null,
+    safetyCushionMonths: null,
+    precaution: null,
+    netSavingsThisMonth: null,
+    nonCategorisees: 0,
+  };
 
   const ownerIds = await resolveOwnerIds(filter);
   const ownerWhere = ownerIds ? { ownerId: { in: ownerIds } } : {};
@@ -221,6 +236,8 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
   const now = new Date();
   const thisMonthStart = debutDuMois(now);
   const threeMonthsAgoStart = addMonths(thisMonthStart, -3);
+  // Épargne de précaution (#58) : dépenses moyennes des 6 derniers mois complets.
+  const sixMonthsAgoStart = addMonths(thisMonthStart, -MOIS_DEPENSES_PRECAUTION);
 
   // Date budgétaire, comme la page Budget : un salaire du 25 au 31 compte le mois suivant.
   const finMois = addMonths(thisMonthStart, 1);
@@ -230,15 +247,16 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
         accountId: { in: accountIds },
         isInternalTransfer: false,
         miseDeCote: false,
-        bookingDate: { gte: new Date(threeMonthsAgoStart.getTime() - MARGE_SALAIRE_ANTICIPE_MS) },
+        bookingDate: { gte: new Date(sixMonthsAgoStart.getTime() - MARGE_SALAIRE_ANTICIPE_MS) },
       },
       select: { amount: true, bookingDate: true, categoryId: true, category: { select: { type: true, name: true } } },
     })
   )
     .map((t) => ({ ...t, bookingDate: dateBudgetaire(t.bookingDate, t.category?.name) }))
-    .filter((t) => t.bookingDate.getTime() >= threeMonthsAgoStart.getTime() && t.bookingDate.getTime() < finMois.getTime());
-  const nonCategorisees = transactions.filter((t) => !t.category).length;
-  if (transactions.length === nonCategorisees) return { ...empty, nonCategorisees };
+    .filter((t) => t.bookingDate.getTime() >= sixMonthsAgoStart.getTime() && t.bookingDate.getTime() < finMois.getTime());
+  const recentes = transactions.filter((t) => t.bookingDate.getTime() >= threeMonthsAgoStart.getTime());
+  const nonCategorisees = recentes.filter((t) => !t.category).length;
+  if (transactions.every((t) => !t.category)) return { ...empty, nonCategorisees };
 
   // Même calcul que la page Budget (issue #23 : remboursements déduits).
   const versBudget = (ts: typeof transactions) =>
@@ -247,11 +265,14 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
         .filter((t) => t.category)
         .map((t) => ({ amount: Number(t.amount), type: t.category!.type, categoryId: t.categoryId!, categorie: t.category!.name }))
     );
-  const sur3Mois = versBudget(transactions.filter((t) => t.bookingDate.getTime() < thisMonthStart.getTime()));
+  const moisComplets = transactions.filter((t) => t.bookingDate.getTime() < thisMonthStart.getTime());
+  const sur3Mois = versBudget(moisComplets.filter((t) => t.bookingDate.getTime() >= threeMonthsAgoStart.getTime()));
+  const sur6Mois = versBudget(moisComplets);
+  const moisAvecDonnees = new Set(moisComplets.filter((t) => t.category).map((t) => debutDuMois(t.bookingDate).getTime())).size;
   const ceMois = versBudget(transactions.filter((t) => t.bookingDate.getTime() >= thisMonthStart.getTime()));
 
   const avgMonthlyRevenue = sur3Mois.revenus / 3;
-  const avgMonthlyExpense = sur3Mois.depenses / 3;
+  const depensesMensuelles = depensesMensuellesMoyennes(sur6Mois.depenses, moisAvecDonnees);
 
   const loans = await prisma.loan.findMany({ where: { ownerId: { in: perimetre } }, select: { id: true } });
   const loanIds = loans.map((l) => l.id);
@@ -267,16 +288,21 @@ export async function getFinancialHealthIndicators(filter: OwnerFilter): Promise
 
   const comptesPrecaution = await prisma.account.findMany({
     where: { ownerId: { in: perimetre }, isActive: true },
-    select: { accountType: true, currentBalance: true },
+    select: { accountType: true, currentBalance: true, inclureEpargnePrecaution: true },
   });
-  const epargnePrecaution = comptesPrecaution
-    .filter((a) => estEpargneDePrecaution(a.accountType))
-    .reduce((s, a) => s + Number(a.currentBalance), 0);
-  const safetyCushionMonths = avgMonthlyExpense > 0 ? round2(epargnePrecaution / avgMonthlyExpense) : null;
+  const liquidites = round2(
+    comptesPrecaution
+      .filter((a) => compteDansEpargnePrecaution(a.accountType, a.inclureEpargnePrecaution))
+      .reduce((s, a) => s + Number(a.currentBalance), 0)
+  );
+  const reglages = await prisma.reglagesAlertes.findUnique({ where: { id: "reglages" }, select: { objectifPrecaution: true } });
+  const objectifMois = reglages?.objectifPrecaution ?? MOIS_DEPENSES_PRECAUTION;
+  const couverture = couverturePrecaution(liquidites, depensesMensuelles, objectifMois);
 
   return {
     debtRatio,
-    safetyCushionMonths,
+    safetyCushionMonths: couverture?.mois ?? null,
+    precaution: couverture && { ...couverture, liquidites, objectifMois },
     netSavingsThisMonth: round2(ceMois.revenus - ceMois.depenses),
     nonCategorisees,
   };

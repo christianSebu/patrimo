@@ -452,6 +452,8 @@ export type UpdateManualAccountInput = {
   iban?: string;
   // § module Budget — ce compte sert-il la vie de tous les jours ?
   includeInBudget: boolean;
+  // Épargne de précaution (#58) : choix explicite fait sur la fiche.
+  inclureEpargnePrecaution: boolean;
   // Frais de gestion annuels en % (issue #34) ; null = non renseignés.
   fraisGestion?: number | null;
 };
@@ -466,6 +468,7 @@ export async function updateAccount(id: string, input: UpdateManualAccountInput)
       institutionId: institution.id,
       fiscalEnvelope: input.fiscalEnvelope,
       includeInBudget: input.includeInBudget,
+      inclureEpargnePrecaution: input.inclureEpargnePrecaution,
       ...(input.fraisGestion !== undefined && { fraisGestion: input.fraisGestion }),
       ...(input.iban ? { iban: encrypt(input.iban) } : {}),
     },
