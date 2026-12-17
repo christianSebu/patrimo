@@ -308,3 +308,13 @@ button.bg-primary:active,
 a.bg-primary:active {
   transform: scale(0.98);
 }
+
+/* iPhone : Safari zoome sur un champ de moins de 16 px quand on le touche et
+   ne dézoome pas, la barre du menu sort alors de l'écran. 16 px sur téléphone. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
