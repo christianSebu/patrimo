@@ -5,6 +5,8 @@ synchronisés, placements, crypto, immobilier et crédits réunis sur un seul
 tableau de bord, avec budget et projections. Conçu pour la France (DSP2, PEA,
 assurance-vie, SCI…), en euros, pour **une seule personne** par installation.
 
+**[Voir la démo](https://christiansebu.github.io/patrimo/)** (chiffres d'exemple).
+
 Stack : Next.js 16 (App Router), React 19, TypeScript, Prisma 7 + PostgreSQL,
 Tailwind CSS 4, Recharts, Auth.js v5, Enable Banking (DSP2), Resend, Web Push.
 
