@@ -36,6 +36,12 @@ export default async function CreditsPage() {
             Comparateur
           </Link>
           <Link
+            href="/credits/capacite"
+            className="rounded-full border border-input px-4 py-1.5 text-sm transition-colors hover:bg-muted"
+          >
+            Capacité d&apos;emprunt
+          </Link>
+          <Link
             href="/credits/nouveau"
             className="rounded-lg bg-primary px-3 py-1.5 text-sm font-medium text-primary-foreground shadow-sm transition-opacity hover:opacity-90"
           >
