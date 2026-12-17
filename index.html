@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Patrimo · démo</title>
+<meta name="description" content="Démo de Patrimo, application open source de suivi de patrimoine : comptes, placements, crypto, immobilier, crédits, budget. Chiffres d'exemple.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<style>
+/* Démo navigable de Patrimo : barre de menu à gauche (en haut sur téléphone), une vue par page, routée sur le # de l'adresse. Palette Pétrole et sable de l'application. */
+:root {
+  color-scheme: light;
+  --bg: #f5f1ea;
+  --surface: #fffdf8;
+  --fg: #10302f;
+  --muted: #526865;
+  --accent: #145c5a;
+  --accent-fg: #ffffff;
+  --line: #e5ddd0;
+  --tint: rgba(20, 92, 90, 0.07);
+  --plateau: rgba(16, 48, 47, 0.04);
+  --liseret: rgba(16, 48, 47, 0.08);
+  --gain: #166534;
+  --perte: #c81e1e;
+  --alerte: #92400e;
+  --c-immo: #a0461c;
+  --c-actions: #00a888;
+  --c-liquide: #d28e05;
+  --c-crypto: #257de0;
+  --c-autre: #ee7fac;
+  --font-display: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0c1a1c; --surface: #122426; --fg: #eef3f1; --muted: #93aaa8; --accent: #e6d3b0; --accent-fg: #0c1a1c;
+    --line: #23393c; --tint: rgba(230, 211, 176, 0.08); --plateau: rgba(238, 243, 241, 0.035); --liseret: rgba(238, 243, 241, 0.08);
+    --gain: #4ade80; --perte: #f87171; --alerte: #fbbf24; --c-immo: #c9672e; --c-actions: #00a888; --c-liquide: #d28e05; --c-crypto: #338ced; --c-autre: #e24d8b;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; letter-spacing: -0.02em; text-wrap: balance; }
+p { margin: 0; }
+a { color: inherit; }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+.mute { color: var(--muted); }
+.gain { color: var(--gain); }
+.perte { color: var(--perte); }
+
+/* Coquille : menu + contenu */
+.app { display: flex; flex-direction: column; min-height: 100vh; }
+.menu {
+  position: sticky; top: 0; z-index: 5;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-top: calc(10px + env(safe-area-inset-top, 0px)); padding-bottom: 10px;
+}
+.marque { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.logo { font: 600 1.35rem/1.2 var(--font-display); letter-spacing: -0.03em; text-decoration: none; }
+.logo small { display: block; font: 500 10px/1.6 var(--font-body); letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted); }
+.liens { display: flex; gap: 4px; overflow-x: auto; margin-top: 10px; padding-bottom: 2px; scrollbar-width: none; }
+.liens a {
+  display: flex; align-items: center; gap: 9px; white-space: nowrap; text-decoration: none;
+  padding: 7px 14px; border-radius: 999px; color: var(--muted); font-size: 14px;
+  transition: background-color 0.2s cubic-bezier(0.32, 0.72, 0, 1), color 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.liens a:hover { background: var(--tint); color: var(--fg); }
+.liens a[aria-current="page"] { background: var(--accent); color: var(--accent-fg); }
+.liens svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+.liens a:focus-visible, .lien-carte:focus-visible, .bouton:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.demo-note { display: none; }
+
+main {
+  flex: 1; min-width: 0; width: 100%; max-width: 1180px; margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 56px;
+}
+@media (min-width: 960px) {
+  .app { flex-direction: row; }
+  .menu {
+    position: sticky; top: 0; height: 100vh; width: 232px; flex-shrink: 0;
+    border-bottom: 0; border-right: 1px solid var(--line); padding: 26px 14px; display: flex; flex-direction: column;
+  }
+  .marque { padding: 0 10px 22px; border-bottom: 1px solid var(--line); }
+  .liens { flex-direction: column; overflow: visible; margin-top: 18px; }
+  .demo-note { display: block; margin-top: auto; padding: 0 10px; font-size: 12px; color: var(--muted); }
+  main { padding: 36px 44px 64px; }
+}
+
+/* En-tête de page */
+.entete { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px; margin-bottom: 24px; }
+.etiquette { display: inline-block; margin-bottom: 8px; border-radius: 999px; background: var(--tint); color: var(--muted); padding: 3px 10px; font: 500 10.5px/1.4 var(--font-body); letter-spacing: 0.18em; text-transform: uppercase; }
+.entete h1 { font-size: 1.75rem; font-weight: 600; }
+.entete p { color: var(--muted); max-width: 60ch; margin-top: 4px; }
+.pilules { display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); font-size: 13px; }
+.pilules span { padding: 4px 12px; border-radius: 999px; color: var(--muted); }
+.pilules .on { background: var(--accent); color: var(--accent-fg); }
+.bandeau { display: inline-block; font: 500 12px/1.4 var(--font-mono); color: var(--muted); margin-bottom: 18px; }
+
+/* Cartes double bord et mosaïque */
+.grille { display: grid; gap: 22px; grid-template-columns: 1fr; }
+.carte {
+  min-width: 0; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); padding: 20px;
+  box-shadow: 0 0 0 5px var(--plateau), 0 0 0 6px var(--liseret);
+}
+.carte h2 { font: 500 13px/1.4 var(--font-body); color: var(--muted); letter-spacing: 0; margin-bottom: 10px; }
+.gros { font: 600 clamp(2.1rem, 5vw, 3.2rem)/1.05 var(--font-display); letter-spacing: -0.03em; }
+.moyen { font: 600 1.55rem/1.2 var(--font-display); letter-spacing: -0.02em; }
+.puces { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.puce { border-radius: 999px; background: var(--tint); padding: 4px 12px; font-size: 13px; }
+.puce span { color: var(--muted); margin-right: 6px; }
+.ligne { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
+.ligne + .ligne { margin-top: 8px; }
+.ligne > :first-child { color: var(--muted); min-width: 0; }
+.ligne > :last-child { flex-shrink: 0; text-align: right; }
+.sep { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.jauge { height: 6px; border-radius: 999px; background: var(--tint); overflow: hidden; margin: 5px 0 12px; }
+.jauge i { display: block; height: 100%; border-radius: 999px; background: var(--accent); }
+.jauge i.alerte { background: var(--alerte); }
+.jauge i.depasse { background: var(--perte); }
+.jauge i.revenu { background: var(--gain); }
+.legende { display: grid; gap: 6px; font-size: 14px; }
+.legende div { display: flex; justify-content: space-between; gap: 10px; }
+.legende span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; background: var(--c); }
+.barre { display: flex; height: 10px; gap: 3px; border-radius: 999px; overflow: hidden; margin: 6px 0 14px; }
+.barre i { border-radius: 999px; }
+svg.courbe { display: block; width: 100%; height: auto; margin-top: 16px; }
+.axe { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+@media (min-width: 1100px) {
+  .grille.douze { grid-template-columns: repeat(12, 1fr); }
+  .s8 { grid-column: span 8; } .s7 { grid-column: span 7; } .s6 { grid-column: span 6; } .s5 { grid-column: span 5; } .s4 { grid-column: span 4; } .r2 { grid-row: span 2; }
+}
+@media (min-width: 640px) {
+  .grille.quatre { grid-template-columns: repeat(2, 1fr); }
+  .grille.trois { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1100px) {
+  .grille.quatre { grid-template-columns: repeat(4, 1fr); }
+  .grille.trois { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Actifs */
+.actif { display: grid; gap: 10px; }
+.actif-tete { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.rond { width: 38px; height: 38px; border-radius: 50%; background: var(--tint); color: var(--accent); display: grid; place-items: center; flex-shrink: 0; }
+.rond svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.actif-nom { font-weight: 500; overflow-wrap: anywhere; }
+.actif-sous { font-size: 13px; color: var(--muted); }
+
+/* Transactions */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+th { text-align: left; font-weight: 500; color: var(--muted); font-size: 12.5px; padding: 0 12px 10px; }
+td { padding: 11px 12px; border-top: 1px solid var(--line); vertical-align: middle; }
+td.montant, th.montant { text-align: right; }
+.cat { display: inline-block; border-radius: 999px; background: var(--tint); padding: 2px 10px; font-size: 12.5px; white-space: nowrap; }
+.cat.vide { background: transparent; border: 1px dashed var(--line); color: var(--muted); }
+
+/* Claude (MCP) et import */
+.bulle { max-width: 62ch; border-radius: 18px; padding: 12px 16px; font-size: 15px; }
+.bulle.moi { margin-left: auto; background: var(--accent); color: var(--accent-fg); border-bottom-right-radius: 6px; }
+.bulle.ia { background: var(--tint); border-bottom-left-radius: 6px; }
+.fil { display: grid; gap: 12px; }
+.outil { font: 500 12px/1.4 var(--font-mono); color: var(--muted); }
+.zone { border: 1.5px dashed var(--line); border-radius: 16px; padding: 22px; text-align: center; color: var(--muted); }
+.etapes { display: grid; gap: 10px; counter-reset: e; }
+.etapes div { display: flex; gap: 12px; align-items: baseline; }
+.etapes div::before { counter-increment: e; content: counter(e); flex-shrink: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--tint); color: var(--accent); display: grid; place-items: center; font-size: 12px; font-weight: 600; }
+
+/* Présentation */
+.ouverture { display: grid; gap: 22px; padding-block: 12px 36px; }
+.ouverture h1 { font-size: clamp(2.3rem, 6vw, 4rem); line-height: 1.03; font-weight: 600; max-width: 16ch; }
+.ouverture p { font-size: 1.1rem; color: var(--muted); max-width: 58ch; }
+.boutons { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.bouton {
+  display: inline-flex; align-items: center; gap: 12px; text-decoration: none; border-radius: 999px;
+  background: var(--accent); color: var(--accent-fg); padding: 8px 8px 8px 22px; font-weight: 500; font-size: 14px;
+}
+.bouton.second { background: transparent; color: var(--fg); border: 1px solid var(--line); }
+.bouton b { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent-fg) 16%, transparent); font-weight: 400; transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.bouton.second b { background: var(--tint); }
+.bouton:hover b { transform: translate(2px, -1px); }
+.lien-carte { text-decoration: none; display: grid; gap: 8px; transition: border-color 0.2s cubic-bezier(0.32, 0.72, 0, 1); }
+.lien-carte:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.lien-carte h3 { font-size: 1.15rem; font-weight: 600; }
+.lien-carte p { color: var(--muted); font-size: 14px; }
+.lien-carte .va { font: 500 13px/1 var(--font-mono); color: var(--accent); margin-top: 4px; }
+.principes { display: grid; gap: 22px; margin-top: 40px; padding-top: 28px; border-top: 1px solid var(--line); }
+@media (min-width: 760px) { .principes { grid-template-columns: repeat(3, 1fr); } }
+.principes h3 { font-size: 1rem; font-weight: 600; margin-bottom: 4px; }
+.principes p { color: var(--muted); font-size: 14px; }
+
+/* Apparition depuis un état visible, coupée si l'on demande moins d'animations. */
+@media (prefers-reduced-motion: no-preference) {
+  .vue:not([hidden]) .carte, .vue:not([hidden]) .ouverture { animation: monte 0.6s cubic-bezier(0.32, 0.72, 0, 1) both; }
+  .vue:not([hidden]) .grille > :nth-child(2) { animation-delay: 50ms; }
+  .vue:not([hidden]) .grille > :nth-child(3) { animation-delay: 100ms; }
+  .vue:not([hidden]) .grille > :nth-child(4) { animation-delay: 150ms; }
+  .vue:not([hidden]) .grille > :nth-child(5) { animation-delay: 200ms; }
+  .vue:not([hidden]) .grille > :nth-child(n+6) { animation-delay: 250ms; }
+  @keyframes monte { from { transform: translateY(10px); opacity: 0.35; } }
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="menu" aria-label="Pages de la démo">
+    <div class="marque">
+      <a class="logo" href="#presentation">Patrimo<small>Patrimoine</small></a>
+    </div>
+    <div class="liens">
+      <a href="#presentation" data-vue="presentation"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v.01M11 12h1v5h1"/></svg>Présentation</a>
+      <a href="#tableau-de-bord" data-vue="tableau-de-bord"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tableau de bord</a>
+      <a href="#actifs" data-vue="actifs"><svg viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg>Actifs</a>
+      <a href="#passif" data-vue="passif"><svg viewBox="0 0 24 24"><path d="M3 10h18M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18M12 3l9 5H3l9-5Z"/></svg>Passif</a>
+      <a href="#budget" data-vue="budget"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Budget</a>
+      <a href="#projection" data-vue="projection"><svg viewBox="0 0 24 24"><path d="m3 17 6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Projection</a>
+      <a href="#transactions" data-vue="transactions"><svg viewBox="0 0 24 24"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>Transactions</a>
+      <a href="#import" data-vue="import"><svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M4 19h16"/></svg>Import CSV</a>
+      <a href="#claude" data-vue="claude"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg>Claude (MCP)</a>
+    </div>
+    <p class="demo-note">Démo : tous les chiffres sont des exemples.</p>
+  </nav>
+
+  <main>
+    <!-- Présentation -->
+    <section class="vue" id="vue-presentation" aria-label="Présentation">
+      <div class="ouverture">
+        <span class="etiquette" style="justify-self:start">Open source · fait maison</span>
+        <h1>Tout ce que je possède, sur une seule page.</h1>
+        <p>Patrimo est l'application que je me suis construite pour suivre mon patrimoine : comptes en banque, placements, crypto, immobilier et crédits réunis, mis à jour chaque matin, pour savoir ce que je vaux vraiment, mois après mois. Elle est gratuite et open source : chacun peut installer sa propre copie.</p>
+        <div class="boutons">
+          <a class="bouton" href="#tableau-de-bord">Visiter la démo <b aria-hidden="true">↗</b></a>
+          <a class="bouton second" href="https://github.com/christianSebu/patrimo">Code et installation <b aria-hidden="true">↗</b></a>
+          <span class="mute" style="font-size:14px">Tous les chiffres de la démo sont des exemples.</span>
+        </div>
+      </div>
+      <div class="grille trois">
+        <a class="carte lien-carte" href="#tableau-de-bord"><h3>Tableau de bord</h3><p>Le patrimoine net, son évolution sur un an, sa répartition et quelques indicateurs de santé financière.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#actifs"><h3>Actifs</h3><p>Comptes synchronisés avec les banques, placements valorisés au dernier cours, appartements estimés chaque mois.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#passif"><h3>Passif</h3><p>Chaque crédit avec son reste dû, relié au bien qu'il finance pour voir ce qui m'appartient vraiment.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#budget"><h3>Budget</h3><p>Dépenses classées automatiquement, plafonds par catégorie, taux d'épargne réel.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#projection"><h3>Projection</h3><p>Trois scénarios à 20 ans, avec l'épargne réelle et le remboursement des crédits.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#transactions"><h3>Transactions</h3><p>Toutes les opérations bancaires, catégorisées par des règles qui apprennent de mes corrections.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#import"><h3>Import CSV</h3><p>Pour une banque non connectée : on dépose le relevé, les doublons sont écartés automatiquement.</p><span class="va">Ouvrir →</span></a>
+        <a class="carte lien-carte" href="#claude"><h3>Claude (MCP)</h3><p>Poser ses questions en français à Claude, qui lit le patrimoine et le budget directement dans Patrimo.</p><span class="va">Ouvrir →</span></a>
+      </div>
+      <div class="principes">
+        <div><h3>Vos données chez vous</h3><p>Open source (licence AGPL) : chacun installe sa propre copie, avec sa propre base. Pas de pub, pas d'abonnement.</p></div>
+        <div><h3>Lecture seule</h3><p>L'application regarde les comptes via l'accès bancaire réglementé (DSP2), elle ne peut rien y faire.</p></div>
+        <div><h3>Personnel et pro</h3><p>Le patrimoine personnel et celui des sociétés, séparés ou consolidés d'un clic.</p></div>
+      </div>
+    </section>
+
+    <!-- Tableau de bord -->
+    <section class="vue" id="vue-tableau-de-bord" aria-label="Tableau de bord" hidden>
+      <div class="entete">
+        <div><span class="etiquette">Vue d'ensemble · décembre 2026</span><h1>Tableau de bord</h1></div>
+        <div class="pilules"><span class="on">Consolidé</span><span>Personnel</span><span>Professionnel</span></div>
+      </div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="grille douze">
+        <div class="carte s8 r2">
+          <h2>Patrimoine net</h2>
+          <div class="gros num">248 600 €</div>
+          <div class="puces num">
+            <div class="puce"><span>1 mois</span><b class="gain">+1 940 €</b></div>
+            <div class="puce"><span>3 mois</span><b class="gain">+6 120 €</b></div>
+            <div class="puce"><span>1 an</span><b class="gain">+21 380 €</b></div>
+          </div>
+          <svg class="courbe" viewBox="0 0 800 200" preserveAspectRatio="none" role="img" aria-label="Évolution du patrimoine net sur douze mois, de 227 000 à 248 600 euros">
+            <defs><linearGradient id="aire1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity="0.22"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+            <g stroke="var(--line)" stroke-width="1"><line x1="0" y1="50" x2="800" y2="50"/><line x1="0" y1="110" x2="800" y2="110"/><line x1="0" y1="170" x2="800" y2="170"/></g>
+            <path d="M0 168 L73 160 L145 163 L218 148 L291 140 L364 144 L436 124 L509 116 L582 100 L655 92 L727 74 L800 58 L800 200 L0 200 Z" fill="url(#aire1)"/>
+            <path d="M0 168 L73 160 L145 163 L218 148 L291 140 L364 144 L436 124 L509 116 L582 100 L655 92 L727 74 L800 58" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <div class="axe"><span>déc. 2025</span><span>déc. 2026</span></div>
+        </div>
+        <div class="carte s4">
+          <h2>Personnel et professionnel</h2>
+          <div class="barre" aria-hidden="true"><i style="flex:63;background:var(--accent)"></i><i style="flex:37;background:var(--muted);opacity:.45"></i></div>
+          <div class="ligne num"><span>Personnel</span><b>156 600 €</b></div>
+          <div class="ligne num"><span>Professionnel (EURL + SCI)</span><b>92 000 €</b></div>
+        </div>
+        <div class="carte s4">
+          <h2>Répartition des actifs</h2>
+          <div class="barre" aria-hidden="true"><i style="flex:58;background:var(--c-immo)"></i><i style="flex:20;background:var(--c-actions)"></i><i style="flex:14;background:var(--c-liquide)"></i><i style="flex:5;background:var(--c-crypto)"></i><i style="flex:3;background:var(--c-autre)"></i></div>
+          <div class="legende num">
+            <div><span style="--c:var(--c-immo)">Immobilier</span><span class="mute">58 %</span></div>
+            <div><span style="--c:var(--c-actions)">Actions</span><span class="mute">20 %</span></div>
+            <div><span style="--c:var(--c-liquide)">Liquidités</span><span class="mute">14 %</span></div>
+            <div><span style="--c:var(--c-crypto)">Crypto</span><span class="mute">5 %</span></div>
+            <div><span style="--c:var(--c-autre)">Autre</span><span class="mute">3 %</span></div>
+          </div>
+        </div>
+        <div class="carte s4">
+          <h2>Bilan</h2>
+          <div class="ligne num"><span>Patrimoine brut</span><b class="moyen">512 400 €</b></div>
+          <div class="ligne num"><span>Crédits restant dus</span><span>263 800 €</span></div>
+          <div class="ligne num"><span>Liquide · immobilisé</span><span>71 700 € · 440 700 €</span></div>
+        </div>
+        <div class="carte s4">
+          <h2>Placements</h2>
+          <div class="moyen num gain">+9 840 € <span style="font-size:14px;font-weight:400">(+14,2 %)</span></div>
+          <p class="mute" style="font-size:13px">plus-value latente</p>
+          <div class="sep">
+            <div class="ligne num"><span>Dividendes 2026</span><span>612 €</span></div>
+            <div class="ligne num"><span>Part en enveloppe avantagée</span><span>68 %</span></div>
+          </div>
+        </div>
+        <div class="carte s4">
+          <h2>Santé financière</h2>
+          <div class="ligne num"><span>Taux d'endettement</span><b>29 %</b></div>
+          <div class="ligne num sep"><span>Matelas de sécurité</span><b>4,6 mois</b></div>
+          <div class="ligne num sep"><span>Excédent du mois</span><b class="gain">+1 210 €</b></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Actifs -->
+    <section class="vue" id="vue-actifs" aria-label="Actifs" hidden>
+      <div class="entete"><div><span class="etiquette">Patrimoine brut</span><h1>Actifs</h1><p>Comptes, placements, biens, crypto et autres actifs, tous détenteurs confondus.</p></div></div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="carte" style="margin-bottom:22px"><h2>9 actifs affichés</h2><div class="gros num">512 400 €</div></div>
+      <div class="grille trois">
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h13v-9M10 19v-5h4v5"/></svg></span><div><div class="actif-nom">Appartement T3</div><div class="actif-sous">SCI · estimé via les ventes du quartier</div></div></div><div class="moyen num">245 000 €</div><div class="gain" style="font-size:13px">+12,4 % depuis l'achat</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M5.5 10v9h13v-9M10 19v-5h4v5"/></svg></span><div><div class="actif-nom">Studio locatif</div><div class="actif-sous">Personnel · location meublée</div></div></div><div class="moyen num">138 000 €</div><div class="gain" style="font-size:13px">+8,7 % depuis l'achat</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg></span><div><div class="actif-nom">PEA</div><div class="actif-sous">Banque en ligne · 4 ETF</div></div></div><div class="moyen num">38 200 €</div><div class="gain" style="font-size:13px">+13,5 % de plus-value latente</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><polyline points="3 17 9 11 13 15 21 7"/><polyline points="14 7 21 7 21 14"/></svg></span><div><div class="actif-nom">Assurance-vie</div><div class="actif-sous">Banque en ligne · unités de compte</div></div></div><div class="moyen num">21 400 €</div><div class="gain" style="font-size:13px">+6,3 % depuis le début du suivi</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><div><div class="actif-nom">Compte courant</div><div class="actif-sous">Banque principale · synchronisé ce matin</div></div></div><div class="moyen num">6 900 €</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><div><div class="actif-nom">Compte de la société</div><div class="actif-sous">EURL · compte professionnel</div></div></div><div class="moyen num">22 800 €</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></span><div><div class="actif-nom">Livret A</div><div class="actif-sous">Banque principale · épargne</div></div></div><div class="moyen num">12 000 €</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9.3c0-1 1.1-1.5 3-1.5s3 .8 3 1.8-1.1 1.2-3 1.4-3 .8-3 1.9 1.2 1.8 3 1.8 3-.5 3-1.4M12 6.5v11"/></svg></span><div><div class="actif-nom">Wallet Bitcoin</div><div class="actif-sous">Lu sur la blockchain · 0,21 BTC</div></div></div><div class="moyen num">13 100 €</div><div class="gain" style="font-size:13px">+41,0 % depuis le début du suivi</div></div>
+        <div class="carte actif"><div class="actif-tete"><span class="rond"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8M12 8v8"/></svg></span><div><div class="actif-nom">Voiture</div><div class="actif-sous">Autre actif · valeur estimée</div></div></div><div class="moyen num">15 000 €</div><div class="perte" style="font-size:13px">−21,0 % depuis l'achat</div></div>
+      </div>
+      <div class="carte table-wrap" style="margin-top:22px">
+        <h2>Lignes du PEA · au cours du marché</h2>
+        <p class="mute" style="font-size:13px;margin-bottom:12px">Les lignes sont ajoutées à la main (code ISIN et nombre de parts). Les cours et les frais des fonds sont ensuite mis à jour automatiquement chaque matin. Les wallets crypto, eux, sont lus sur la blockchain à partir de leur adresse publique.</p>
+        <table class="num">
+          <thead><tr><th>Ligne</th><th class="montant">Parts</th><th class="montant">Prix de revient</th><th class="montant">Cours</th><th class="montant">Valeur</th><th class="montant">+/− latente</th></tr></thead>
+          <tbody>
+            <tr><td>ETF MSCI World</td><td class="montant">120</td><td class="montant">98,40 €</td><td class="montant">115,20 €</td><td class="montant">13 824 €</td><td class="montant gain">+2 016 €</td></tr>
+            <tr><td>ETF S&amp;P 500</td><td class="montant">300</td><td class="montant">31,10 €</td><td class="montant">36,85 €</td><td class="montant">11 055 €</td><td class="montant gain">+1 725 €</td></tr>
+            <tr><td>ETF Europe</td><td class="montant">250</td><td class="montant">30,20 €</td><td class="montant">33,40 €</td><td class="montant">8 350 €</td><td class="montant gain">+800 €</td></tr>
+            <tr><td>ETF Marchés émergents</td><td class="montant">200</td><td class="montant">24,90 €</td><td class="montant">24,86 €</td><td class="montant">4 971 €</td><td class="montant perte">−9 €</td></tr>
+            <tr><td><b>Total</b></td><td></td><td></td><td></td><td class="montant"><b>38 200 €</b></td><td class="montant gain"><b>+4 532 €</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Passif -->
+    <section class="vue" id="vue-passif" aria-label="Passif" hidden>
+      <div class="entete"><div><span class="etiquette">Crédits en cours</span><h1>Passif</h1><p>Le reste dû est calculé sur l'échéancier de chaque crédit, à la date du jour.</p></div></div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="grille trois">
+        <div class="carte">
+          <h2>Prêt immobilier · SCI</h2>
+          <div class="moyen num">171 300 €</div><p class="mute" style="font-size:13px">reste dû sur 200 000 €</p>
+          <div class="jauge" aria-hidden="true"><i style="width:14%"></i></div>
+          <div class="ligne num"><span>Taux · durée</span><span>3,45 % · 25 ans</span></div>
+          <div class="ligne num"><span>Mensualité</span><span>998 €</span></div>
+          <div class="ligne num"><span>Fin</span><span>juin 2048</span></div>
+          <div class="sep"><div class="ligne num"><span>Finance : Appartement T3</span><b class="gain">73 700 € à moi</b></div></div>
+        </div>
+        <div class="carte">
+          <h2>Prêt immobilier · personnel</h2>
+          <div class="moyen num">81 200 €</div><p class="mute" style="font-size:13px">reste dû sur 110 000 €</p>
+          <div class="jauge" aria-hidden="true"><i style="width:26%"></i></div>
+          <div class="ligne num"><span>Taux · durée</span><span>1,85 % · 20 ans</span></div>
+          <div class="ligne num"><span>Mensualité</span><span>546 €</span></div>
+          <div class="ligne num"><span>Fin</span><span>mars 2041</span></div>
+          <div class="sep"><div class="ligne num"><span>Finance : Studio locatif</span><b class="gain">56 800 € à moi</b></div></div>
+        </div>
+        <div class="carte">
+          <h2>Crédit auto · EURL</h2>
+          <div class="moyen num">11 300 €</div><p class="mute" style="font-size:13px">reste dû sur 19 000 €</p>
+          <div class="jauge" aria-hidden="true"><i style="width:41%"></i></div>
+          <div class="ligne num"><span>Taux · durée</span><span>4,90 % · 5 ans</span></div>
+          <div class="ligne num"><span>Mensualité</span><span>357 €</span></div>
+          <div class="ligne num"><span>Fin</span><span>sept. 2029</span></div>
+          <div class="sep"><div class="ligne num"><span>Finance : Voiture</span><b class="gain">3 700 € à moi</b></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Budget -->
+    <section class="vue" id="vue-budget" aria-label="Budget" hidden>
+      <div class="entete">
+        <div><span class="etiquette">Vie courante · novembre 2026</span><h1>Budget</h1><p>Calculé sur les comptes de la vie courante ; les virements entre mes propres comptes sont exclus.</p></div>
+        <div class="pilules"><span class="on">Mois</span><span>3 mois</span><span>Année</span></div>
+      </div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="grille quatre" style="margin-bottom:22px">
+        <div class="carte"><h2>Revenus</h2><div class="moyen num gain">3 850 €</div><p class="mute num" style="font-size:13px">attendu 3 800 €</p></div>
+        <div class="carte"><h2>Dépenses</h2><div class="moyen num">2 140 €</div><p class="mute num" style="font-size:13px">sur 2 300 € budgétés</p></div>
+        <div class="carte"><h2>Épargné et investi</h2><div class="moyen num">500 €</div><p class="mute num" style="font-size:13px">taux d'épargne 13 %</p></div>
+        <div class="carte"><h2>Excédent de trésorerie</h2><div class="moyen num gain">1 710 €</div><p class="mute num" style="font-size:13px">taux d'épargne possible 44 %</p></div>
+      </div>
+      <div class="grille douze">
+        <div class="carte s7 r2">
+          <h2>Dépenses par catégorie</h2>
+          <div class="ligne num"><span>Logement</span><span>890 € <span class="mute">/ 900 €</span></span></div><div class="jauge"><i class="alerte" style="width:99%"></i></div>
+          <div class="ligne num"><span>Courses</span><span>412 € <span class="mute">/ 450 €</span></span></div><div class="jauge"><i style="width:92%"></i></div>
+          <div class="ligne num"><span>Restaurants</span><span>212 € <span class="mute">/ 250 €</span></span></div><div class="jauge"><i style="width:85%"></i></div>
+          <div class="ligne num"><span>Transport</span><span>186 € <span class="mute">/ 200 €</span></span></div><div class="jauge"><i style="width:93%"></i></div>
+          <div class="ligne num"><span>Abonnements</span><span>74 € <span class="mute">/ 60 €</span></span></div><div class="jauge"><i class="depasse" style="width:100%"></i></div>
+          <div class="ligne num"><span>Loisirs</span><span>160 € <span class="mute">/ 200 €</span></span></div><div class="jauge"><i style="width:80%"></i></div>
+          <div class="ligne num"><span>Santé</span><span>58 €</span></div><div class="jauge"><i style="width:7%"></i></div>
+          <div class="ligne num"><span>Divers</span><span>148 €</span></div><div class="jauge"><i style="width:17%"></i></div>
+        </div>
+        <div class="carte s5">
+          <h2>Revenus par catégorie</h2>
+          <div class="ligne num"><span>Salaire</span><span>3 200 €</span></div><div class="jauge"><i class="revenu" style="width:100%"></i></div>
+          <div class="ligne num"><span>Loyers perçus</span><span>650 €</span></div><div class="jauge"><i class="revenu" style="width:20%"></i></div>
+        </div>
+        <div class="carte s5">
+          <h2>Épargné et investi par catégorie</h2>
+          <div class="ligne num"><span>PEA</span><span>300 €</span></div><div class="jauge"><i style="width:100%"></i></div>
+          <div class="ligne num"><span>Assurance-vie</span><span>150 €</span></div><div class="jauge"><i style="width:50%"></i></div>
+          <div class="ligne num"><span>Crypto</span><span>50 €</span></div><div class="jauge"><i style="width:17%"></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Projection -->
+    <section class="vue" id="vue-projection" aria-label="Projection" hidden>
+      <div class="entete">
+        <div><span class="etiquette">Horizon 20 ans · 2046</span><h1>Projection du patrimoine</h1><p>Une estimation, pas une prévision : trois scénarios de rendement, l'épargne mensuelle et le remboursement réel des crédits.</p></div>
+      </div>
+      <span class="bandeau">Démo · chiffres d'exemple · épargne de 800 € par mois</span>
+      <div class="grille trois" style="margin-bottom:22px">
+        <div class="carte"><h2>Prudent</h2><div class="moyen num">812 000 €</div><p class="mute" style="font-size:13px">placements 3 %/an, immobilier 0 %/an</p></div>
+        <div class="carte" style="border-color:color-mix(in srgb,var(--accent) 45%,var(--line))"><h2>Médian · référence</h2><div class="gros num">1 064 000 €</div><p class="mute" style="font-size:13px">placements 5 %/an, immobilier 1 %/an</p></div>
+        <div class="carte"><h2>Optimiste</h2><div class="moyen num">1 392 000 €</div><p class="mute" style="font-size:13px">placements 7 %/an, immobilier 2 %/an</p></div>
+      </div>
+      <div class="carte">
+        <h2>Patrimoine net projeté</h2>
+        <svg class="courbe" viewBox="0 0 800 240" preserveAspectRatio="none" role="img" aria-label="Trois courbes de 248 600 euros aujourd'hui à 812 000, 1 064 000 et 1 392 000 euros en 2046">
+          <g stroke="var(--line)" stroke-width="1"><line x1="0" y1="40" x2="800" y2="40"/><line x1="0" y1="110" x2="800" y2="110"/><line x1="0" y1="180" x2="800" y2="180"/></g>
+          <path d="M0 214 C 200 196, 420 160, 800 30" fill="none" stroke="var(--gain)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+          <path d="M0 214 C 220 200, 460 170, 800 84" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+          <path d="M0 214 C 240 204, 500 184, 800 126" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 6" vector-effect="non-scaling-stroke"/>
+        </svg>
+        <div class="axe"><span>2026</span><span>2036</span><span>2046</span></div>
+        <div class="legende num" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:14px">
+          <div><span style="--c:var(--gain)">Optimiste</span></div>
+          <div><span style="--c:var(--accent)">Médian</span></div>
+          <div><span style="--c:var(--muted)">Prudent</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Transactions -->
+    <section class="vue" id="vue-transactions" aria-label="Transactions" hidden>
+      <div class="entete"><div><span class="etiquette">10 opérations affichées</span><h1>Transactions</h1><p>Récupérées chaque matin depuis les banques et catégorisées par des règles ; une correction crée une règle pour les mois suivants.</p></div></div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="carte table-wrap">
+        <table class="num">
+          <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th class="montant">Montant</th></tr></thead>
+          <tbody>
+            <tr><td class="mute">02/12</td><td>Salaire novembre</td><td><span class="cat">Salaire</span></td><td class="montant gain">+3 200,00 €</td></tr>
+            <tr><td class="mute">02/12</td><td>Carte · supermarché</td><td><span class="cat">Courses</span></td><td class="montant">−86,40 €</td></tr>
+            <tr><td class="mute">01/12</td><td>Prélèvement · échéance prêt</td><td><span class="cat">Crédit</span></td><td class="montant">−998,00 €</td></tr>
+            <tr><td class="mute">01/12</td><td>Virement vers PEA</td><td><span class="cat">Épargne</span></td><td class="montant">−300,00 €</td></tr>
+            <tr><td class="mute">30/11</td><td>Loyer studio</td><td><span class="cat">Loyers perçus</span></td><td class="montant gain">+650,00 €</td></tr>
+            <tr><td class="mute">29/11</td><td>Carte · livraison de repas</td><td><span class="cat">Restaurants</span></td><td class="montant">−21,90 €</td></tr>
+            <tr><td class="mute">28/11</td><td>Prélèvement · plateforme vidéo</td><td><span class="cat">Abonnements</span></td><td class="montant">−13,49 €</td></tr>
+            <tr><td class="mute">27/11</td><td>Virement entre mes comptes</td><td><span class="cat">Virement interne</span></td><td class="montant mute">−500,00 €</td></tr>
+            <tr><td class="mute">26/11</td><td>Carte · station-service</td><td><span class="cat">Transport</span></td><td class="montant">−62,15 €</td></tr>
+            <tr><td class="mute">25/11</td><td>Carte · librairie</td><td><span class="cat vide">À catégoriser</span></td><td class="montant">−18,90 €</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Import CSV -->
+    <section class="vue" id="vue-import" aria-label="Import CSV" hidden>
+      <div class="entete"><div><span class="etiquette">Relevés bancaires</span><h1>Import CSV</h1><p>Pour une banque que la connexion automatique ne couvre pas, ou pour reprendre un historique plus ancien : on exporte le relevé depuis sa banque et on le dépose ici.</p></div></div>
+      <span class="bandeau">Démo · chiffres d'exemple</span>
+      <div class="grille douze">
+        <div class="carte s5">
+          <h2>Comment ça marche</h2>
+          <div class="etapes">
+            <div><span>Choisir le compte qui reçoit les opérations.</span></div>
+            <div><span>Déposer le fichier CSV exporté depuis la banque.</span></div>
+            <div><span>Vérifier l'aperçu : colonnes date, libellé et montant reconnues.</span></div>
+            <div><span>Importer : les opérations déjà connues sont ignorées et les nouvelles sont catégorisées par les règles.</span></div>
+          </div>
+          <div class="zone" style="margin-top:18px">releve-livret-2026.csv · 45 lignes lues</div>
+        </div>
+        <div class="carte s7 table-wrap">
+          <h2>Aperçu avant import · Livret A</h2>
+          <div class="puces num" style="margin:0 0 14px">
+            <div class="puce"><span>Nouvelles</span><b>42</b></div>
+            <div class="puce"><span>Doublons ignorés</span><b>3</b></div>
+            <div class="puce"><span>Catégorisées</span><b>39</b></div>
+          </div>
+          <table class="num">
+            <thead><tr><th>Date</th><th>Libellé</th><th>Catégorie</th><th class="montant">Montant</th></tr></thead>
+            <tbody>
+              <tr><td class="mute">31/12/2025</td><td>Intérêts annuels</td><td><span class="cat">Intérêts</span></td><td class="montant gain">+288,00 €</td></tr>
+              <tr><td class="mute">05/12/2025</td><td>Virement depuis compte courant</td><td><span class="cat">Virement interne</span></td><td class="montant mute">+200,00 €</td></tr>
+              <tr><td class="mute">05/11/2025</td><td>Virement depuis compte courant</td><td><span class="cat">Virement interne</span></td><td class="montant mute">+200,00 €</td></tr>
+              <tr><td class="mute">18/10/2025</td><td>Retrait vers compte courant</td><td><span class="cat">Virement interne</span></td><td class="montant mute">−500,00 €</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Claude (MCP) -->
+    <section class="vue" id="vue-claude" aria-label="Claude (MCP)" hidden>
+      <div class="entete"><div><span class="etiquette">Connecteur MCP</span><h1>Mes finances dans Claude</h1><p>Patrimo s'ajoute à Claude comme connecteur (MCP). On pose ses questions en français, et Claude va chercher les chiffres directement dans Patrimo.</p></div></div>
+      <span class="bandeau">Démo · conversation d'exemple</span>
+      <div class="grille douze">
+        <div class="carte s8">
+          <h2>Conversation</h2>
+          <div class="fil">
+            <div class="bulle moi">Combien j'ai dépensé en restaurants ce trimestre ?</div>
+            <div class="outil">→ budget (septembre à novembre 2026)</div>
+            <div class="bulle ia num">638 € sur les trois derniers mois : 196 € en septembre, 230 € en octobre et 212 € en novembre. Ça reste sous ton plafond de 250 € par mois.</div>
+            <div class="bulle moi">Et mon patrimoine net, il a bougé ?</div>
+            <div class="outil">→ patrimoine</div>
+            <div class="bulle ia num">Il est à 248 600 €, soit +6 120 € en trois mois. L'essentiel vient des placements (+4 532 € de plus-value latente sur le PEA) et du remboursement des crédits.</div>
+            <div class="bulle moi">Il reste des opérations à classer ?</div>
+            <div class="outil">→ a_categoriser · categoriser</div>
+            <div class="bulle ia">Une seule : « Carte · librairie » à −18,90 €. Je l'ai classée en Loisirs, comme tu me l'as demandé.</div>
+          </div>
+        </div>
+        <div class="carte s4">
+          <h2>Ce que Claude peut consulter</h2>
+          <div class="ligne"><span>Patrimoine net et répartition</span><span class="outil">patrimoine</span></div>
+          <div class="ligne"><span>Comptes et soldes</span><span class="outil">comptes</span></div>
+          <div class="ligne"><span>Budget par catégorie</span><span class="outil">budget</span></div>
+          <div class="ligne"><span>Crédits et reste dû</span><span class="outil">credits</span></div>
+          <div class="ligne"><span>Biens immobiliers</span><span class="outil">biens</span></div>
+          <div class="ligne"><span>Recherche d'opérations</span><span class="outil">rechercher_transactions</span></div>
+          <div class="sep"><p class="mute" style="font-size:13px">Lecture seule : la seule action possible est de classer des opérations dans une catégorie. Le lien du connecteur reste privé, propre à chaque installation.</p></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+  // Une vue par page, choisie par le # de l'adresse (lien partageable vers chaque page).
+  const VUES = ["presentation", "tableau-de-bord", "actifs", "passif", "budget", "projection", "transactions", "import", "claude"];
+  function afficher() {
+    const nom = location.hash.slice(1);
+    const vue = VUES.includes(nom) ? nom : "presentation";
+    for (const v of VUES) document.getElementById("vue-" + v).hidden = v !== vue;
+    for (const a of document.querySelectorAll(".liens a")) {
+      if (a.dataset.vue === vue) a.setAttribute("aria-current", "page");
+      else a.removeAttribute("aria-current");
+    }
+    const actif = document.querySelector('.liens a[aria-current="page"]');
+    if (actif && actif.scrollIntoView) actif.scrollIntoView({ block: "nearest", inline: "nearest" });
+    window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", afficher);
+  afficher();
+</script>
+</body>
+</html>
